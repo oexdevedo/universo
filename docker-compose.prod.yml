@@ -1,0 +1,72 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-humhub}"
+      MYSQL_USER: "${MYSQL_USER:-humhub}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/humhub.sql:/docker-entrypoint-initdb.d/01-humhub.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Defina APP_DOMAIN=seudominio.com.br no .env para HTTPS automático (Let's Encrypt)
+      SERVER_NAME: "${APP_DOMAIN:-:80}"
+      HUMHUB_DEBUG: "false"
+      HUMHUB_CONFIG__COMPONENTS__URL_MANAGER__SHOW_SCRIPT_NAME: "false"
+      HUMHUB_CONFIG__COMPONENTS__URL_MANAGER__ENABLE_PRETTY_URL: "true"
+      HUMHUB_CONFIG__COMPONENTS__DB__DSN: "mysql:host=db;port=3306;dbname=${MYSQL_DATABASE:-humhub}"
+      HUMHUB_CONFIG__COMPONENTS__DB__USERNAME: "${MYSQL_USER:-humhub}"
+      HUMHUB_CONFIG__COMPONENTS__DB__PASSWORD: "${MYSQL_PASSWORD}"
+      HUMHUB_CONFIG__COMPONENTS__REQUEST__COOKIE_VALIDATION_KEY: "${COOKIE_VALIDATION_KEY}"
+    volumes:
+      - ./app:/app/public
+      - ./docker/php-uploads.ini:/usr/local/etc/php/conf.d/99-uploads.ini:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  cron:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          php /app/public/protected/yii queue/run >/dev/null 2>&1 || true
+          php /app/public/protected/yii cron/run >/dev/null 2>&1 || true
+          sleep 60
+        done
+    environment:
+      HUMHUB_DEBUG: "false"
+      HUMHUB_CONFIG__COMPONENTS__DB__DSN: "mysql:host=db;port=3306;dbname=${MYSQL_DATABASE:-humhub}"
+      HUMHUB_CONFIG__COMPONENTS__DB__USERNAME: "${MYSQL_USER:-humhub}"
+      HUMHUB_CONFIG__COMPONENTS__DB__PASSWORD: "${MYSQL_PASSWORD}"
+      HUMHUB_CONFIG__COMPONENTS__REQUEST__COOKIE_VALIDATION_KEY: "${COOKIE_VALIDATION_KEY}"
+    volumes:
+      - ./app:/app/public
+      - ./docker/php-uploads.ini:/usr/local/etc/php/conf.d/99-uploads.ini:ro
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

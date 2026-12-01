@@ -1,0 +1,13 @@
+{
+    "id": "crm",
+    "name": "CRM Clientes",
+    "description": "Gestão completa de clientes, funil de vendas Kanban, histórico de interações, follow-ups e exportação CSV.",
+    "keywords": [
+        "crm",
+        "clientes",
+        "vendas",
+        "funil",
+        "leads"
+    ],
+    "version": "1.0.0"
+}

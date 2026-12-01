@@ -1,0 +1,17 @@
+{
+    "id": "lms",
+    "name": "Cursos",
+    "description": "Área de aprendizagem com catálogo de cursos, aulas, progresso e certificados.",
+    "keywords": [
+        "lms",
+        "cursos",
+        "aprendizagem",
+        "treinamento",
+        "certificado",
+        "habilidades"
+    ],
+    "version": "1.0.0",
+    "humhub": {
+        "minVersion": "1.19"
+    }
+}

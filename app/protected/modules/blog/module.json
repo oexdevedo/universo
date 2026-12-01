@@ -1,0 +1,12 @@
+{
+    "id": "blog",
+    "name": "Blog",
+    "description": "Notícias, tutoriais e vídeos publicados pela comunidade.",
+    "keywords": [
+        "blog",
+        "news",
+        "tutorial",
+        "video"
+    ],
+    "version": "1.0.0"
+}

@@ -1,0 +1,66 @@
+SISTEMA HUMHUB — PACOTE DE BACKUP
+Data: 27/11/2026
+Site: "teste" (HumHub 1.19.5 + tema Modern, com módulo LMS/Cursos)
+
+CONTEÚDO DO ZIP
+- app/                 Arquivos do HumHub (código, tema Modern, módulos locais,
+                       uploads, .env e configurações locais)
+- database/humhub.sql  Dump completo do banco de dados (Dolt/MySQL)
+- restaurar-banco.sh   Script auxiliar para importar o dump e reiniciar o runtime
+- LEIA-ME.txt          Este arquivo
+
+O QUE ESTÁ INCLUÍDO
+- Tema Modern com todas as customizações (SCSS compilado em resources/css).
+- Módulo LMS (Cursos): catálogo, aulas com quiz, matrícula, progresso,
+  certificados, notificações e gestão de cursos/alunos.
+- Módulos locais: calendar, tasks, chat, blog, space-assign, lms, wiki,
+  cfiles, linklist, dark-mode, move-content, content-bookmarks, lets-meet, rest.
+- Uploads/conteúdo enviado: app/uploads (aprox. 6 MB).
+- Banco: 8 usuários, 6 cursos, 26 aulas, 12 matrículas, 33 conclusões.
+- Configuração local .env apontando para o Dolt em 127.0.0.1:3306 (banco humhub).
+
+O QUE NÃO ESTÁ INCLUÍDO (é gerado automaticamente)
+- app/assets/ — CSS/JS publicados. O HumHub recria no primeiro acesso; a
+  primeira página pode demorar alguns segundos.
+- app/protected/runtime/ — cache, logs, HTML compilado e downloads de módulos.
+- Binários FrankenPHP/Dolt e a pasta de dados bruta do Dolt (o banco está no
+  dump SQL database/humhub.sql).
+
+REQUISITOS PARA RESTAURAR
+- Runtime local instalado em /home/yuri/Documents/humhub-runtime
+  (FrankenPHP + Dolt, conforme README do runtime).
+- Destino do app: /home/yuri/Documents/humhub/humhub-1.19.5
+
+COMO RESTAURAR
+1. Faça uma cópia de segurança da pasta atual do app, se necessário.
+2. Extraia o CONTEÚDO de app/ sobre /home/yuri/Documents/humhub/humhub-1.19.5.
+   O .env incluído já aponta para o banco local (usuário root, senha vazia).
+3. Importe o banco e reinicie os serviços:
+       ./restaurar-banco.sh
+4. Acesse http://localhost:8080
+
+ACESSO
+- URL: http://localhost:8080
+- Administrador: usuário "admin" / senha "HumHub@2026"
+- Usuários de demonstração no banco: marina, rafael, anabeatriz, lucas,
+  bruno, carla, diego.
+- Preview estático (opcional, se estiver rodando): http://localhost:8765
+  (não faz parte deste pacote; é apenas uma prévia visual).
+
+RESTAURAÇÃO MANUAL DO BANCO (sem o script)
+    /home/yuri/Documents/humhub-runtime/stop.sh
+    cd /home/yuri/Documents/humhub-runtime/data/db/humhub
+    /home/yuri/Documents/humhub-runtime/bin/dolt sql -f /caminho/para/database/humhub.sql
+    /home/yuri/Documents/humhub-runtime/start.sh
+
+Se o banco Dolt ainda não existir na máquina de destino:
+    mkdir -p /home/yuri/Documents/humhub-runtime/data/db/humhub
+    cd /home/yuri/Documents/humhub-runtime/data/db/humhub
+    /home/yuri/Documents/humhub-runtime/bin/dolt init --name humhub --email humhub@local
+
+OBSERVAÇÕES
+- O dump recria as tabelas (DROP/CREATE) e substitui os dados atuais do banco
+  "humhub". Use com atenção em uma instalação já em uso.
+- O cron de notificações/filas é iniciado automaticamente pelo start.sh
+  (loop a cada 60 segundos, sem necessidade de crontab/root).
+- Logs do runtime: /home/yuri/Documents/humhub-runtime/logs/

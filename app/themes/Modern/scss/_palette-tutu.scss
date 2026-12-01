@@ -1,0 +1,566 @@
+// =============================================================
+//  Tutu Brand Palette & Light/Dark Theme System
+//  -------------------------------------------------------------
+//  Azul Tutu:              #05001a
+//  Azul Taxa Zero:         #3d5aff
+//  Verdinho do Tutu:       #d0ff00 (gradiente suave / acentos visuais — NUNCA em texto)
+//  Azul Zero Dívidas:      #3248c7 (fundo tema escuro)
+//  Branco Paz de Espírito: #fffaf5 (cards e texto no tema escuro)
+// =============================================================
+
+::selection {
+    background: rgba(208, 255, 0, 0.48);
+    color: #05001a;
+}
+
+// Garante links de conteúdo sempre legíveis em fundo claro (nunca verde limão)
+.markdown-render a:not(.btn),
+.humhub-ui-richtext a:not(.btn) {
+    color: #3d5aff;
+
+    &:hover {
+        color: #3248c7;
+    }
+}
+
+// -------------------------------------------------------------
+//  Light-mode brand refinement (fundo azul forte + cards brancos nítidos)
+// -------------------------------------------------------------
+.lms-page {
+    --lms-ink: var(--modern-ink);
+    --lms-soft: var(--modern-ink-muted);
+    --lms-line: var(--modern-border);
+    --lms-blue: var(--modern-primary);
+}
+
+.tasks-page {
+    --tasks-ink: var(--modern-ink);
+    --tasks-soft: var(--modern-ink-muted);
+    --tasks-line: var(--modern-border);
+    --tasks-blue: var(--modern-primary);
+}
+
+// Cards principais com borda e sombra nítidas para saltar sobre o fundo azul
+.panel,
+.panel-default,
+.card,
+.wall-entry,
+.wallFilterPanel,
+.calendar-board,
+.calendar-side-card,
+.lms-course-card,
+.tasks-column,
+.blog-card,
+.chat-card {
+    border: 1px solid rgba(5, 0, 26, 0.09);
+    box-shadow: var(--modern-shadow-card);
+}
+
+// Soft Verdinho do Tutu gradient across module heroes (apenas brilho de fundo, texto escuro)
+.calendar-hero,
+.lms-hero,
+.tasks-hero,
+.blog-hero {
+    border: 1px solid rgba(5, 0, 26, 0.09) !important;
+    background:
+        radial-gradient(640px 260px at 100% 0%, rgba(208, 255, 0, 0.28), transparent 60%),
+        radial-gradient(520px 260px at 0% 100%, rgba(61, 90, 255, 0.14), transparent 62%),
+        linear-gradient(135deg, #ffffff 0%, #fffdf9 62%, #fffaf5 100%) !important;
+    box-shadow: var(--modern-shadow-card) !important;
+}
+
+// Sidebar rail brand, hover & active highlights
+.modern-rail {
+    background: #ffffff;
+    border-right: 1px solid rgba(5, 0, 26, 0.10);
+    box-shadow: 12px 0 36px -24px rgba(5, 0, 26, 0.34);
+}
+
+.modern-rail-brand {
+    position: relative;
+    background: linear-gradient(135deg, #05001a 0%, #3248c7 62%, #3d5aff 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 22px -12px rgba(61, 90, 255, 0.85);
+
+    &:has(.modern-rail-brand-img) {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #ffffff;
+        padding: 2px;
+        border: 1.5px solid rgba(5, 0, 26, 0.10);
+        box-shadow: 0 10px 22px -12px rgba(5, 0, 26, 0.45);
+    }
+
+    .modern-rail-brand-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 50%;
+        display: block;
+    }
+
+    &::after {
+        content: '';
+        position: absolute;
+        right: -1px;
+        bottom: -1px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #d0ff00;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 8px rgba(208, 255, 0, 0.7);
+    }
+}
+
+.login-container #img-logo {
+    max-height: 150px;
+    width: auto;
+    padding: 0.45rem;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 14px 32px -18px rgba(5, 0, 26, 0.28);
+}
+
+.modern-rail-item {
+    color: var(--modern-ink-muted);
+
+    &:hover,
+    &:focus-visible {
+        color: #3d5aff;
+        background: linear-gradient(135deg, rgba(61, 90, 255, 0.12), rgba(208, 255, 0, 0.26));
+    }
+
+    &.is-active,
+    &.is-active:hover,
+    &.is-active:focus-visible {
+        color: #fffaf5;
+        background: linear-gradient(135deg, #3d5aff 0%, #3248c7 100%);
+        box-shadow: 0 10px 22px -10px rgba(61, 90, 255, 0.88), 0 0 0 2px rgba(208, 255, 0, 0.75);
+    }
+}
+
+// Theme switcher button in sidebar rail
+.modern-rail-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+@media (max-width: 991.98px) {
+    .modern-rail-bottom {
+        margin-top: 0;
+        flex-direction: row;
+        gap: 0.2rem;
+    }
+}
+
+.modern-rail-bottom .modern-rail-account {
+    margin-top: 0;
+}
+
+.modern-rail-theme-toggle {
+    background: var(--modern-surface-muted);
+    color: #05001a;
+    border: 1px solid var(--modern-border-strong);
+
+    &:hover,
+    &:focus-visible {
+        color: #05001a;
+        background: linear-gradient(135deg, rgba(208, 255, 0, 0.78), rgba(208, 255, 0, 0.42));
+        border-color: rgba(208, 255, 0, 0.95);
+    }
+}
+
+// Primary buttons & active filter pills
+.btn-primary,
+.calendar-hero-cta,
+.calendar-filter.is-active,
+.blog-filter.is-active,
+.tasks-filter.is-active {
+    background: linear-gradient(135deg, #3d5aff 0%, #3248c7 100%) !important;
+    border-color: #3d5aff !important;
+    color: #fffaf5 !important;
+    box-shadow: 0 10px 24px -12px rgba(61, 90, 255, 0.72);
+
+    &:hover,
+    &:focus-visible {
+        background: linear-gradient(135deg, #3248c7 0%, #3d5aff 100%) !important;
+        box-shadow: 0 12px 26px -10px rgba(61, 90, 255, 0.82), 0 0 0 2px rgba(208, 255, 0, 0.60);
+    }
+}
+
+// Progress bars with Azul Taxa Zero -> Verdinho do Tutu soft gradient
+.progress-bar,
+.lms-progress-bar > span,
+.tasks-load-bar > span,
+.tasks-person-bar > span {
+    background: linear-gradient(90deg, #3d5aff 0%, #7d96ff 52%, #d0ff00 100%) !important;
+}
+
+// Calendar today highlight & filter hovers
+.calendar-day.is-today .calendar-daynum {
+    background: linear-gradient(135deg, #3d5aff 0%, #3248c7 100%);
+    color: #fffaf5;
+    box-shadow: 0 0 0 2px rgba(208, 255, 0, 0.72);
+}
+
+.calendar-filter:not(.is-active):hover,
+.calendar-monthnav-arrow:hover,
+.calendar-hero-ghost:hover {
+    border-color: rgba(61, 90, 255, 0.42);
+    color: #3d5aff;
+    background: linear-gradient(135deg, rgba(61, 90, 255, 0.08), rgba(208, 255, 0, 0.18));
+}
+
+.calendar-upcoming-date {
+    background: linear-gradient(135deg, rgba(61, 90, 255, 0.12), rgba(208, 255, 0, 0.24));
+    color: #05001a;
+}
+
+.calendar-chip--local {
+    border-left-color: #3d5aff;
+}
+
+// =============================================================
+//  Dark Theme — Fundo Azul Zero Dívidas (#3248c7)
+//  Superfícies Azul Tutu (#05001a / #0b0624), texto #fffaf5,
+//  primária Azul Taxa Zero (#3d5aff) + brilho suave Verdinho do Tutu (#d0ff00)
+//  (nenhuma escrita verde limão — textos sempre #fffaf5 ou azul claro #9eb4ff)
+// =============================================================
+:root[data-modern-theme="dark"] {
+    body {
+        background-color: var(--modern-page);
+        background-image: var(--modern-canvas);
+        color: var(--modern-ink-soft);
+    }
+
+    h1, h2, h3, h4, h5, h6,
+    .h1, .h2, .h3, .h4, .h5, .h6 {
+        color: #fffaf5;
+    }
+
+    a:not(.btn):not(.modern-rail-item):not(.dropdown-item):not(.calendar-filter):not(.calendar-hero-ghost):not(.modern-rail-brand),
+    .markdown-render a:not(.btn),
+    .humhub-ui-richtext a:not(.btn) {
+        color: #9eb4ff;
+
+        &:hover {
+            color: #d4e0ff;
+        }
+    }
+
+    // Sidebar rail in Azul Tutu (#05001a)
+    .modern-rail {
+        background: rgba(5, 0, 26, 0.96);
+        border-right: 1px solid rgba(255, 250, 245, 0.14);
+        box-shadow: 16px 0 44px -26px rgba(5, 0, 26, 0.85);
+    }
+
+    .modern-rail-brand {
+        background: linear-gradient(135deg, #3d5aff 0%, #3248c7 100%);
+
+        &::after {
+            border-color: #05001a;
+        }
+    }
+
+    .modern-rail-item {
+        color: rgba(255, 250, 245, 0.74);
+
+        &:hover,
+        &:focus-visible {
+            color: #fffaf5;
+            background: rgba(61, 90, 255, 0.32);
+        }
+
+        &.is-active,
+        &.is-active:hover,
+        &.is-active:focus-visible {
+            color: #05001a;
+            background: linear-gradient(135deg, #d0ff00 0%, #b8ef00 100%);
+            box-shadow: 0 10px 24px -10px rgba(208, 255, 0, 0.72);
+        }
+    }
+
+    .modern-rail-theme-toggle {
+        background: rgba(208, 255, 0, 0.90);
+        color: #05001a;
+        border-color: #d0ff00;
+
+        &:hover,
+        &:focus-visible {
+            background: #fffaf5;
+            color: #05001a;
+            border-color: #fffaf5;
+        }
+    }
+
+    .modern-rail-menu {
+        background: #05001a !important;
+        border: 1px solid rgba(255, 250, 245, 0.16) !important;
+        color: #fffaf5;
+
+        .modern-rail-menu-header strong {
+            color: #fffaf5;
+        }
+
+        .modern-rail-menu-header span {
+            color: rgba(255, 250, 245, 0.65);
+        }
+
+        .dropdown-item {
+            color: rgba(255, 250, 245, 0.90);
+
+            &:hover {
+                background: rgba(61, 90, 255, 0.30);
+                color: #fffaf5;
+            }
+        }
+
+        .dropdown-divider {
+            border-color: rgba(255, 250, 245, 0.12);
+        }
+    }
+
+    // Core HumHub & Bootstrap surfaces
+    .panel,
+    .panel-default,
+    .card,
+    .wall-entry,
+    .wallFilterPanel,
+    .modal-content,
+    .dropdown-menu,
+    .popover,
+    .list-group-item,
+    .tab-menu,
+    .panel-profile,
+    .space-member-panel,
+    .contentForm_options,
+    .wall-entry-controls,
+    .well {
+        background-color: #0b0624 !important;
+        border-color: rgba(255, 250, 245, 0.15) !important;
+        color: #fffaf5 !important;
+    }
+
+    .panel-heading,
+    .card-header,
+    .modal-header,
+    .modal-footer {
+        background-color: transparent !important;
+        border-color: rgba(255, 250, 245, 0.12) !important;
+        color: #fffaf5 !important;
+    }
+
+    .panel-body,
+    .card-body,
+    .modal-body,
+    .media-body,
+    .wall-entry-body,
+    .content,
+    .text-muted,
+    small,
+    .help-block {
+        color: rgba(255, 250, 245, 0.84);
+    }
+
+    // Forms & inputs
+    .form-control,
+    .form-select,
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="search"],
+    input[type="url"],
+    input[type="number"],
+    input[type="date"],
+    input[type="datetime-local"],
+    textarea,
+    select,
+    .humhub-ui-richtext,
+    .ProseMirror {
+        background-color: #151038 !important;
+        border-color: rgba(255, 250, 245, 0.22) !important;
+        color: #fffaf5 !important;
+
+        &::placeholder {
+            color: rgba(255, 250, 245, 0.50) !important;
+        }
+
+        &:focus {
+            border-color: #3d5aff !important;
+            box-shadow: 0 0 0 0.2rem rgba(208, 255, 0, 0.28) !important;
+        }
+    }
+
+    .btn-default,
+    .btn-light,
+    .btn-outline-secondary,
+    .calendar-hero-ghost,
+    .calendar-filter:not(.is-active),
+    .calendar-monthnav,
+    .blog-filter:not(.is-active),
+    .tasks-filter:not(.is-active) {
+        background: #0b0624 !important;
+        border-color: rgba(255, 250, 245, 0.18) !important;
+        color: #fffaf5 !important;
+
+        &:hover {
+            background: rgba(61, 90, 255, 0.36) !important;
+            border-color: rgba(208, 255, 0, 0.65) !important;
+            color: #fffaf5 !important;
+        }
+    }
+
+    .btn-primary,
+    .calendar-hero-cta,
+    .calendar-filter.is-active,
+    .blog-filter.is-active,
+    .tasks-filter.is-active {
+        background: linear-gradient(135deg, #3d5aff 0%, #526dff 100%) !important;
+        border-color: rgba(208, 255, 0, 0.55) !important;
+        color: #fffaf5 !important;
+        box-shadow: 0 12px 26px -10px rgba(5, 0, 26, 0.8), 0 0 0 1px rgba(208, 255, 0, 0.45);
+    }
+
+    // Heroes in dark mode
+    .calendar-hero,
+    .lms-hero,
+    .lms-course-hero,
+    .tasks-hero,
+    .blog-hero {
+        border: 1px solid rgba(255, 250, 245, 0.16) !important;
+        background:
+            radial-gradient(640px 260px at 100% 0%, rgba(208, 255, 0, 0.20), transparent 60%),
+            radial-gradient(520px 260px at 0% 100%, rgba(61, 90, 255, 0.36), transparent 62%),
+            linear-gradient(135deg, #05001a 0%, #0e0930 62%, #151042 100%) !important;
+        color: #fffaf5 !important;
+    }
+
+    .calendar-eyebrow,
+    .lms-eyebrow,
+    .tasks-eyebrow,
+    .blog-eyebrow {
+        color: #9eb4ff !important;
+    }
+
+    // Calendar module dark mode
+    .calendar-board,
+    .calendar-side-card,
+    .calendar-single-card,
+    .calendar-form-card,
+    .calendar-connection-card {
+        background: #0b0624 !important;
+        border-color: rgba(255, 250, 245, 0.15) !important;
+        color: #fffaf5 !important;
+    }
+
+    .calendar-day {
+        background: #120d33 !important;
+        border-color: rgba(255, 250, 245, 0.10) !important;
+
+        &.is-outside {
+            background: rgba(5, 0, 26, 0.55) !important;
+            opacity: 0.7;
+        }
+
+        &:hover {
+            border-color: rgba(208, 255, 0, 0.48) !important;
+            background: #1a1447 !important;
+        }
+    }
+
+    .calendar-daynum,
+    .calendar-monthnav-label,
+    .calendar-monthnav-arrow,
+    .calendar-upcoming-title,
+    .calendar-connection-name {
+        color: #fffaf5 !important;
+    }
+
+    .calendar-weekdays span,
+    .calendar-upcoming-meta,
+    .calendar-connection-status {
+        color: rgba(255, 250, 245, 0.68) !important;
+    }
+
+    .calendar-upcoming-date {
+        background: linear-gradient(135deg, rgba(61, 90, 255, 0.42), rgba(208, 255, 0, 0.24)) !important;
+        color: #fffaf5 !important;
+    }
+
+    .calendar-upcoming-item a:hover,
+    .calendar-connection:hover {
+        background: rgba(61, 90, 255, 0.22) !important;
+    }
+
+    .calendar-filter-count,
+    .calendar-side-count {
+        background: rgba(255, 250, 245, 0.15) !important;
+        color: #fffaf5 !important;
+    }
+
+    .calendar-connections-cta {
+        background: rgba(61, 90, 255, 0.28) !important;
+        border-color: rgba(208, 255, 0, 0.42) !important;
+        color: #fffaf5 !important;
+    }
+
+    // LMS, Tasks, Blog & Chat dark surfaces
+    .lms-course-card,
+    .lms-continue-card,
+    .lms-mine-card,
+    .lms-stat,
+    .lms-form-card,
+    .lms-table-card,
+    .lms-lesson-card,
+    .lms-side-card,
+    .tasks-column,
+    .task-card,
+    .tasks-stat,
+    .tasks-meter,
+    .tasks-side-card,
+    .tasks-detail-card,
+    .tasks-form-card,
+    .blog-card,
+    .blog-side-card,
+    .blog-single-card,
+    .chat-card,
+    .chat-sidebar,
+    .chat-emoji-panel {
+        background: #0b0624 !important;
+        border-color: rgba(255, 250, 245, 0.15) !important;
+        color: #fffaf5 !important;
+    }
+
+    .lms-course-card h2,
+    .lms-course-card h3,
+    .task-card-title,
+    .blog-card-title,
+    .tasks-column-title {
+        color: #fffaf5 !important;
+    }
+
+    // Tables
+    .table,
+    .lms-table {
+        color: #fffaf5 !important;
+
+        th,
+        td {
+            background-color: transparent !important;
+            border-color: rgba(255, 250, 245, 0.12) !important;
+            color: rgba(255, 250, 245, 0.88) !important;
+        }
+    }
+
+    // Login screen in dark mode
+    .login-container .panel {
+        background: rgba(5, 0, 26, 0.92) !important;
+        border-color: rgba(255, 250, 245, 0.16) !important;
+    }
+}

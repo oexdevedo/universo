@@ -1,0 +1,970 @@
+// =============================================================
+//  Modern — page-level layouts
+//  Covers the structures used across HumHub: space/profile
+//  headers, left navigation, directories, notification lists,
+//  admin/settings pages, tables, alerts and the footer.
+// =============================================================
+
+// -------------------------------------------------------------
+//  Page shell
+// -------------------------------------------------------------
+main#main-content {
+    padding-top: 1.15rem;
+}
+
+// The dashboard reference uses a slightly wider canvas than the top bars
+// (1180px) and a fixed 330px sidebar. Keep other pages on the core widths.
+@media (min-width: 992px) {
+    body:has(.dashboard-wall-stream) #main-content {
+        padding-top: 1.75rem;
+    }
+
+    body:has(.dashboard-wall-stream) #layout-content > .container {
+        max-width: 1180px;
+    }
+
+    body:has(.dashboard-wall-stream) #layout-content > .container > .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 1.5rem;
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    body:has(.dashboard-wall-stream) #layout-content > .container > .row > * {
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding-right: 0;
+        padding-left: 0;
+    }
+}
+
+@media (max-width: 767.98px) {
+    main#main-content {
+        padding-top: 0.9rem;
+    }
+}
+
+// Panels used as page wrappers should breathe like the stream.
+.space-layout-container,
+.profile-layout-container {
+    .row {
+        --bs-gutter-x: 1.75rem;
+    }
+}
+
+// Core gives in-panel tab menus negative side margins.
+.panel-body > .tab-menu {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+// -------------------------------------------------------------
+//  Footer
+// -------------------------------------------------------------
+.footer-nav {
+    margin-top: 1.25rem;
+    color: var(--modern-ink-muted);
+    font-size: 0.75rem;
+    line-height: 1.9;
+
+    a {
+        color: var(--modern-ink-muted);
+        font-weight: 600;
+
+        &:hover {
+            color: var(--modern-primary-strong);
+        }
+    }
+}
+
+.powered,
+.powered a {
+    color: var(--modern-ink-faint) !important;
+}
+
+// -------------------------------------------------------------
+//  Left navigation (space, profile, administration, settings)
+// -------------------------------------------------------------
+.layout-nav-container .left-navigation,
+.col-lg-3 > .left-navigation {
+        padding: 0.55rem;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: var(--modern-radius-lg);
+        background: var(--modern-surface);
+        box-shadow: var(--modern-shadow-card);
+        overflow: hidden;
+
+        > .panel-heading {
+            margin: 0;
+            padding: 0.7rem 0.85rem 0.45rem;
+            border: 0;
+            background: transparent;
+            color: var(--modern-ink-muted);
+            font-family: var(--modern-font-body);
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+
+            strong {
+                color: var(--modern-ink);
+                font-weight: 800;
+            }
+
+            hr {
+                display: none;
+            }
+        }
+
+        .list-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            margin: 0;
+            padding: 0.15rem 0;
+            overflow: visible;
+        }
+
+        .list-group-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin: 0 !important;
+            padding: 0.55rem 0.62rem;
+            border: 0 !important;
+            border-radius: 14px !important;
+            background: transparent;
+            color: var(--modern-ink-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            line-height: 1.25;
+            white-space: normal;
+            transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+
+            i,
+            .fa,
+            .fa-solid,
+            .fa-regular {
+                flex: 0 0 auto;
+                width: 1rem;
+                margin: 0;
+                text-align: center;
+                font-size: 0.95rem;
+                color: currentColor;
+            }
+
+            &:hover,
+            &:focus {
+                background: var(--modern-surface-muted);
+                color: var(--modern-primary-strong);
+            }
+
+            &.active,
+            &.selected {
+                background: #e9f1ff;
+                color: var(--modern-primary-strong);
+                box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.14);
+            }
+
+            .badge {
+                margin-left: auto;
+            }
+        }
+}
+
+@media (max-width: 991.98px) {
+    .layout-nav-container {
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    .layout-nav-container .left-navigation,
+    .col-lg-3 > .left-navigation {
+            margin-bottom: 1rem;
+            padding: 0.35rem;
+            border-radius: 18px;
+
+            > .panel-heading {
+                display: none;
+            }
+
+            .list-group {
+                flex-direction: row;
+                gap: 0.2rem;
+                padding: 0;
+                overflow-x: auto;
+                scrollbar-width: none;
+            }
+
+            .list-group-item {
+                flex: 0 0 auto;
+                padding: 0.45rem 0.85rem;
+                border-radius: 999px !important;
+                font-size: 0.8125rem;
+                white-space: nowrap;
+            }
+    }
+}
+
+// -------------------------------------------------------------
+//  Settings & configuration (admin + account)
+// -------------------------------------------------------------
+// The tab menu that belongs to a panel becomes a flush band under the
+// panel heading instead of a floating card.
+.panel > .tab-menu {
+    margin: 0;
+    padding: 0.4rem 1rem 0;
+    border-radius: 0;
+    background: var(--modern-surface);
+    border-top: 1px solid var(--modern-border);
+    border-bottom: 1px solid var(--modern-border);
+    box-shadow: none;
+
+    .nav-tabs {
+        gap: 0.15rem;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .nav-tabs .nav-link {
+        max-height: none;
+        padding: 0.62rem 0.95rem 0.68rem;
+        border: 0 !important;
+        border-radius: 12px 12px 0 0;
+        background: transparent !important;
+        color: var(--modern-ink-muted);
+        font-family: var(--modern-font-body);
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        transition: color 0.16s ease, background-color 0.16s ease;
+
+        &:hover,
+        &:focus {
+            color: var(--modern-primary-strong);
+            background: var(--modern-surface-muted) !important;
+        }
+
+        &.active {
+            color: var(--modern-primary-strong);
+            background: var(--modern-surface-muted) !important;
+            box-shadow: inset 0 -3px 0 var(--modern-primary);
+        }
+    }
+}
+
+// Settings content typography (only inside panels that carry the settings tabs).
+.panel > .tab-menu ~ .panel-body {
+    h4 {
+        margin: 0 0 0.3rem;
+        color: var(--modern-ink);
+        font-family: var(--modern-font-display);
+        font-size: 1.02rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+
+    > h4:not(:first-child) {
+        margin-top: 1.6rem;
+    }
+
+    > .text-body-secondary {
+        color: var(--modern-ink-muted) !important;
+        font-size: 0.875rem;
+        line-height: 1.55;
+    }
+
+    hr {
+        margin: 1.4rem 0;
+        border-color: var(--modern-border);
+        opacity: 1;
+    }
+}
+
+// Collapsible field groups read as soft cards.
+.form-collapsible-fields {
+    margin-bottom: 0.9rem;
+    border: 1px solid var(--modern-border) !important;
+    border-left: 1px solid var(--modern-border) !important;
+    border-radius: var(--modern-radius);
+    background: var(--modern-surface);
+    box-shadow: var(--modern-shadow-xs);
+    overflow: hidden;
+
+    .form-collapsible-fields-label {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0;
+        padding: 0.8rem 1rem;
+        background: var(--modern-surface-muted);
+        color: var(--modern-ink);
+        font-weight: 700;
+        transition: background-color 0.16s ease, color 0.16s ease;
+
+        &:hover {
+            background: #eef5ff;
+            color: var(--modern-primary-strong);
+        }
+
+        .fa-plus,
+        .fa-minus {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 9px;
+            background: #e4eeff;
+            color: var(--modern-primary-strong);
+            font-size: 0.66rem;
+            line-height: 1;
+        }
+
+        // Keep the core plus/minus toggle working: only one icon is visible.
+        .fa-plus {
+            display: none;
+        }
+
+        &.collapsed {
+            .fa-minus {
+                display: none;
+            }
+
+            .fa-plus {
+                display: inline-flex;
+            }
+        }
+
+        label {
+            margin: 0;
+            color: currentColor;
+            font-family: var(--modern-font-body);
+            font-size: 0.875rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+        }
+    }
+
+    fieldset {
+        padding: 1rem 1rem 0.4rem !important;
+        border-top: 1px solid var(--modern-border);
+
+        .form-group:last-child {
+            margin-bottom: 0.85rem;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .panel > .tab-menu {
+        padding: 0.3rem 0.6rem 0;
+
+        .nav-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .nav-tabs .nav-link {
+            flex: 0 0 auto;
+            padding: 0.5rem 0.72rem 0.55rem;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+    }
+
+    .form-collapsible-fields .form-collapsible-fields-label {
+        padding: 0.7rem 0.8rem;
+    }
+}
+
+// -------------------------------------------------------------
+//  Profile & space header
+// -------------------------------------------------------------
+.panel-profile {
+    margin-bottom: 1.35rem;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: var(--modern-radius-xl);
+    background: var(--modern-surface);
+    box-shadow: var(--modern-shadow-card);
+
+    // O cabeçalho do espaço tem o menu de ações (engrenagem). Com
+    // `overflow: hidden` o menu aberto era cortado pela borda do card, então o
+    // banner passou a ser arredondado por conta própria.
+    overflow: visible;
+
+    .panel-profile-header {
+        border: 0 !important;
+        border-radius: 0;
+        margin: 0;
+
+        .image-upload-container {
+            border-radius: var(--modern-radius-xl) var(--modern-radius-xl) 0 0;
+            background: linear-gradient(135deg, #3b6dff 0%, #4f8dff 55%, #43c6f5 100%);
+        }
+
+        .img-profile-header-background {
+            width: 100%;
+            max-height: 220px;
+            min-height: 200px;
+            object-fit: cover;
+            border-radius: var(--modern-radius-xl) var(--modern-radius-xl) 0 0 !important;
+            background: linear-gradient(135deg, #3b6dff 0%, #4f8dff 55%, #43c6f5 100%);
+        }
+
+        // Sem banner personalizado o core usa uma foto cinza; deixar o
+        // gradiente do tema aparecer no lugar dela.
+        .img-profile-header-background[src*="default_banner"] {
+            opacity: 0;
+        }
+
+        .img-profile-data {
+            height: 118px;
+            padding: 3.4rem 1.75rem 1rem 190px;
+            border-radius: 0;
+            background: linear-gradient(to bottom, rgba(22, 35, 61, 0) 0%, rgba(22, 35, 61, 0.2) 45%, rgba(22, 35, 61, 0.66) 100%);
+
+            h1,
+            h1 a {
+                max-width: 100%;
+                color: #fff;
+                font-family: var(--modern-font-display);
+                font-size: clamp(1.35rem, 2.3vw, 1.95rem);
+                font-weight: 800;
+                letter-spacing: -0.03em;
+                text-shadow: 0 2px 14px rgba(10, 25, 60, 0.3);
+            }
+
+            h1.space a {
+                font-weight: 800;
+            }
+
+            h2,
+            h2.space {
+                color: rgba(255, 255, 255, 0.82);
+                font-family: var(--modern-font-body);
+                font-size: 0.85rem;
+                font-weight: 500;
+                letter-spacing: 0;
+            }
+        }
+
+        .profile-user-photo-container {
+            left: 26px;
+            bottom: -46px;
+            border-radius: 26px;
+
+            .profile-user-photo {
+                border: 4px solid #fff !important;
+                border-radius: 26px !important;
+                box-shadow: 0 18px 38px -18px rgba(45, 80, 160, 0.55);
+                // O core dimensiona a imagem menor que o container e herda o
+                // min-height do banner, deixando uma faixa do gradiente à mostra.
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                object-fit: cover;
+            }
+        }
+    }
+
+    .panel-profile-controls {
+        padding-top: 0.35rem;
+        padding-left: 172px;
+
+        > .container {
+            max-width: none;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .row {
+            --bs-gutter-x: 0;
+        }
+
+        .statistics {
+            display: flex;
+            align-items: center;
+            gap: 1.75rem;
+
+            .entry {
+                float: none;
+                margin: 0;
+                text-align: left;
+
+                .count {
+                    display: block;
+                    color: var(--modern-ink);
+                    font-family: var(--modern-font-display);
+                    font-size: 1.15rem;
+                    font-weight: 800;
+                    line-height: 1.1;
+                }
+
+                .count.link-accent {
+                    color: var(--modern-primary-strong);
+                }
+
+                .title {
+                    display: block;
+                    margin-top: 0.15rem;
+                    color: var(--modern-ink-muted);
+                    font-size: 0.68rem;
+                    font-weight: 700;
+                    letter-spacing: 0.09em;
+                    text-transform: uppercase;
+                }
+            }
+        }
+
+        .controls-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.4rem;
+
+            .btn {
+                padding: 0.45rem 0.95rem;
+                font-size: 0.8125rem;
+            }
+        }
+    }
+}
+
+// The header control rows include their own .panel-body offset in core.
+.panel-profile > .panel-body {
+    padding: 1.25rem 1.45rem;
+}
+
+@media (max-width: 991.98px) {
+    .panel-profile {
+        .panel-profile-header .img-profile-data {
+            padding-left: 160px;
+        }
+
+        .panel-profile-controls {
+            padding-left: 1.45rem;
+            padding-top: 0.75rem;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .panel-profile {
+        border-radius: var(--modern-radius-lg);
+
+        .panel-profile-header {
+            .image-upload-container {
+                border-radius: var(--modern-radius-lg) var(--modern-radius-lg) 0 0;
+            }
+
+            .img-profile-header-background {
+                min-height: 150px !important;
+                max-height: 170px;
+                border-radius: var(--modern-radius-lg) var(--modern-radius-lg) 0 0 !important;
+            }
+
+            .img-profile-data {
+                height: auto;
+                padding: 3.4rem 1.1rem 1rem;
+            }
+
+            h1,
+            h1 a {
+                font-size: 1.3rem !important;
+                line-height: 1.25;
+                white-space: normal;
+            }
+
+            .profile-user-photo-container {
+                left: 16px;
+                bottom: -36px;
+                width: 88px !important;
+                height: 88px !important;
+            }
+
+            .profile-user-photo {
+                width: 84px !important;
+                height: 84px !important;
+                border-width: 3px !important;
+            }
+        }
+
+        .panel-profile-controls {
+            padding: 2.4rem 1.05rem 0.35rem;
+
+            .statistics {
+                gap: 1.15rem;
+                flex-wrap: wrap;
+
+                .entry .count {
+                    font-size: 1rem;
+                }
+            }
+
+            .controls-header {
+                margin-top: 0.6rem;
+                justify-content: flex-start;
+            }
+        }
+    }
+}
+
+// -------------------------------------------------------------
+//  Directory cards (spaces & people)
+// -------------------------------------------------------------
+.container-cards {
+    .card {
+        display: flex;
+        flex-direction: row;
+    }
+}
+
+.cards > .card,
+.container-cards .cards > .card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+
+    &:hover {
+        border: 0;
+        box-shadow: none;
+        transform: none;
+    }
+}
+
+.cards .card-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    margin: 0.75rem 0 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: var(--modern-radius-lg);
+    background: var(--modern-surface);
+    box-shadow: var(--modern-shadow-card);
+    overflow: hidden;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+
+    &:hover {
+        box-shadow: var(--modern-shadow-card-hover);
+        transform: translateY(-2px);
+    }
+
+    &.card-archived {
+        filter: none;
+        opacity: 0.6;
+    }
+
+    .card-bg-image {
+        height: 96px;
+        border-radius: 0;
+        background-color: transparent;
+        background-image: linear-gradient(135deg, #3b6dff 0%, #4f8dff 55%, #43c6f5 100%);
+        background-position: center;
+        background-size: cover;
+    }
+
+    .card-header {
+        padding: 14px 16px 0;
+        border: 0;
+        background: transparent;
+
+        .profile-user-photo,
+        .space-acronym {
+            border: 3px solid var(--modern-surface);
+            border-radius: 22px;
+            box-shadow: 0 12px 26px -14px rgba(45, 80, 160, 0.5);
+        }
+
+        .card-icons {
+            color: var(--modern-primary);
+        }
+    }
+
+    .card-body {
+        padding: 42px 18px 16px;
+
+        .card-title {
+            color: var(--modern-ink);
+            font-family: var(--modern-font-display);
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+
+            a {
+                color: inherit;
+            }
+        }
+
+        .card-details {
+            margin-top: 0.4rem;
+            color: var(--modern-ink-muted);
+            font-size: 0.8125rem;
+            line-height: 1.5;
+        }
+
+        .card-tags {
+            margin-top: 0.85rem;
+        }
+    }
+
+    .card-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        padding: 0 18px 18px;
+        border: 0;
+        background: transparent;
+
+        .btn {
+            padding: 0.35rem 0.8rem;
+            font-size: 0.75rem;
+        }
+
+        .btn-group {
+            margin: 0;
+        }
+    }
+
+    .card-status {
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        max-height: none;
+    }
+}
+
+.cards-no-results {
+    color: var(--modern-ink-muted);
+    font-size: 0.95rem;
+    line-height: 1.7;
+}
+
+// Space visibility / action icons sit on the coloured banner.
+.cards .card-space .card-panel .card-header .card-icons {
+    top: 62px;
+    right: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.62rem;
+    border-radius: 999px;
+    background: rgba(22, 35, 61, 0.32);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: right;
+
+    .fa,
+    a,
+    span {
+        color: #fff;
+    }
+
+    .fa {
+        margin-right: 0.15rem;
+    }
+}
+
+.cards .card-space .card-panel .card-header .card-status {
+    top: 16px;
+    right: 16px;
+    padding: 0.3rem 0.62rem;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    background: rgba(22, 35, 61, 0.34);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    max-height: none;
+}
+
+// Directory filter panel: keep inputs white on the tinted panel.
+.panel-body .form-search {
+    .form-control,
+    .form-select {
+        background-color: var(--modern-surface);
+        border-radius: 999px;
+    }
+
+    .form-search-field-info {
+        color: var(--modern-ink-muted);
+    }
+}
+
+// -------------------------------------------------------------
+//  Notification / user lists
+// -------------------------------------------------------------
+.hh-list {
+    > a {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        padding: 0.7rem 0.8rem;
+        border-radius: 14px;
+        color: var(--modern-ink-soft);
+        transition: background-color 0.16s ease;
+
+        &:hover {
+            background: var(--modern-surface-muted);
+        }
+
+        &.new {
+            background: #f2f7ff;
+            box-shadow: inset 3px 0 0 var(--modern-primary);
+        }
+
+        .time,
+        time {
+            color: var(--modern-ink-faint);
+            font-size: 0.75rem;
+        }
+
+        h4 {
+            margin: 0;
+            color: var(--modern-ink);
+            font-family: var(--modern-font-body);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        h5 {
+            margin: 0.1rem 0 0;
+            color: var(--modern-ink-muted);
+            font-size: 0.78rem;
+            font-weight: 500;
+        }
+    }
+
+    .badge-new {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--modern-primary);
+    }
+
+    .img-space {
+        border: 2px solid var(--modern-surface);
+        border-radius: 8px;
+    }
+}
+
+.notification-overview .hh-list > a + a {
+    border-top: 1px solid var(--modern-border);
+    border-radius: 0;
+}
+
+// -------------------------------------------------------------
+//  Tables, grid views, alerts
+// -------------------------------------------------------------
+.table {
+    --bs-table-border-color: var(--modern-border);
+
+    > :not(caption) > * > * {
+        padding: 0.7rem 0.75rem;
+    }
+
+    > thead th {
+        border-bottom: 1px solid var(--modern-border);
+        color: var(--modern-ink-muted);
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    > tbody td {
+        color: var(--modern-ink-soft);
+        vertical-align: middle;
+    }
+
+    > tbody tr:hover {
+        background: var(--modern-surface-muted);
+    }
+}
+
+.grid-view {
+    .summary {
+        color: var(--modern-ink-muted);
+        font-size: 0.8rem;
+    }
+}
+
+.alert {
+    padding: 0.9rem 1.1rem;
+    border: 0;
+    border-radius: var(--modern-radius);
+    color: var(--modern-ink-soft);
+    font-weight: 500;
+}
+
+.alert-success {
+    background: #e6faf3;
+    color: #0f7a5c;
+}
+
+.alert-info {
+    background: #e7f4ff;
+    color: #1667a8;
+}
+
+.alert-warning {
+    background: #fff4e0;
+    color: #996315;
+}
+
+.alert-danger,
+.alert-error {
+    background: #ffe9ee;
+    color: #b02a4d;
+}
+
+// -------------------------------------------------------------
+//  Error / empty states
+// -------------------------------------------------------------
+.error {
+    h2 {
+        color: var(--modern-ink);
+        font-family: var(--modern-font-display);
+        font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+}
+
+// -------------------------------------------------------------
+//  Misc page widgets
+// -------------------------------------------------------------
+.user-online-status {
+    border: 2px solid var(--modern-surface) !important;
+    background: var(--bs-success);
+}
+
+.pagination-container {
+    margin-top: 0.5rem;
+}
+
+.space-acronym {
+    font-family: var(--modern-font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}

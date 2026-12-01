@@ -1,0 +1,35 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: humhub
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/humhub.sql:/docker-entrypoint-initdb.d/01-humhub.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      SERVER_NAME: ":80"
+      HUMHUB_CONFIG__COMPONENTS__DB__DSN: "mysql:host=db;port=3306;dbname=humhub"
+      HUMHUB_CONFIG__COMPONENTS__DB__USERNAME: "root"
+      HUMHUB_CONFIG__COMPONENTS__DB__PASSWORD: ""
+    volumes:
+      - ./app:/app/public
+      - ./docker/php-uploads.ini:/usr/local/etc/php/conf.d/99-uploads.ini:ro
+
+volumes:
+  db_data:

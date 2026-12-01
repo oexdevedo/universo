@@ -1,0 +1,27 @@
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Segredos e variáveis de ambiente locais (use os arquivos .example / deploy-hostinger/)
+.env
+app/.env
+
+# Pacotes ZIP gerados localmente (acima do limite de 100 MB do GitHub) e dumps locais com segredos
+dist/*.zip
+dist/humhub-hostinger*.sql
+dist/humhub-hostinger*.sql.gz
+
+# Caches, logs e assets publicados automaticamente pelo HumHub em runtime
+app/assets/*
+!app/assets/.gitkeep
+app/protected/runtime/*
+!app/protected/runtime/.gitkeep
+!app/protected/runtime/cache/.gitkeep
+!app/protected/runtime/logs/.gitkeep
+
+# Pastas de demonstração/documentação estática local
+app/demo/
+app/docs/

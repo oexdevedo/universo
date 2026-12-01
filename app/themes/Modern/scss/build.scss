@@ -1,0 +1,19 @@
+// Theme SCSS entry point. HumHub imports this file after the core styles.
+// Variables are imported separately by the ThemeHelper / build tooling.
+
+@import "root";
+@import "theme";
+@import "pages";
+@import "blog";
+@import "space-assign";
+@import "chat";
+@import "calendar";
+@import "tasks";
+@import "lms";
+@import "drive";
+@import "landing";
+@import "linkhub";
+@import "sites";
+@import "crm";
+@import "webmail";
+@import "palette-tutu";

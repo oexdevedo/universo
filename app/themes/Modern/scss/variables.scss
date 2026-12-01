@@ -1,0 +1,180 @@
+/**
+ * Modern — design tokens for HumHub
+ * ---------------------------------------------------------------
+ * Brand palette:
+ *   - Azul Tutu:             #05001a
+ *   - Azul Taxa Zero:        #3d5aff
+ *   - Verdinho do Tutu:      #d0ff00 (gradiente suave)
+ *   - Azul Zero Dívidas:     #3248c7 (fundo tema escuro)
+ *   - Branco Paz de Espírito:#fffaf5 (fundo tema claro)
+ *
+ * @see protected/humhub/resources/scss/variables.scss for the full list
+ *      of variables that can be overridden here.
+ */
+
+// Parent theme (keeps the official HumHub component set)
+$baseTheme: HumHub !default;
+
+// Dark mode is handled via our custom [data-modern-theme="dark"] tokens so
+// light/dark switching uses the exact Azul Zero Dívidas / Azul Tutu palette.
+$enable-dark-mode: false !default;
+
+// Brand palette
+// ---------------------------------------------------------------
+$primary: #3d5aff !default;   // Azul Taxa Zero
+$secondary: #3248c7 !default; // Azul Zero Dívidas
+$accent: #3d5aff !default;    // Azul Taxa Zero (nunca usar verde limão em texto/links)
+$info: #3248c7 !default;      // Azul Zero Dívidas
+$success: #16a34a !default;   // Verde legível em fundo branco
+$warning: #d97706 !default;   // Âmbar legível em fundo branco
+$danger: #dc2626 !default;    // Vermelho legível em fundo branco
+$light: #fffaf5 !default;     // Branco Paz de Espírito
+$dark: #05001a !default;      // Azul Tutu
+
+// Typography
+// ---------------------------------------------------------------
+$font-family-base: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !default;
+$font-family-sans-serif: $font-family-base !default;
+$headings-font-family: 'Plus Jakarta Sans', $font-family-base !default;
+$headings-font-weight: 800 !default;
+$headings-line-height: 1.22 !default;
+$headings-letter-spacing: -0.03em !default;
+$font-size-root: 15px !default;
+$font-size-base: 1rem !default;
+$font-weight-base: 400 !default;
+$line-height-base: 1.6 !default;
+$body-color: #241e3d !default;
+$body-bg: #a9bffc !default;
+
+// Text colours
+// ---------------------------------------------------------------
+$text-color-main: #241e3d !default;
+$text-color-default: #2d2748 !default;
+$text-color-secondary: #5c5675 !default;
+$text-color-highlight: #05001a !default;
+$text-color-soft: #6c6685 !default;
+$text-color-soft2: #8a84a1 !default;
+$text-color-soft3: #c7c1d6 !default;
+
+// Colours
+// ---------------------------------------------------------------
+$link-color: #3d5aff !default;
+$link-hover-color: #3248c7 !default;
+$link-decoration: none !default;
+$link-hover-decoration: none !default;
+$code-color: #3248c7 !default;
+
+$background-color-main: #ffffff !default;
+$background-color-secondary: #fffdf9 !default;
+$background-color-page: #a9bffc !default;
+$background-color-highlight: rgba($primary, 0.12) !default;
+$background-color-highlight-soft: #f5f2ff !default;
+$background3: #efe9df !default;
+$background4: #e2d9cc !default;
+
+$input-border-color: #dfd8cf !default;
+$input-bg: #fffaf5 !default;
+
+// Radii, shadows and spacing
+// ---------------------------------------------------------------
+$border-radius: 1rem !default;
+$border-radius-sm: 0.75rem !default;
+$border-radius-lg: 1.375rem !default;
+$border-radius-xl: 1.75rem !default;
+$border-radius-xxl: 2rem !default;
+
+$box-shadow-sm: 0 2px 8px rgba(5, 0, 26, 0.05) !default;
+$box-shadow: 0 24px 60px -30px rgba(5, 0, 26, 0.24) !default;
+$box-shadow-lg: 0 40px 90px -42px rgba(5, 0, 26, 0.34) !default;
+
+$enable-shadows: true !default;
+$enable-gradients: false !default;
+$grid-gutter-width: 32px !default;
+$container-max-widths: (
+    sm: 768px,
+    md: 840px,
+    lg: 1020px,
+    xl: 1200px,
+    xxl: 1320px
+) !default;
+
+// Buttons
+// ---------------------------------------------------------------
+$btn-font-size: 0.9375rem !default;
+$btn-font-weight: 700 !default;
+$btn-padding-y: 0.6rem !default;
+$btn-padding-x: 1.2rem !default;
+$btn-padding-y-sm: 0.4rem !default;
+$btn-padding-x-sm: 0.8rem !default;
+$btn-padding-y-lg: 0.85rem !default;
+$btn-padding-x-lg: 1.65rem !default;
+$btn-border-radius: 999px !default;
+$btn-border-radius-sm: 999px !default;
+$btn-border-radius-lg: 999px !default;
+$btn-transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !default;
+
+// Forms
+// ---------------------------------------------------------------
+$form-label-font-weight: 700 !default;
+$input-padding-y: 0.6rem !default;
+$input-padding-x: 0.95rem !default;
+$input-font-size: 0.9375rem !default;
+$input-focus-border-color: #3d5aff !default;
+$input-focus-bg: #ffffff !default;
+$input-focus-box-shadow: 0 0 0 0.25rem rgba(61, 90, 255, 0.16) !default;
+$form-select-border-radius: 0.9rem !default;
+
+// Navigation, dropdowns, overlays
+// ---------------------------------------------------------------
+$nav-link-padding-y: 0.6rem !default;
+$nav-link-padding-x: 1rem !default;
+$nav-pills-border-radius: 50rem !default;
+
+$dropdown-bg: #ffffff !default;
+$dropdown-border-color: #ebe4db !default;
+$dropdown-border-radius: 1.1rem !default;
+$dropdown-border-width: 1px !default;
+$dropdown-padding-y: 0.45rem !default;
+$dropdown-padding-x: 0.45rem !default;
+$dropdown-item-padding-y: 0.55rem !default;
+$dropdown-item-padding-x: 0.8rem !default;
+$dropdown-link-color: #241e3d !default;
+$dropdown-link-hover-color: #05001a !default;
+$dropdown-link-hover-bg: #fff5ea !default;
+$dropdown-box-shadow: 0 28px 60px -30px rgba(5, 0, 26, 0.28) !default;
+$dropdown-font-size: 0.875rem !default;
+
+$card-spacer-y: 1.35rem !default;
+$card-spacer-x: 1.4rem !default;
+$card-border-radius: 1.5rem !default;
+$card-border-color: #eee7de !default;
+$card-cap-bg: transparent !default;
+
+$modal-content-border-radius: 1.75rem !default;
+$modal-content-border-color: #ebe4db !default;
+$modal-content-box-shadow-xs: 0 40px 90px -40px rgba(5, 0, 26, 0.42) !default;
+
+$popover-border-radius: 1rem !default;
+$popover-border-color: #ebe4db !default;
+$popover-box-shadow: 0 28px 60px -30px rgba(5, 0, 26, 0.28) !default;
+
+$tooltip-border-radius: 0.6rem !default;
+$tooltip-bg: #05001a !default;
+$tooltip-font-size: 0.8rem !default;
+
+$badge-font-size: 0.6875rem !default;
+$badge-font-weight: 700 !default;
+$badge-padding-y: 0.35rem !default;
+$badge-padding-x: 0.65rem !default;
+$badge-border-radius: 50rem !default;
+
+$progress-border-radius: 50rem !default;
+$progress-height: 8px !default;
+
+$table-border-color: #f0eae2 !default;
+$table-hover-bg: #fffaf5 !default;
+
+$focus-ring-color: rgba(61, 90, 255, 0.28) !default;
+$focus-ring-width: 0.2rem !default;
+$focus-ring-blur: 0 !default;
+$focus-ring-box-shadow: 0 0 0 0.2rem rgba(61, 90, 255, 0.2) !default;

@@ -1,0 +1,15 @@
+{
+    "id": "chat",
+    "name": "Chat",
+    "description": "Conversas privadas entre as pessoas da rede.",
+    "keywords": [
+        "chat",
+        "messages",
+        "conversation",
+        "private"
+    ],
+    "version": "1.0.0",
+    "humhub": {
+        "minVersion": "1.19"
+    }
+}

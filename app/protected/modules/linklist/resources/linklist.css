@@ -1,0 +1,214 @@
+/* css for the linklist module site */
+#linklist-empty-txt {
+    visibility: hidden;
+    display: none;
+    padding-bottom: 20px;
+}
+
+.toggle-view-mode {
+    padding-bottom: 20px;
+    float: left;
+}
+
+.panel-linklist-category {
+
+}
+
+.panel-linklist-category .panel-heading .heading {
+    padding: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.panel-linklist-category .linklist-category-title {
+    flex: 1 1 220px;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.panel-linklist-category .panel-body {
+    padding-top: 6px;
+}
+
+.panel-linklist-category .linklist-category-description {
+    margin-bottom: 14px;
+    color: var(--hh-text-color-main);
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.panel-linklist-category ul.linklist-links > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+}
+
+.panel-linklist-category ul.linklist-links > li:last-child {
+    padding-bottom: 0;
+}
+
+.panel-linklist-category .linklist-link-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.panel-linklist-category .linklist-interaction-controls {
+    font-size: 11px;
+    color: #AEAEAE;
+    margin-top: 6px;
+}
+
+.panel-linklist-category .linklist-interaction-controls a {
+    font-size: 11px;
+    color: #AEAEAE;
+}
+
+.panel-linklist-category .linklist-edit-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.panel-linklist-category .btn-sm.btn-danger, .panel-linklist-category .btn-sm.btn-primary {
+    opacity: 0.4;
+}
+
+.panel-linklist-category .btn-sm.btn-danger:hover, .panel-linklist-category .btn-sm.btn-primary:hover {
+    opacity: 1;
+}
+
+.panel-linklist-category .fa {
+    font-size: 14px;
+    /*width: 16px;*/
+}
+
+/* css for the linklist module widget */
+.panel-linklist-widget {
+
+}
+
+.panel-linklist-widget .panel-heading {
+
+}
+
+.panel-linklist-widget .linklist-body {
+    padding-bottom: 10px;
+    font-size: 13px;
+}
+
+.panel-linklist-widget .linklist-body .scrollable-content-container {
+    max-height: 200px;
+    overflow: hidden;
+}
+
+.panel-linklist-widget .linklist-body .scrollable-content-container .media {
+    border-bottom: 1px solid #EEE;
+    margin: 0;
+    padding: 5px 10px 5px 10px;
+}
+
+.panel-linklist-widget .linklist-body .scrollable-content-container .media:last-child {
+    border: none;
+    padding-bottom: 0;
+}
+
+.panel-linklist-widget .linklist-body .scrollable-content-container .media:first-child {
+    padding-top: 0;
+}
+
+.panel-linklist-widget .linklist-body .scrollable-content-container .media-list > li {
+    border-bottom: none;
+    border-top: none;
+    padding: 2px 10px 2px 20px;
+    margin-left: -10px;
+    margin-right: -10px;
+}
+
+.panel-linklist-widget .linklist-body .scrollable-content-container .media-list > li a {
+    display: block;
+}
+
+ul.linklist-links {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+}
+
+ul.linklist-links > li {
+    margin-bottom: 0;
+}
+
+ul.linklist-links > li:before {
+    font-family: 'FontAwesome';
+    font-size: 14px;
+    content: '\f0c1';
+    color: var(--hh-text-color-soft2);
+    flex: 0 0 auto;
+    line-height: 1.6;
+}
+
+.linklist-link .title {
+    font-size: 14px;
+    font-weight: bold;
+    display: inline-block;
+    margin-bottom: 4px;
+    word-break: break-word;
+}
+
+
+.linklist-links .link-description {
+    margin-bottom: 0;
+    font-size: 12px;
+    color: var(--hh-text-color-main);
+    word-break: break-word;
+}
+
+.linklist-link > a,
+.linklist-link-main > a {
+    display: block;
+    min-width: 0;
+}
+
+.linklist-add-category {
+    margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+    .panel-linklist-category .panel-heading .heading {
+        display: block;
+    }
+
+    .panel-linklist-category .panel-heading .linklist-edit-controls {
+        display: flex;
+        width: auto;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+
+    .panel-linklist-category .panel-body {
+        padding-top: 10px;
+    }
+
+    .panel-linklist-category ul.linklist-links > li {
+        display: block;
+    }
+
+    .panel-linklist-category ul.linklist-links > li:before {
+        display: inline-block;
+        margin: 0 0 8px;
+        line-height: 1;
+    }
+
+    .panel-linklist-category .linklist-link .linklist-edit-controls {
+        display: flex;
+        width: auto;
+        justify-content: flex-end;
+        margin-top: 10px;
+    }
+}

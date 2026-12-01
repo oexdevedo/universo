@@ -1,0 +1,2492 @@
+// =============================================================
+//  Modern — soft lavender social dashboard for HumHub
+//  Layered on top of the official HumHub theme (Bootstrap 5.3)
+// =============================================================
+
+// -------------------------------------------------------------
+//  Self-hosted fonts
+// -------------------------------------------------------------
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 800;
+    font-display: swap;
+    src: url('../fonts/inter-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 800;
+    font-display: swap;
+    src: url('../fonts/inter-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('../fonts/jakarta-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('../fonts/jakarta-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+// Compatibility alias for core rules that still request the old FA family.
+@font-face {
+    font-family: 'FontAwesome';
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: block;
+    src: url('../fontawesome/webfonts/fa-solid-900.woff2') format('woff2');
+}
+
+// -------------------------------------------------------------
+//  Base / page canvas
+// -------------------------------------------------------------
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--modern-font-body);
+    background-color: var(--modern-page);
+    background-image: var(--modern-canvas);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.005em;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    font-family: var(--modern-font-display);
+    color: var(--modern-ink);
+    letter-spacing: -0.03em;
+}
+
+a {
+    transition: color 0.16s ease;
+}
+
+hr {
+    border-color: var(--modern-border);
+    opacity: 1;
+}
+
+::selection {
+    background: rgba(59, 109, 255, 0.22);
+}
+
+:focus-visible {
+    outline: 2px solid var(--modern-primary);
+    outline-offset: 2px;
+}
+
+// Small helper used by the floating cards
+%modern-float {
+    background: var(--modern-surface);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: var(--modern-radius-xl);
+    box-shadow: var(--modern-shadow-card);
+}
+
+// -------------------------------------------------------------
+//  Header — two floating glass bars
+// -------------------------------------------------------------
+.navbar.topbar {
+    --bs-navbar-padding-y: 0;
+    --bs-navbar-padding-x: 0;
+}
+
+#topbar-first {
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    width: auto;
+    height: var(--modern-header-height);
+    border-radius: 22px;
+    background: var(--modern-glass);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    color: var(--modern-ink);
+    box-shadow: 0 22px 48px -28px rgba(45, 80, 160, 0.42), 0 2px 8px rgba(45, 80, 160, 0.05);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+
+    .container {
+        display: flex;
+        align-items: center;
+        height: var(--modern-header-height);
+        padding: 0 1rem;
+    }
+
+    .topbar-brand {
+        display: flex;
+        align-items: center;
+        height: var(--modern-header-height);
+    }
+
+    a.navbar-brand {
+        height: auto;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    a.navbar-brand img#img-logo {
+        max-height: 34px;
+        width: auto;
+        border-radius: 10px;
+    }
+
+    .navbar-brand-text {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0;
+        font-family: var(--modern-font-display);
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        color: var(--modern-ink);
+
+        // Circular monogram in front of the site name (matches the preview).
+        // The initial is injected by views/layouts/head.php from the site name.
+        &::before {
+            content: var(--modern-brand-initial, "H");
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid #cfe0ff;
+            background: #e5efff;
+            color: var(--modern-primary);
+            font-family: var(--modern-font-display);
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0;
+            line-height: 1;
+        }
+    }
+
+    .topbar-actions {
+        display: flex;
+        align-items: center;
+        margin-left: auto;
+    }
+
+    .topbar-actions > .nav,
+    .nav {
+        display: flex;
+        align-items: center;
+        float: none;
+        gap: 4px;
+    }
+
+    .nav > li {
+        float: none;
+    }
+
+    .nav > li > a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem 0.8rem;
+        line-height: 1.2;
+        border-radius: 12px;
+        color: var(--modern-ink-muted);
+        transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .nav > li > a:hover,
+    .nav > .open > a {
+        background-color: var(--modern-surface-muted);
+        color: var(--modern-primary-strong);
+    }
+
+    // Any direct link in the bar should be dark, not the core contrast colour.
+    a:not(.dropdown-menu a) {
+        color: var(--modern-ink);
+    }
+
+    .nav > .account {
+        height: auto;
+        margin-left: 10px;
+    }
+
+    .nav > .account > a,
+    .nav > .account.open > a {
+        background: transparent !important;
+        border-radius: 999px;
+        padding: 4px 10px 4px 4px;
+    }
+
+    .nav > .account > a:hover,
+    .nav > .account.open > a:hover {
+        background: var(--modern-surface-muted) !important;
+    }
+
+    .account {
+        .dropdown-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 8px;
+            line-height: 1.15;
+
+            // Reference chip: avatar, display name, small caret.
+            &::after {
+                content: "\f0d7";
+                display: inline-block;
+                width: auto;
+                height: auto;
+                margin: 0 0 0 -2px;
+                border: 0;
+                font-family: 'Font Awesome 7 Free';
+                font-weight: 900;
+                font-size: 0.7rem;
+                line-height: 1;
+                color: var(--modern-ink-muted);
+                vertical-align: middle;
+            }
+        }
+
+        .user-title {
+            order: 1;
+            text-align: left;
+            max-width: 180px;
+
+            strong {
+                display: block;
+                font-size: 0.85rem;
+                font-weight: 700;
+                color: var(--modern-ink);
+            }
+
+            // Reference only shows the display name, not the profile title.
+            span {
+                display: none;
+            }
+        }
+
+        #user-account-image {
+            order: 0;
+            margin: 0;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px #e9f1ff;
+            object-fit: cover;
+        }
+
+        .caret {
+            display: none;
+        }
+    }
+
+    // Notification bell / other notification add-ons
+    .notifications {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--modern-header-height);
+        gap: 6px;
+
+        .btn-group {
+            display: flex;
+            align-items: center;
+        }
+
+        .btn-group > a,
+        .nav-link,
+        #icon-notifications {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            margin: 0;
+            padding: 0;
+            border-radius: 50%;
+            background: var(--modern-surface-muted);
+            color: var(--modern-primary-strong);
+            font-size: 1rem;
+            box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.08);
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+
+            &:hover {
+                background: #e9f1ff;
+                color: var(--modern-primary);
+                transform: translateY(-1px);
+            }
+        }
+
+        .btn-group > .badge,
+        #badge-notifications {
+            background: var(--modern-gradient-pink);
+            color: #fff;
+            border-radius: 999px;
+            font-size: 0.625rem;
+            font-weight: 800;
+            line-height: 1;
+            padding: 0.28rem 0.42rem;
+            box-shadow: 0 0 0 2px #ffffff;
+        }
+
+        .dropdown-toggle::after {
+            display: none;
+        }
+
+        .dropdown-menu {
+            width: min(420px, calc(100vw - 24px));
+            margin-top: 8px;
+            margin-left: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+    }
+
+    .dropdown-menu {
+        border: 1px solid var(--modern-border);
+        border-radius: var(--modern-radius);
+        box-shadow: var(--modern-shadow-pop);
+        background: var(--modern-surface);
+        color: var(--modern-ink-soft);
+        padding: 0.45rem;
+
+        .arrow {
+            display: none;
+        }
+
+        .dropdown-header {
+            color: var(--modern-ink);
+            padding: 0.7rem 0.8rem;
+            margin-bottom: 0.25rem;
+            font-size: 0.9rem;
+            font-family: var(--modern-font-display);
+            font-weight: 800;
+        }
+
+        .hh-list {
+            > div,
+            > a {
+                color: var(--modern-ink-soft);
+                border-radius: var(--modern-radius-xs);
+                padding: 0.65rem 0.8rem;
+
+                &:hover {
+                    background: var(--modern-surface-muted) !important;
+                }
+
+                &.new time {
+                    color: var(--modern-accent);
+                }
+
+                &:not(.new) {
+                    > a,
+                    strong {
+                        color: var(--modern-ink-muted);
+                    }
+                }
+            }
+        }
+
+        .dropdown-footer {
+            padding: 0.5rem 0.4rem 0.2rem;
+
+            .btn {
+                width: 100%;
+            }
+        }
+    }
+
+    .dropdown-toggle::after {
+        display: none;
+    }
+}
+
+#topbar-second {
+    top: 82px;
+    left: 14px;
+    right: 14px;
+    width: auto;
+    height: var(--modern-nav-height);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 18px 40px -30px rgba(45, 80, 160, 0.42), 0 1px 4px rgba(45, 80, 160, 0.04);
+
+    .container {
+        display: flex;
+        align-items: center;
+        height: var(--modern-nav-height);
+        padding: 0 0.85rem;
+    }
+
+    #top-menu-nav,
+    #search-menu-nav,
+    .nav {
+        display: flex;
+        align-items: center;
+        float: none;
+        gap: 3px;
+    }
+
+    #search-menu-nav {
+        margin-left: auto;
+    }
+
+    .nav > li {
+        float: none;
+    }
+
+    .nav > li.nav-item > a.nav-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 44px;
+        margin: 6px 2px;
+        padding: 5px 14px;
+        border: 0 !important;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--modern-ink-muted);
+        font-family: var(--modern-font-body);
+        font-size: 0.7rem;
+        font-weight: 600;
+        line-height: 1.15;
+        text-transform: none;
+        text-shadow: none;
+        letter-spacing: 0;
+        transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+
+        br {
+            display: none;
+        }
+
+        i {
+            font-size: 1rem;
+            line-height: 1.1;
+            color: currentColor;
+            transition: color 0.16s ease;
+        }
+
+        &:hover,
+        &:focus,
+        &:active {
+            background: var(--modern-surface-muted);
+            color: var(--modern-primary-strong);
+            border: 0 !important;
+        }
+
+        &.active {
+            background: #e9f1ff;
+            color: var(--modern-primary-strong);
+            border: 0 !important;
+            box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.12);
+        }
+    }
+
+    // Space chooser as a compact chip
+    #space-menu {
+        flex-direction: row;
+        gap: 8px;
+        min-height: 42px;
+        margin: 7px 8px 7px 0;
+        padding: 4px 12px 4px 5px;
+        border: 1px solid var(--modern-border) !important;
+        border-radius: 999px;
+        background: var(--modern-surface-muted);
+        color: var(--modern-ink-soft);
+
+        > img,
+        > .space-acronym,
+        > .current-space-image {
+            width: 30px;
+            height: 30px;
+            margin: 0;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        // Core renders the "no space selected" state as an icon stacked
+        // above the label; flatten it into the reference chip layout.
+        .no-space {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.1;
+
+            br {
+                display: none;
+            }
+
+            i {
+                font-size: 1rem;
+                color: var(--modern-primary-strong);
+            }
+        }
+
+        &::after {
+            content: "\f0d7";
+            display: inline-block;
+            width: auto;
+            height: auto;
+            margin: 0 -2px 0 0;
+            border: 0;
+            font-family: 'Font Awesome 7 Free';
+            font-weight: 900;
+            font-size: 0.65rem;
+            line-height: 1;
+            color: var(--modern-ink-faint);
+            vertical-align: middle;
+        }
+
+        &:hover {
+            background: #e9f1ff;
+        }
+    }
+
+    #search-menu {
+        flex-direction: row;
+        min-width: 44px;
+        padding: 0 14px;
+        font-size: 0.95rem;
+
+        &::after {
+            display: none;
+        }
+
+        i {
+            font-size: 1rem;
+        }
+    }
+
+    .dropdown-menu {
+        margin-top: 12px;
+        border: 1px solid var(--modern-border);
+        border-radius: var(--modern-radius);
+        box-shadow: var(--modern-shadow-pop);
+        padding: 0.45rem;
+
+        .dropdown-header {
+            padding: 0.7rem 0.8rem;
+            margin: 0;
+            font-family: var(--modern-font-display);
+            font-weight: 800;
+        }
+
+        .hh-list {
+            > div,
+            > a {
+                border-radius: var(--modern-radius-xs);
+                padding: 0.6rem 0.75rem;
+
+                &:hover {
+                    background-color: var(--modern-surface-muted) !important;
+                }
+            }
+        }
+
+        .dropdown-footer {
+            padding: 0.5rem 0.4rem 0.2rem;
+
+            .btn {
+                width: 100%;
+            }
+        }
+    }
+
+    #space-menu-dropdown,
+    #search-menu-dropdown,
+    #dropdown-search {
+        width: min(420px, calc(100vw - 24px));
+    }
+
+    #dropdown-search .dropdown-search-form {
+        padding: 0.25rem 0.4rem 0.5rem;
+    }
+}
+
+// -------------------------------------------------------------
+//  Dropdowns, modals, overlays
+// -------------------------------------------------------------
+.dropdown-menu {
+    border: 1px solid var(--modern-border);
+    border-radius: var(--modern-radius);
+    box-shadow: var(--modern-shadow-pop);
+    padding: 0.45rem;
+    background: var(--modern-surface);
+
+    .dropdown-header {
+        color: var(--modern-ink);
+        font-family: var(--modern-font-display);
+        font-weight: 800;
+        border: 0;
+    }
+
+    .dropdown-divider {
+        border-color: var(--modern-border);
+        opacity: 1;
+        margin: 0.35rem 0.3rem;
+    }
+
+    li {
+        border-left: 0 !important;
+
+        &:first-child {
+            margin-top: 0;
+        }
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+
+        a,
+        a.dropdown-item,
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: var(--modern-radius-xs);
+            color: var(--modern-ink-soft);
+            font-size: 0.875rem;
+            font-weight: 500;
+            white-space: normal;
+            transition: background-color 0.15s ease, color 0.15s ease;
+
+            i {
+                width: 1.15rem;
+                margin-right: 0;
+                color: var(--modern-ink-muted);
+                text-align: center;
+            }
+
+            &:hover,
+            &:focus {
+                background: var(--modern-surface-muted);
+                color: var(--modern-ink);
+            }
+        }
+
+        &:hover,
+        &.selected {
+            border-left: 0 !important;
+            background: transparent !important;
+        }
+
+        &:hover > a,
+        &.selected > a {
+            background: var(--modern-surface-muted);
+        }
+    }
+}
+
+// Account dropdown must stay light.
+.account .dropdown-menu,
+.nav-pills .dropdown-menu,
+.nav-tabs .dropdown-menu {
+    background: var(--modern-surface);
+    border: 1px solid var(--modern-border);
+
+    li {
+        border-left: 0 !important;
+
+        &:hover,
+        &.selected {
+            border-left: 0 !important;
+            background: transparent !important;
+        }
+
+        // O core aplica `--hh-primary-contrast` (#fff) em
+        // `.nav-pills/.nav-tabs .dropdown-menu li a.link`, o que deixava os
+        // rótulos dos menus do composer invisíveis sobre o fundo claro.
+        a,
+        a.link,
+        a.dropdown-item,
+        .dropdown-item {
+            color: var(--modern-ink-soft) !important;
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 0.55rem 0.75rem !important;
+
+            i {
+                margin-right: 0.4rem;
+                color: var(--modern-ink-muted);
+            }
+
+            &:hover,
+            &:focus {
+                background: var(--modern-surface-muted);
+                color: var(--modern-ink) !important;
+            }
+        }
+    }
+}
+
+.modal-content {
+    border: 1px solid var(--modern-border);
+    border-radius: var(--modern-radius-xl);
+    box-shadow: var(--modern-shadow-pop);
+    overflow: hidden;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--modern-border);
+    padding: 1.2rem 1.5rem;
+
+    .modal-title {
+        font-family: var(--modern-font-display);
+        font-weight: 800;
+    }
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    border-top: 1px solid var(--modern-border);
+    padding: 1rem 1.5rem;
+}
+
+.tooltip-inner {
+    border-radius: 9px;
+    padding: 0.4rem 0.65rem;
+    font-weight: 500;
+}
+
+.popover {
+    border: 1px solid var(--modern-border);
+    border-radius: var(--modern-radius);
+    box-shadow: var(--modern-shadow-pop);
+
+    .popover-header {
+        font-family: var(--modern-font-display);
+        font-weight: 800;
+        border-bottom-color: var(--modern-border);
+    }
+}
+
+// -------------------------------------------------------------
+//  Buttons
+// -------------------------------------------------------------
+.btn {
+    border-radius: 999px;
+    font-family: var(--modern-font-body);
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    padding: 0.6rem 1.15rem;
+    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+
+    &:active {
+        transform: translateY(1px);
+    }
+
+    > .fa,
+    > .fas,
+    > .far {
+        line-height: 1;
+    }
+}
+
+.btn-primary {
+    background: var(--modern-gradient);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: var(--modern-shadow-glow);
+
+    &:hover,
+    &:focus,
+    &:active,
+    &.active {
+        background: linear-gradient(135deg, #2f5fe8 0%, #2f8fe8 55%, #2fa8e0 135%);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 18px 34px -14px rgba(59, 109, 255, 0.7);
+        transform: translateY(-1px);
+    }
+}
+
+.btn-accent {
+    background: linear-gradient(135deg, #38bdf8 0%, #7ad4ff 100%);
+    border-color: transparent;
+    color: var(--modern-ink);
+    box-shadow: 0 12px 26px -14px rgba(56, 189, 248, 0.8);
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: linear-gradient(135deg, #22a8e6 0%, #5ac6f7 100%);
+        border-color: transparent;
+        color: var(--modern-ink);
+        transform: translateY(-1px);
+    }
+}
+
+// "Success" buttons in HumHub are used for creation/positive actions
+// (e.g. "Add new user", "Add new space"). The Modern palette is blue-only, so
+// they share the primary gradient instead of the default green.
+.btn-success {
+    background: var(--modern-gradient);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: var(--modern-shadow-glow);
+
+    &:hover,
+    &:focus,
+    &:active,
+    &.active {
+        background: linear-gradient(135deg, #2f5fe8 0%, #2f8fe8 55%, #2fa8e0 135%);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 18px 34px -14px rgba(59, 109, 255, 0.7);
+        transform: translateY(-1px);
+    }
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #d92d20 100%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 12px 26px -14px rgba(217, 45, 32, 0.6);
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: linear-gradient(135deg, #d92d20 0%, #b42318 100%);
+        border-color: transparent;
+        color: #fff;
+        transform: translateY(-1px);
+    }
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #ffb648 0%, #ff9a1f 100%);
+    border-color: transparent;
+    color: var(--modern-ink);
+    box-shadow: 0 12px 26px -14px rgba(255, 154, 31, 0.55);
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: linear-gradient(135deg, #ff9a1f 0%, #f08400 100%);
+        border-color: transparent;
+        color: var(--modern-ink);
+        transform: translateY(-1px);
+    }
+}
+
+.btn-info {
+    background: linear-gradient(135deg, #43c6f5 0%, #7ad4ff 100%);
+    border-color: transparent;
+    color: var(--modern-ink);
+    box-shadow: 0 12px 26px -14px rgba(67, 198, 245, 0.6);
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: linear-gradient(135deg, #22a8e6 0%, #5ac6f7 100%);
+        border-color: transparent;
+        color: var(--modern-ink);
+        transform: translateY(-1px);
+    }
+}
+
+.btn-light,
+.btn-default {
+    background: #fff;
+    border: 1px solid var(--modern-border);
+    color: var(--modern-ink-soft);
+    box-shadow: var(--modern-shadow-xs);
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: var(--modern-surface-muted);
+        border-color: var(--modern-border-strong);
+        color: var(--modern-primary-strong);
+    }
+}
+
+.btn-secondary {
+    background: var(--modern-surface-muted);
+    border-color: transparent;
+    color: var(--modern-ink-soft);
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: #e9f1ff;
+        color: var(--modern-primary-strong);
+    }
+}
+
+.btn-outline-secondary {
+    border-color: var(--modern-border-strong);
+    color: var(--modern-ink-soft);
+
+    &:hover {
+        background: var(--modern-surface-muted);
+        border-color: var(--modern-border-strong);
+        color: var(--modern-primary-strong);
+    }
+}
+
+.btn-icon-only,
+.btn.btn-icon-only {
+    border-radius: var(--modern-radius-sm);
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+// Keep Bootstrap's joined groups intact; only refresh the outer corners.
+.btn-group > .btn:first-child {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+}
+
+.btn-group > .btn:last-child {
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+}
+
+// Icon-only buttons stay perfectly round even when Bootstrap joins them into a
+// button group (otherwise they get a "pill on one side, square on the other" look).
+.btn-group > .btn.btn-icon-only {
+    border-radius: 50%;
+}
+
+.btn-sm {
+    padding: 0.42rem 0.85rem;
+    font-size: 0.8125rem;
+    border-radius: 999px;
+}
+
+.btn-lg {
+    padding: 0.9rem 1.7rem;
+    font-size: 1rem;
+    border-radius: 999px;
+}
+
+// -------------------------------------------------------------
+//  Forms
+// -------------------------------------------------------------
+label {
+    color: var(--modern-ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-bottom: 0.4rem;
+}
+
+.form-control,
+.form-select,
+select.form-control,
+textarea.form-control {
+    background-color: var(--modern-surface-muted);
+    border: 1px solid transparent;
+    border-radius: var(--modern-radius-sm);
+    color: var(--modern-ink);
+    min-height: 44px;
+    padding: 0.6rem 0.95rem;
+    font-size: 0.9375rem;
+    box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.06);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+
+    &::placeholder {
+        color: var(--modern-ink-faint) !important;
+    }
+
+    &:focus,
+    &:focus-visible {
+        background-color: #fff;
+        border-color: #a9c6ff;
+        box-shadow: 0 0 0 4px rgba(59, 109, 255, 0.13);
+        outline: 0;
+    }
+
+    &:disabled,
+    &[readonly] {
+        background-color: #edf4ff;
+        color: var(--modern-ink-muted);
+    }
+}
+
+.form-select,
+select.form-control:not([multiple]) {
+    border-radius: var(--modern-radius-sm);
+    background-position: right 0.9rem center;
+}
+
+.form-control-sm,
+.form-select-sm {
+    min-height: 36px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.8125rem;
+    border-radius: var(--modern-radius-xs);
+}
+
+.form-control-lg,
+.form-select-lg {
+    min-height: 52px;
+    padding: 0.8rem 1.1rem;
+    font-size: 1rem;
+}
+
+.input-group-text {
+    background: var(--modern-surface-muted);
+    border: 1px solid transparent;
+    border-radius: var(--modern-radius-sm);
+    color: var(--modern-ink-muted);
+    box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.06);
+}
+
+.form-check-input {
+    border-color: var(--modern-border-strong);
+    background-color: var(--modern-surface-muted);
+
+    &:checked {
+        background-color: var(--modern-primary);
+        border-color: var(--modern-primary);
+    }
+
+    &:focus {
+        border-color: #a9c6ff;
+        box-shadow: 0 0 0 4px rgba(59, 109, 255, 0.13);
+    }
+}
+
+.form-group-search::before {
+    font-family: 'Font Awesome 7 Free';
+    font-weight: 900;
+    color: var(--modern-ink-faint);
+    left: 14px;
+    top: 12px;
+}
+
+.form-search,
+input.form-search {
+    border-radius: 999px !important;
+    padding-left: 2.35rem;
+}
+
+// Checkbox check mark (core uses the legacy FA family)
+input[type=checkbox]:checked::after {
+    font-family: 'Font Awesome 7 Free';
+    font-weight: 900;
+}
+
+// -------------------------------------------------------------
+//  Panels / cards / stream
+// -------------------------------------------------------------
+.panel,
+.card {
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    border-radius: var(--modern-radius-xl);
+    background: var(--modern-surface);
+    box-shadow: var(--modern-shadow-card);
+    transition: box-shadow 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.panel {
+    margin-bottom: 1.35rem;
+
+    h1 {
+        color: var(--modern-ink);
+        font-weight: 800;
+    }
+
+    .panel-heading {
+        padding: 1.15rem 1.45rem 0.9rem;
+        border-bottom: 1px solid var(--modern-border);
+        border-radius: var(--modern-radius-xl) var(--modern-radius-xl) 0 0;
+        background: transparent;
+        color: var(--modern-ink);
+        font-family: var(--modern-font-display);
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+
+        .panel-title {
+            font-family: var(--modern-font-display);
+            font-weight: 800;
+        }
+
+        .heading-link {
+            color: var(--modern-primary) !important;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+    }
+
+    .panel-body {
+        padding: 1.35rem 1.45rem;
+        font-size: 0.9375rem;
+        color: var(--modern-ink-soft);
+
+        p {
+            color: var(--modern-ink-soft);
+        }
+    }
+}
+
+.wall-entry {
+    .panel {
+        border-radius: var(--modern-radius-xl);
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.95);
+            box-shadow: var(--modern-shadow-card-hover);
+        }
+
+        .panel-body {
+            padding: 1.35rem 1.45rem;
+        }
+    }
+
+    .wall-entry-header {
+        border-bottom: 0;
+        margin-bottom: 0.85rem;
+        padding-bottom: 0;
+
+        h4 {
+            font-family: var(--modern-font-display);
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--modern-ink);
+            letter-spacing: -0.02em;
+        }
+
+        h5,
+        h5 a .time,
+        .time,
+        i,
+        span {
+            color: var(--modern-ink-muted);
+        }
+
+        .wall-entry-header-image .fa {
+            font-size: 2.1em;
+            color: var(--modern-primary);
+        }
+
+        img,
+        .img-rounded {
+            box-shadow: 0 0 0 3px #eaf2ff;
+        }
+    }
+
+    .wall-entry-body {
+        .wall-entry-content {
+            color: var(--modern-ink-soft);
+            font-size: 1rem;
+            line-height: 1.68;
+
+            .post-short-text {
+                font-family: var(--modern-font-display);
+                font-weight: 700;
+            }
+
+            img,
+            .img-responsive {
+                border-radius: var(--modern-radius);
+            }
+        }
+    }
+}
+
+// Stream entry actions (top-level posts). Comment rows reuse the same
+// `.wall-entry-controls` class, so keep the labelled pills scoped here.
+.wall-entry-footer .wall-entry-controls,
+.wall-entry-body > .wall-entry-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.95rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--modern-border);
+    // Core renders the like/comment controls as emoji + counters. Hide the
+    // emoji text nodes and the middle dot, then re-expose the counters below.
+    font-size: 0;
+
+    a,
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: var(--modern-ink-muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 0.35rem 0.7rem;
+        background: transparent;
+        border: 0;
+
+        &:hover {
+            color: var(--modern-primary);
+            background: var(--modern-surface-muted);
+        }
+    }
+
+    // Like / comment as labelled pill buttons, like the reference.
+    .link[data-action-click="comment.toggleComment"],
+    .likeAnchor {
+        gap: 0.4rem;
+        padding: 0.4rem 0.85rem;
+        border: 1px solid var(--modern-border);
+        background: var(--modern-surface-muted);
+        font-size: 0;
+
+        &::before {
+            display: inline-block;
+            font-family: 'Font Awesome 7 Free';
+            font-style: normal;
+            font-size: 0.85rem;
+            line-height: 1;
+            color: var(--modern-primary-strong);
+            order: 0;
+        }
+
+        &::after {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--modern-ink-muted);
+            order: 1;
+        }
+
+        &:hover {
+            background: #e9f1ff;
+            border-color: #cfe0ff;
+        }
+    }
+
+    // The comment link is rendered as `💬 <span>count</span>`; reorder the
+    // flex items so the label reads "Comentar (n)".
+    .link[data-action-click="comment.toggleComment"] {
+        .comment-count {
+            order: 2;
+            font-size: 0.8rem;
+            color: var(--modern-ink-muted);
+        }
+    }
+
+    .link[data-action-click="comment.toggleComment"]::before {
+        content: "\f086";
+        font-weight: 400;
+    }
+
+    .link[data-action-click="comment.toggleComment"]::after {
+        content: "Comentar";
+    }
+
+    .likeAnchor::before {
+        content: "\f164";
+        font-weight: 900;
+    }
+
+    .likeAnchor::after {
+        content: "Curtir";
+    }
+
+    // Like pill wraps the button *and* its counter, so the counter sits
+    // inside the pill like "Curtir (1)".
+    .likeLinkContainer {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.85rem;
+        border: 1px solid var(--modern-border);
+        border-radius: 999px;
+        background: var(--modern-surface-muted);
+        font-size: 0;
+
+        &:hover {
+            background: #e9f1ff;
+            border-color: #cfe0ff;
+        }
+
+        > .likeAnchor {
+            gap: 0.4rem;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+            font-size: 0;
+
+            &:hover {
+                background: transparent;
+            }
+        }
+
+        > .likeAnchor::before {
+            order: 0;
+        }
+
+        > .likeAnchor::after {
+            order: 1;
+        }
+
+        > a:not(.likeAnchor) {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            font-size: 0;
+
+            &:hover {
+                background: transparent;
+            }
+        }
+
+        .likeCount {
+            order: 2;
+            font-size: 0.8rem;
+            color: var(--modern-ink-muted);
+        }
+    }
+}
+
+// Comments in the reference only expose a quiet "Responder" action.
+.comment .wall-entry-controls {
+    display: flex;
+    align-items: center;
+    margin-top: 0.3rem;
+    padding-top: 0;
+    border-top: 0;
+    font-size: 0;
+
+    .link[data-action-click="comment.toggleComment"] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 0.75rem;
+
+        &::before {
+            content: none;
+        }
+
+        &::after {
+            content: "Responder";
+            order: 0;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--modern-primary);
+        }
+
+        .comment-count {
+            display: none;
+        }
+    }
+
+    .likeAnchor,
+    .likeLinkContainer {
+        display: none;
+    }
+}
+
+.well,
+.comment {
+    border: 1px solid transparent;
+    border-radius: var(--modern-radius);
+    background: var(--modern-surface-muted);
+}
+
+.comment {
+    padding: 0.85rem 1rem;
+
+    img,
+    .img-rounded {
+        box-shadow: 0 0 0 3px #fff;
+    }
+}
+
+.comment-entry {
+    .media-body,
+    .comment-message {
+        font-size: 0.9rem;
+    }
+}
+
+#wallStream .back_button_holder {
+    margin-bottom: 0.5rem;
+}
+
+// Composer
+#contentFormBody,
+#contentFormBodyModal {
+    // Reference shows the current user's monogram left of the editor.
+    &:not(#contentFormBodyModal) {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+
+        &::before {
+            content: var(--modern-account-initial, "U");
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            margin-top: 0.1rem;
+            border-radius: 50%;
+            background: #e5efff;
+            color: var(--modern-primary);
+            border: 1px solid #cfe0ff;
+            font-family: var(--modern-font-display);
+            font-size: 1.05rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        > form {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+    }
+
+    .ProseMirror {
+        min-height: 58px;
+        padding: 0.85rem 1rem;
+        border-radius: var(--modern-radius) !important;
+        border: 1px solid transparent;
+        background: var(--modern-surface-muted);
+        box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.07);
+    }
+
+    &:focus-within .ProseMirror {
+        background: #fff;
+        border-color: #a9c6ff;
+        box-shadow: 0 0 0 4px rgba(59, 109, 255, 0.1);
+    }
+
+    .ProseMirror-menubar {
+        border-radius: var(--modern-radius-sm);
+        background: #fff;
+        border: 1px solid var(--modern-border);
+    }
+
+    // The reference keeps the attach/publish row visible; core hides it
+    // until the editor receives focus. `display: contents` lifts the submit
+    // button out of its wrapper so attach controls stay left and publish
+    // sits at the far right, like the reference.
+    .contentForm_options {
+        display: flex !important;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.35rem;
+
+        > hr {
+            display: none;
+        }
+
+        .btn_container {
+            display: contents;
+        }
+
+        .btn_container > .btn-group {
+            order: 0;
+            margin: 0;
+        }
+
+        #post_submit_button {
+            order: 3;
+            margin-left: 0;
+            background: var(--modern-gradient);
+            color: #fff;
+            box-shadow: var(--modern-shadow-glow);
+
+            &:hover,
+            &:focus,
+            &:active {
+                background: linear-gradient(135deg, #2f5fe8 0%, #2f8fe8 55%, #2fa8e0 135%);
+                color: #fff;
+            }
+        }
+
+        .float-end {
+            order: 2;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            float: none !important;
+            margin: 0 0 0 auto;
+        }
+
+        .badge-container {
+            position: static;
+            margin: 0;
+        }
+
+        .nav-pills {
+            position: static;
+            margin: 0;
+        }
+    }
+
+    .btn {
+        box-shadow: none;
+    }
+}
+
+// Stream filters
+#wall-stream-filter-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.2rem;
+    padding: 0.35rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 12px 28px -26px rgba(45, 80, 160, 0.5);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+
+    .wall-stream-filter-head {
+        border-bottom: 0;
+        padding: 0.15rem 0.35rem;
+    }
+
+    .wall-stream-filter-body {
+        border: 1px solid var(--modern-border);
+        border-radius: var(--modern-radius);
+        background: var(--modern-surface);
+        box-shadow: var(--modern-shadow-card);
+    }
+
+    .nav-pills {
+        background: transparent;
+        padding: 0;
+        box-shadow: none;
+    }
+}
+
+// -------------------------------------------------------------
+//  Sidebar
+// -------------------------------------------------------------
+.layout-sidebar-container {
+    .panel {
+        border-radius: var(--modern-radius-lg);
+
+        > .panel-heading {
+            padding: 1.05rem 1.25rem;
+            font-family: var(--modern-font-body);
+            font-size: 0.67rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--modern-ink-muted);
+            background: transparent;
+            border-bottom: 1px solid var(--modern-border);
+        }
+
+        > .panel-body {
+            padding: 1.1rem 1.25rem;
+        }
+    }
+
+    .panel-body {
+        font-size: 0.875rem;
+    }
+
+    .media,
+    .activity,
+    .hh-list > div {
+        padding: 0.5rem 0;
+    }
+
+    img.img-rounded,
+    .img-rounded {
+        box-shadow: 0 0 0 3px #eaf2ff;
+    }
+}
+
+// Reference-style sidebar cards (about / members)
+.modern-about-card,
+.modern-members-card {
+    .panel-body {
+        padding: 1.1rem 1.25rem;
+    }
+}
+
+.modern-about-card p {
+    margin: 0 0 0.9rem;
+    color: var(--modern-ink-soft);
+    line-height: 1.6;
+}
+
+.modern-about-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .badge {
+        border-radius: 999px;
+        padding: 0.42rem 0.7rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+}
+
+.modern-badge-soft {
+    background: #e9f2ff !important;
+    color: #2f6bff !important;
+}
+
+.modern-badge-sky {
+    background: #e3f5ff !important;
+    color: #1f8fe0 !important;
+}
+
+.modern-members {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+
+    img,
+    .img-rounded {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+}
+
+.modern-member-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--modern-surface-muted);
+    color: var(--modern-ink-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+        background: #e9f1ff;
+        color: var(--modern-primary);
+    }
+}
+
+.modern-members-card .panel-heading .badge {
+    margin-left: 0.35rem;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+// -------------------------------------------------------------
+//  Navigation / tabs / pagination
+// -------------------------------------------------------------
+.nav-tabs {
+    border-bottom: 0;
+    gap: 0.25rem;
+}
+
+.tab-menu {
+    background: var(--modern-surface);
+    border-radius: var(--modern-radius-lg);
+    box-shadow: var(--modern-shadow-card);
+    padding: 0.4rem;
+    margin-bottom: 1.35rem;
+
+    .nav-tabs {
+        padding: 0;
+        border-bottom: 0;
+        gap: 0.2rem;
+    }
+
+    .nav-tabs .nav-link,
+    > .nav-tabs .nav-link {
+        max-height: none;
+        padding: 0.7rem 1.1rem;
+        border: 0 !important;
+        border-radius: 999px;
+        background: transparent !important;
+        color: var(--modern-ink-muted);
+        font-family: var(--modern-font-body);
+        font-size: 0.875rem;
+        font-weight: 700;
+        transition: color 0.16s ease, background-color 0.16s ease;
+
+        &:hover,
+        &:focus {
+            color: var(--modern-primary-strong);
+            background: var(--modern-surface-muted) !important;
+        }
+
+        &.active {
+            color: var(--modern-primary-strong);
+            background: #e9f1ff !important;
+            box-shadow: inset 0 0 0 1px rgba(59, 109, 255, 0.1);
+        }
+    }
+}
+
+ul.tab-menu,
+.tab-menu-settings {
+    background: var(--modern-surface);
+    border-radius: var(--modern-radius-lg);
+}
+
+.nav-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+
+    .nav-link {
+        border-radius: 999px;
+        padding: 0.48rem 1rem;
+        font-weight: 700;
+        font-size: 0.84rem;
+        color: var(--modern-ink-muted);
+
+        &:hover {
+            background: #e9f1ff;
+            color: var(--modern-primary-strong);
+        }
+
+        &.active {
+            background: var(--modern-gradient);
+            color: #fff;
+            box-shadow: 0 10px 20px -14px rgba(59, 109, 255, 0.8);
+        }
+    }
+}
+
+// In-panel pill groups shouldn't add their own floating background.
+.panel .nav-pills,
+.tab-menu .nav-pills,
+.dropdown-menu .nav-pills {
+    background: transparent;
+    box-shadow: none;
+}
+
+.pagination {
+    gap: 0.3rem;
+
+    .page-link {
+        border: 1px solid var(--modern-border);
+        border-radius: 12px;
+        color: var(--modern-ink-soft);
+        font-weight: 700;
+        padding: 0.48rem 0.8rem;
+
+        &:hover {
+            background: var(--modern-surface-muted);
+            border-color: var(--modern-border-strong);
+            color: var(--modern-primary);
+        }
+    }
+
+    .page-item.active .page-link {
+        background: var(--modern-gradient);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 10px 20px -14px rgba(59, 109, 255, 0.8);
+    }
+
+    .page-item.disabled .page-link {
+        background: transparent;
+        border-color: var(--modern-border);
+        color: var(--modern-ink-faint);
+    }
+}
+
+// -------------------------------------------------------------
+//  Badges, labels, lists
+// -------------------------------------------------------------
+.badge {
+    font-family: var(--modern-font-body);
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 0.35rem 0.65rem;
+    vertical-align: middle;
+    background: #e3eeff;
+    color: var(--modern-primary-strong);
+}
+
+.text-bg-primary {
+    background: #e9f1ff !important;
+    color: var(--modern-primary-strong) !important;
+}
+
+.badge-space,
+.badge-space-chooser {
+    margin-top: 0;
+}
+
+.list-group-item {
+    border: 1px solid var(--modern-border);
+    padding: 0.8rem 1rem;
+    color: var(--modern-ink-soft);
+
+    &:first-child {
+        border-top-left-radius: var(--modern-radius-sm);
+        border-top-right-radius: var(--modern-radius-sm);
+    }
+
+    &:last-child {
+        border-bottom-left-radius: var(--modern-radius-sm);
+        border-bottom-right-radius: var(--modern-radius-sm);
+    }
+
+    &.active {
+        background: #e9f1ff;
+        border-color: #d9e8ff;
+        color: var(--modern-primary-strong);
+    }
+}
+
+// -------------------------------------------------------------
+//  Directory cards / profile / spaces
+// -------------------------------------------------------------
+.card {
+    overflow: hidden;
+
+    &:hover {
+        border-color: rgba(255, 255, 255, 0.95);
+        box-shadow: var(--modern-shadow-card-hover);
+        transform: translateY(-2px);
+    }
+
+    .card-header {
+        background: transparent;
+        border-bottom: 1px solid var(--modern-border);
+        font-family: var(--modern-font-display);
+        font-weight: 800;
+    }
+
+    .card-footer {
+        background: transparent;
+        border-top: 1px solid var(--modern-border);
+    }
+}
+
+.container-cards .card {
+    border-radius: var(--modern-radius-lg);
+}
+
+.panel-profile {
+    border-radius: var(--modern-radius-xl);
+    overflow: hidden;
+
+    .panel-profile-header {
+        border: 0;
+        border-radius: 0;
+
+        .img-profile-header-background {
+            border-radius: 0;
+            min-height: 160px;
+        }
+
+        .img-profile-data {
+            border-radius: 0;
+            background: linear-gradient(to bottom, rgba(22, 35, 61, 0) 0%, rgba(22, 35, 61, 0.12) 45%, rgba(22, 35, 61, 0.5) 100%);
+            padding-top: 44px;
+        }
+
+        .profile-usermenu {
+            border-radius: 0 0 var(--modern-radius-xl) var(--modern-radius-xl);
+        }
+    }
+}
+
+// Space header action menu ("Convidar" / gear). Bootstrap's default 150px
+// width made long labels wrap inside a clipped box, so give it room and let the
+// items breathe while still wrapping when necessary.
+#space-header-controls-menu {
+    .dropdown-menu {
+        min-width: 244px;
+        max-width: min(320px, calc(100vw - 32px));
+        z-index: 1060;
+    }
+
+    .dropdown-item {
+        white-space: normal;
+        line-height: 1.35;
+        padding-right: 1rem;
+    }
+}
+
+.space-acronym,
+.img-space {
+    border-radius: 50%;
+}
+
+// Avatars
+.img-rounded,
+img.img-rounded {
+    border-radius: 50%;
+}
+
+// Toggle/status helper colours
+.badge.bg-success,
+.text-bg-success {
+    background-color: var(--bs-success) !important;
+}
+
+// -------------------------------------------------------------
+//  Login / registration / password reset
+// -------------------------------------------------------------
+body.login-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding-top: 0 !important;
+    background-color: var(--modern-page);
+
+    &:not(.login-layout-background) {
+        background-image: var(--modern-canvas);
+        background-attachment: fixed;
+    }
+
+    > .container:first-of-type,
+    > .container-login {
+        margin-top: auto;
+        margin-bottom: auto;
+    }
+}
+
+.login-container {
+    padding-top: 0;
+
+    h1#app-title {
+        font-family: var(--modern-font-display);
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        color: var(--modern-ink) !important;
+        text-shadow: 0 12px 40px rgba(255, 255, 255, 0.55);
+    }
+
+    #img-logo {
+        border-radius: var(--modern-radius);
+        filter: drop-shadow(0 20px 45px rgba(45, 80, 160, 0.3));
+    }
+
+    .panel {
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: var(--modern-radius-xl);
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 44px 90px -38px rgba(30, 60, 130, 0.5);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+        overflow: hidden;
+    }
+
+    #login-form.panel {
+        .panel-heading {
+            padding: 1.85rem 2rem 0.4rem;
+            border: 0;
+            background: transparent;
+            text-align: center;
+
+            strong {
+                font-family: var(--modern-font-display);
+                font-size: 1.45rem;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                color: var(--modern-ink) !important;
+            }
+        }
+
+        .panel-body {
+            padding: 1.1rem 2rem 2rem;
+        }
+
+        p.mb-2 {
+            font-size: 0.8125rem;
+            font-weight: 700;
+            color: var(--modern-ink-muted);
+        }
+    }
+
+    #auth-choice-panel .panel-body {
+        padding: 1.1rem 1.5rem;
+    }
+
+    .text {
+        color: var(--modern-ink-muted);
+
+        a {
+            color: var(--modern-primary-strong);
+            text-decoration: none;
+            font-weight: 700;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+    }
+
+    .language-chooser .language-chooser-toggle {
+        color: var(--modern-ink-muted);
+        opacity: 0.95;
+    }
+}
+
+// -------------------------------------------------------------
+//  Scrollbars
+// -------------------------------------------------------------
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #bcd0ea transparent;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #bcd0ea;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+
+    &:hover {
+        background: #a5bfdd;
+        background-clip: content-box;
+    }
+}
+
+// -------------------------------------------------------------
+//  Floating side rail (reference-style vertical menu)
+// -------------------------------------------------------------
+// Full-height white column (reference layout): brand on top, navigation in the
+// middle, account pinned to the bottom edge.
+.modern-rail {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1035;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    width: 88px;
+    padding: 1.9rem 0 1.6rem;
+    border: 0;
+    border-right: 1px solid var(--modern-border);
+    border-radius: 0;
+    background: var(--modern-surface);
+    box-shadow: 14px 0 40px -34px rgba(22, 35, 61, 0.45);
+}
+
+.modern-rail-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.9rem;
+    border-radius: 15px;
+    background: var(--modern-gradient);
+    color: #fff;
+    font-family: var(--modern-font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1;
+    text-decoration: none;
+    box-shadow: 0 10px 22px -12px rgba(59, 109, 255, 0.9);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover,
+    &:focus-visible {
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 14px 26px -12px rgba(59, 109, 255, 1);
+    }
+}
+
+.modern-rail-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #8b98ad;
+    font-size: 1.05rem;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--modern-primary);
+        background: #eef4ff;
+        outline: none;
+    }
+
+    // Reference-style active item: solid blue circle with a white icon.
+    &.is-active,
+    &.is-active:hover,
+    &.is-active:focus-visible {
+        color: #fff;
+        background: var(--modern-gradient);
+        box-shadow: 0 12px 22px -12px rgba(47, 107, 255, 0.9);
+    }
+}
+
+.modern-rail-sep {
+    // The reference column has no rules between the logo, icons and avatar.
+    display: none;
+    width: 30px;
+    height: 1px;
+    margin: 0.3rem 0 0.1rem;
+    background: rgba(22, 35, 61, 0.1);
+}
+
+.modern-rail-sep-top {
+    margin: 0.1rem 0 0.2rem;
+}
+
+.modern-rail-account {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    // Pin the avatar to the bottom of the full-height column.
+    margin-top: auto;
+}
+
+.modern-rail-account-toggle {
+    border-radius: 50%;
+
+    &::after {
+        display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: transparent;
+        transform: none;
+    }
+}
+
+.modern-rail-avatar-img {
+    position: relative;
+    display: inline-flex;
+    border-radius: 50%;
+
+    img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid var(--modern-surface);
+        box-shadow: 0 0 0 1px rgba(22, 35, 61, 0.12);
+        transition: box-shadow 0.18s ease;
+    }
+
+    // Reference-style online dot.
+    &::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #22c55e;
+        border: 2px solid var(--modern-surface);
+    }
+}
+
+.modern-rail-account-toggle:hover .modern-rail-avatar-img img,
+.modern-rail-account-toggle:focus-visible .modern-rail-avatar-img img,
+.modern-rail-account.show .modern-rail-avatar-img img {
+    box-shadow: 0 0 0 2px rgba(47, 107, 255, 0.35);
+}
+
+.modern-rail .modern-rail-account .modern-rail-menu[data-bs-popper] {
+    position: absolute;
+    top: auto !important;
+    right: auto !important;
+    bottom: 0 !important;
+    // The avatar is centered inside the 88px column, so the extra offset keeps
+    // the menu fully outside the rail (rail edge + 14px gap).
+    left: calc(100% + 36px) !important;
+    height: auto !important;
+    margin: 0 !important;
+    min-width: 232px;
+    padding: 0.4rem;
+    border: 1px solid var(--modern-border);
+    border-radius: 18px;
+    background: var(--modern-surface);
+    box-shadow: var(--modern-shadow-pop);
+}
+
+.modern-rail-menu-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.55rem 0.75rem 0.6rem;
+    white-space: normal;
+
+    strong {
+        color: var(--modern-ink);
+        font-size: 0.86rem;
+    }
+
+    span {
+        color: var(--modern-ink-muted);
+        font-size: 0.72rem;
+    }
+}
+
+.modern-rail-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 12px;
+    color: var(--modern-ink-soft);
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    i {
+        width: 16px;
+        color: var(--modern-ink-muted);
+        text-align: center;
+    }
+
+    &:hover,
+    &:focus {
+        background: var(--modern-surface-muted);
+        color: var(--modern-primary);
+    }
+
+    &:hover i,
+    &:focus i {
+        color: var(--modern-primary);
+    }
+}
+
+.modern-rail-menu .dropdown-divider {
+    margin: 0.35rem 0.4rem;
+    border-color: var(--modern-border);
+}
+
+@media (min-width: 992px) {
+    .modern-rail {
+        display: flex;
+    }
+
+    // Reserve room for the fixed column plus a little breathing space so the
+    // cards never sit flush against it.
+    body:has(.modern-rail) #main-content {
+        padding-left: 112px;
+    }
+}
+
+// On small screens the rail becomes a floating bottom dock so navigation
+// stays reachable after the top bars were removed.
+@media (max-width: 991.98px) {
+    .modern-rail {
+        display: flex;
+        top: auto;
+        right: auto;
+        bottom: 12px;
+        left: 50%;
+        width: auto;
+        max-width: calc(100vw - 24px);
+        flex-direction: row;
+        gap: 0.2rem;
+        padding: 0.42rem 0.5rem;
+        border: 1px solid rgba(22, 35, 61, 0.07);
+        border-radius: 24px;
+        box-shadow:
+            0 26px 50px -26px rgba(22, 35, 61, 0.32),
+            0 2px 10px rgba(22, 35, 61, 0.05);
+        transform: translateX(-50%);
+    }
+
+    .modern-rail-brand,
+    .modern-rail-sep {
+        display: none;
+    }
+
+    .modern-rail-item {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 0.95rem;
+    }
+
+    .modern-rail-avatar-img img {
+        width: 36px;
+        height: 36px;
+    }
+
+    .modern-rail .modern-rail-account .modern-rail-menu[data-bs-popper] {
+        right: 0 !important;
+        bottom: calc(100% + 12px) !important;
+        left: auto !important;
+    }
+
+    body:has(.modern-rail) #main-content {
+        padding-left: 0;
+        padding-bottom: 84px;
+    }
+}
+
+// -------------------------------------------------------------
+//  Responsive refinements
+// -------------------------------------------------------------
+@media (max-width: 991.98px) {
+    #topbar-second {
+        .nav > li.nav-item > a.nav-link {
+            padding: 5px 11px;
+            font-size: 0.68rem;
+        }
+    }
+
+    .layout-sidebar-container .panel {
+        margin-bottom: 1.15rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    #topbar-first {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        border-radius: 18px;
+    }
+
+    #topbar-second {
+        top: 72px;
+        left: 8px;
+        right: 8px;
+        height: var(--modern-nav-height);
+        border-radius: 16px;
+
+        .container {
+            height: var(--modern-nav-height);
+            padding: 0 0.6rem;
+        }
+
+        // Icon-only dock on phones: labels would push the search actions off-screen.
+        #top-menu-nav > li.nav-item > a.nav-link {
+            min-height: 40px;
+            padding: 4px 8px;
+            font-size: 0;
+
+            i {
+                font-size: 1rem;
+            }
+
+            &#space-menu {
+                font-size: inherit;
+                padding: 3px 9px 3px 4px;
+            }
+        }
+
+        #space-menu {
+            min-height: 40px;
+            padding: 3px 9px 3px 4px;
+        }
+    }
+
+    .panel .panel-body,
+    .wall-entry .panel .panel-body {
+        padding: 1.1rem 1.15rem;
+    }
+
+    .panel .panel-heading {
+        padding: 1rem 1.15rem 0.8rem;
+    }
+
+    .panel,
+    .card {
+        border-radius: var(--modern-radius-lg);
+    }
+
+    .login-container {
+        padding-top: 3vh;
+
+        #login-form.panel .panel-heading {
+            padding: 1.45rem 1.35rem 0.3rem;
+        }
+
+        #login-form.panel .panel-body {
+            padding: 1rem 1.35rem 1.55rem;
+        }
+    }
+}
+
+// -------------------------------------------------------------
+//  Module administration
+// -------------------------------------------------------------
+// The core paints version labels with --hh-text-color-soft2 (#93a3bd),
+// which is too faint on the white cards. Use the standard muted ink.
+.modules-group .module-row > div small,
+.modules-group .module-row > div .small {
+    color: var(--modern-ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .card:hover,
+    .btn-primary:hover {
+        transform: none;
+    }
+}

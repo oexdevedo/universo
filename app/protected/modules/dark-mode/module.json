@@ -1,0 +1,23 @@
+{
+    "id": "dark-mode",
+    "version": "2.3.0",
+    "name": "Dark Mode",
+    "description": "Enables HumHub's Dark Mode",
+    "humhub": {
+        "minVersion": "1.19.1"
+    },
+    "keywords": [
+        "dark mode", "dark", "theme"
+    ],
+    "screenshots": [
+        "resources/Screenshot_1.png", "resources/Screenshot_2.png"
+    ],
+    "homepage": "https://github.com/felixhahnweilheim/humhub-dark-mode",
+    "authors": [
+        {
+            "name": "Felix Hahn",
+            "email": "info@felixwebdesign.de",
+            "role": "Developer"
+        }
+    ]
+}

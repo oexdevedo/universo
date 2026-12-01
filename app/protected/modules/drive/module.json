@@ -1,0 +1,14 @@
+{
+    "id": "drive",
+    "name": "Arquivos",
+    "description": "Central de arquivos estilo Google Drive para compartilhamento entre a equipe e gestão de vídeos e imagens usados em Cursos e Sites.",
+    "keywords": [
+        "drive",
+        "arquivos",
+        "files",
+        "midia",
+        "cursos",
+        "sites"
+    ],
+    "version": "1.0.0"
+}

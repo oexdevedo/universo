@@ -1,0 +1,348 @@
+<?php
+
+use humhub\assets\AppAsset;
+use humhub\components\View;
+use humhub\helpers\DeviceDetectorHelper;
+use humhub\helpers\Html;
+use humhub\modules\chat\models\Message as ChatMessage;
+use humhub\modules\user\widgets\Image as UserImage;
+use humhub\modules\webmail\models\EmailMessage as WebmailMessage;
+use yii\helpers\Url;
+
+/* @var $this View */
+/* @var $content string */
+
+AppAsset::register($this);
+
+$isGuest = Yii::$app->user->isGuest;
+$currentUrl = Yii::$app->request->url;
+$isActive = static fn(string $prefix): bool => str_starts_with($currentUrl, $prefix);
+$identity = $isGuest ? null : Yii::$app->user->identity;
+
+$siteName = trim((string) Yii::$app->settings->get('name', 'HumHub')) ?: 'HumHub';
+$brandInitial = mb_strtoupper(mb_substr($siteName, 0, 1));
+
+if (!$isGuest) {
+    $this->registerJs(<<<'JS'
+(function () {
+    // 1. Composer placeholder hint
+    var hint = 'No que você está pensando?';
+
+    function needsHint(field) {
+        return !field.getAttribute('placeholder') && !field.value;
+    }
+
+    function applyHints() {
+        document.querySelectorAll('#contentFormBody .ProseMirror-editor-source, #contentFormBodyModal .ProseMirror-editor-source, #contentForm_message_input').forEach(function (field) {
+            if (needsHint(field)) {
+                field.setAttribute('placeholder', hint);
+            }
+        });
+    }
+
+    // 2. Sync active state on the floating side rail across PJAX navigations
+    function syncRailActive(targetPath) {
+        var path = (targetPath || window.location.pathname || '/').replace(/\/+$/, '') || '/';
+        var items = document.querySelectorAll('.modern-rail-item[data-rail-prefixes]');
+        var matched = null;
+
+        items.forEach(function (item) {
+            item.classList.remove('is-active');
+            var raw = item.getAttribute('data-rail-prefixes') || '';
+            var prefixes = raw.split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+            for (var i = 0; i < prefixes.length; i++) {
+                var prefix = prefixes[i];
+                if (prefix === '/') {
+                    if (path === '/') {
+                        matched = item;
+                        break;
+                    }
+                } else if (path === prefix || path.indexOf(prefix + '/') === 0 || (prefix.slice(-1) === '/' && path.indexOf(prefix) === 0)) {
+                    matched = item;
+                    break;
+                }
+            }
+        });
+
+        if (matched) {
+            matched.classList.add('is-active');
+        }
+    }
+
+    // 3. Light / Dark theme toggle (Branco Paz de Espírito <-> Azul Zero Dívidas)
+    function updateThemeToggleUI() {
+        var isDark = document.documentElement.getAttribute('data-modern-theme') === 'dark';
+        var btn = document.getElementById('modern-rail-theme-toggle');
+        var meta = document.getElementById('modern-theme-color-meta');
+        if (meta) {
+            meta.setAttribute('content', isDark ? '#3248c7' : '#a9bffc');
+        }
+        if (btn) {
+            var icon = btn.querySelector('i');
+            if (icon) {
+                icon.className = isDark ? 'fa fa-sun-o' : 'fa fa-moon-o';
+            }
+            var label = isDark ? 'Ativar tema claro' : 'Ativar tema escuro';
+            btn.setAttribute('title', label);
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        }
+    }
+
+    if (!window.__modernRailInitialized) {
+        window.__modernRailInitialized = true;
+
+        document.addEventListener('click', function (evt) {
+            var toggleBtn = evt.target.closest('#modern-rail-theme-toggle');
+            if (toggleBtn) {
+                evt.preventDefault();
+                var isDark = document.documentElement.getAttribute('data-modern-theme') === 'dark';
+                var next = isDark ? 'light' : 'dark';
+                if (next === 'dark') {
+                    document.documentElement.setAttribute('data-modern-theme', 'dark');
+                } else {
+                    document.documentElement.removeAttribute('data-modern-theme');
+                }
+                try {
+                    localStorage.setItem('modern-theme', next);
+                } catch (e) {}
+                updateThemeToggleUI();
+                return;
+            }
+
+            var railLink = evt.target.closest('.modern-rail-item[data-rail-prefixes]');
+            if (railLink && railLink.getAttribute('href')) {
+                try {
+                    var url = new URL(railLink.href, window.location.origin);
+                    syncRailActive(url.pathname);
+                } catch (e) {}
+            }
+        });
+
+        window.addEventListener('popstate', function () {
+            syncRailActive();
+        });
+
+        if (window.jQuery) {
+            window.jQuery(document).on('pjax:end pjax:success humhub:ready', function () {
+                syncRailActive();
+                applyHints();
+                updateThemeToggleUI();
+            });
+        }
+
+        new MutationObserver(function () {
+            applyHints();
+        }).observe(document.body, { childList: true, subtree: true });
+
+        document.addEventListener('humhub:content:afterInit', applyHints);
+    }
+
+    applyHints();
+    syncRailActive();
+    updateThemeToggleUI();
+})();
+JS);
+}
+?>
+<?php $this->beginPage() ?>
+<!DOCTYPE html>
+<html lang="<?= Yii::$app->language ?>">
+    <head>
+        <title><?= Html::encode($this->pageTitle) ?></title>
+        <meta charset="<?= Yii::$app->charset ?>">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <?php $this->head() ?>
+        <?= $this->render('head') ?>
+    </head>
+
+    <?= Html::beginTag('body', ['class' => DeviceDetectorHelper::getBodyClasses()]) ?>
+        <?php $this->beginBody() ?>
+
+        <?php if (!$isGuest): ?>
+            <!-- start: floating side navigation (replaces the top bars) -->
+            <nav class="modern-rail" aria-label="<?= Html::encode(Yii::t('base', 'Sidebar')) ?>">
+                <a class="modern-rail-brand"
+                   href="<?= Url::to(['/dashboard/dashboard']) ?>"
+                   title="<?= Html::encode($siteName) ?>"
+                   aria-label="<?= Html::encode($siteName) ?>">
+                    <?php if (Yii::$app->img->icon->exists()): ?>
+                        <img class="modern-rail-brand-img"
+                             src="<?= Html::encode(Yii::$app->img->icon->getUrl(['width' => 96, 'height' => 96])) ?>"
+                             alt="<?= Html::encode($siteName) ?>">
+                    <?php else: ?>
+                        <span aria-hidden="true"><?= Html::encode($brandInitial) ?></span>
+                    <?php endif; ?>
+                </a>
+
+                <span class="modern-rail-sep modern-rail-sep-top" aria-hidden="true"></span>
+
+                <a class="modern-rail-item<?= $isActive('/dashboard') || $currentUrl === '/' ? ' is-active' : '' ?>"
+                   data-rail-prefixes="/dashboard,/"
+                   href="<?= Url::to(['/dashboard/dashboard']) ?>" title="Início" aria-label="Início">
+                    <i class="fa fa-home"></i>
+                </a>
+                <a class="modern-rail-item<?= $isActive('/spaces') || $isActive('/s/') ? ' is-active' : '' ?>"
+                   data-rail-prefixes="/spaces,/s/"
+                   href="<?= Url::to(['/spaces']) ?>" title="Espaços" aria-label="Espaços">
+                    <i class="fa fa-th-large"></i>
+                </a>
+                <a class="modern-rail-item<?= $isActive('/people') || $isActive('/u/') ? ' is-active' : '' ?>"
+                   data-rail-prefixes="/people,/u/"
+                   href="<?= Url::to(['/people']) ?>" title="Pessoas" aria-label="Pessoas">
+                    <i class="fa fa-user"></i>
+                </a>
+                <a class="modern-rail-item<?= $isActive('/notification') ? ' is-active' : '' ?>"
+                   data-rail-prefixes="/notification"
+                   href="<?= Url::to(['/notification/overview']) ?>" title="Notificações" aria-label="Notificações">
+                    <i class="fa fa-bell"></i>
+                </a>
+                <?php if (Yii::$app->hasModule('sites')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/sites') || $isActive('/site/') || $isActive('/landing') || $isActive('/links') || $isActive('/blog') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/sites,/site/,/landing,/links,/blog"
+                       href="<?= Url::to(['/sites/default/index']) ?>" title="Sites (Empresa, Intranet, Landing Pages, Links &amp; Blog)" aria-label="Sites">
+                        <i class="fa fa-globe"></i>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('calendar')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/calendar') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/calendar"
+                       href="<?= Url::to(['/calendar/default/index']) ?>" title="Agenda" aria-label="Agenda">
+                        <i class="fa fa-calendar"></i>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('tasks')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/tasks') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/tasks"
+                       href="<?= Url::to(['/tasks/default/index']) ?>" title="Tarefas" aria-label="Tarefas">
+                        <i class="fa fa-check-square-o"></i>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('lms')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/lms') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/lms"
+                       href="<?= Url::to(['/lms/default/index']) ?>" title="Cursos" aria-label="Cursos">
+                        <i class="fa fa-graduation-cap"></i>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('drive')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/drive') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/drive"
+                       href="<?= Url::to(['/drive/default/index']) ?>" title="Arquivos (Drive)" aria-label="Arquivos">
+                        <i class="fa fa-folder-open-o"></i>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('crm')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/crm') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/crm"
+                       href="<?= Url::to(['/crm/default/index']) ?>" title="CRM — Clientes" aria-label="CRM Clientes">
+                        <i class="fa fa-address-book-o"></i>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('chat')) : ?>
+                    <?php $chatUnread = $identity !== null ? ChatMessage::getUnreadCount((int)$identity->id) : 0; ?>
+                    <a class="modern-rail-item modern-rail-chat<?= $isActive('/chat') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/chat"
+                       href="<?= Url::to(['/chat/default/index']) ?>"
+                       title="Chat<?= $chatUnread > 0 ? ' (' . (int)$chatUnread . ')' : '' ?>"
+                       aria-label="Chat<?= $chatUnread > 0 ? ', ' . (int)$chatUnread . ((int)$chatUnread === 1 ? ' mensagem não lida' : ' mensagens não lidas') : '' ?>">
+                        <i class="fa fa-comments-o"></i>
+                        <span class="modern-rail-badge" data-chat-rail-badge<?= $chatUnread > 0 ? '' : ' hidden' ?>><?= $chatUnread > 99 ? '99+' : (int)$chatUnread ?></span>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('webmail')) : ?>
+                    <?php $wmUnread = ($identity !== null && class_exists(WebmailMessage::class)) ? WebmailMessage::getUnreadTotalForUser((int)$identity->id) : 0; ?>
+                    <a class="modern-rail-item modern-rail-chat<?= $isActive('/email') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/email"
+                       href="<?= Url::to(['/webmail/default/index']) ?>"
+                       title="E-mail<?= $wmUnread > 0 ? ' (' . (int)$wmUnread . ' não lidos)' : '' ?>"
+                       aria-label="E-mail">
+                        <i class="fa fa-envelope-o"></i>
+                        <span class="modern-rail-badge"<?= $wmUnread > 0 ? '' : ' hidden' ?>><?= $wmUnread > 99 ? '99+' : (int)$wmUnread ?></span>
+                    </a>
+                <?php endif; ?>
+                <?php if ($identity !== null && $identity->isSystemAdmin()): ?>
+                    <a class="modern-rail-item<?= $isActive('/admin') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/admin"
+                       href="<?= Url::to(['/admin']) ?>" title="Administração" aria-label="Administração">
+                        <i class="fa fa-cog"></i>
+                    </a>
+                <?php endif; ?>
+
+                <span class="modern-rail-sep" aria-hidden="true"></span>
+
+                <div class="modern-rail-bottom">
+                    <button type="button"
+                            id="modern-rail-theme-toggle"
+                            class="modern-rail-item modern-rail-theme-toggle"
+                            title="Ativar tema escuro"
+                            aria-label="Ativar tema escuro"
+                            aria-pressed="false">
+                        <i class="fa fa-moon-o"></i>
+                    </button>
+
+                    <?php if ($identity !== null): ?>
+                        <div class="modern-rail-account dropdown">
+                            <a href="#"
+                               id="modern-rail-account-toggle"
+                               class="modern-rail-item modern-rail-account-toggle dropdown-toggle"
+                               data-bs-toggle="dropdown"
+                               data-bs-display="static"
+                               aria-expanded="false"
+                               title="<?= Html::encode($identity->displayName) ?>"
+                               aria-label="<?= Html::encode($identity->displayName) ?>">
+                                <?= UserImage::widget([
+                                    'user' => $identity,
+                                    'width' => 38,
+                                    'height' => 38,
+                                    'link' => false,
+                                    'htmlOptions' => ['class' => 'modern-rail-avatar-img'],
+                                    'hideOnlineStatus' => true,
+                                ]) ?>
+                            </a>
+                            <ul class="dropdown-menu modern-rail-menu" aria-labelledby="modern-rail-account-toggle">
+                                <li class="modern-rail-menu-header">
+                                    <strong><?= Html::encode($identity->displayName) ?></strong>
+                                    <?php if ($identity->displayNameSub !== ''): ?>
+                                        <span><?= Html::encode($identity->displayNameSub) ?></span>
+                                    <?php endif; ?>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="<?= $identity->createUrl('/user/profile/home') ?>">
+                                        <i class="fa fa-user"></i> Meu perfil
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="<?= Url::to(['/user/account/edit']) ?>">
+                                        <i class="fa fa-sliders"></i> Configurações
+                                    </a>
+                                </li>
+                                <?php if ($identity->isSystemAdmin()): ?>
+                                    <li>
+                                        <a class="dropdown-item" href="<?= Url::to(['/admin']) ?>">
+                                            <i class="fa fa-cog"></i> Administração
+                                        </a>
+                                    </li>
+                                <?php endif; ?>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="<?= Url::to(['/user/auth/logout']) ?>" data-method="POST">
+                                        <i class="fa fa-sign-out"></i> Sair
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </nav>
+            <!-- end: floating side navigation -->
+        <?php endif; ?>
+
+        <main id="main-content">
+            <?= $content ?>
+        </main>
+
+        <?php $this->endBody() ?>
+    <?= Html::endTag('body') ?>
+</html>
+<?php $this->endPage() ?>

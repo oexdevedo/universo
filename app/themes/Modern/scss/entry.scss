@@ -1,0 +1,29 @@
+// Standalone entry point for rebuilding the theme CSS without PHP.
+//
+// It mirrors the import order used by humhub\helpers\ThemeHelper::buildCss():
+// child theme variables first, then the core variables, Bootstrap and finally
+// the component builds (parent theme first).
+//
+// Usage (from the HumHub root):
+//   sass --no-source-map --style=compressed \
+//     themes/Modern/scss/entry.scss \
+//     themes/Modern/resources/css/theme.css
+
+@import "../../../protected/vendor/twbs/bootstrap/scss/functions";
+
+// Variables (child theme first, so its !default values win)
+@import "variables";
+@import "../../../protected/humhub/themes/HumHub/scss/variables";
+@import "../../../protected/humhub/resources/scss/variables";
+
+@import "../../../protected/vendor/twbs/bootstrap/scss/variables";
+@import "../../../protected/vendor/twbs/bootstrap/scss/maps";
+@import "../../../protected/humhub/resources/scss/maps";
+
+// Bootstrap and HumHub components
+@import "../../../protected/vendor/twbs/bootstrap/scss/bootstrap";
+@import "../../../protected/humhub/resources/scss/build";
+@import "../../../protected/humhub/themes/HumHub/scss/build";
+
+// Theme overrides
+@import "build";

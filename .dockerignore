@@ -1,0 +1,9 @@
+.git
+.gitignore
+dist
+.DS_Store
+app/.env
+app/assets/*
+app/protected/runtime/*
+app/demo
+app/docs

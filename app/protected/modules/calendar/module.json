@@ -1,0 +1,16 @@
+{
+    "id": "calendar",
+    "name": "Agenda",
+    "description": "Calendário de eventos com agenda externa (Google Agenda, iCall, Candary e Call.com) e salas de videoconferência.",
+    "keywords": [
+        "agenda",
+        "calendario",
+        "calendar",
+        "reuniao",
+        "google",
+        "icall",
+        "candary",
+        "call.com"
+    ],
+    "version": "1.0.0"
+}

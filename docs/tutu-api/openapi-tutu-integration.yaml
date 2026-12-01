@@ -1,0 +1,513 @@
+openapi: 3.1.0
+info:
+  title: Tutu ↔ HumHub Integration API
+  version: 1.0.0
+  description: |
+    Contrato oficial de integração entre o backend do **Tutu** e a comunidade **HumHub**
+    (incluindo os módulos *Landing Pages* e *Links & QR Code*).
+
+    Esta especificação define:
+    - Endpoints REST que o Tutu expõe para consulta e sincronização de usuários, **Conta Pessoal** e **Conta Empreendedor**;
+    - Troca/validação de token para login único (SSO);
+    - Webhooks assinados enviados pelo Tutu ao HumHub em eventos de conta.
+  contact:
+    name: Time de Engenharia Tutu
+servers:
+  - url: https://api-homolog.tutu.com.br/api/v1/integrations/humhub
+    description: Ambiente de Homologação (Sandbox)
+  - url: https://api.tutu.com.br/api/v1/integrations/humhub
+    description: Ambiente de Produção
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Saúde
+    description: Verificação de conectividade e credenciais.
+  - name: Usuários e Contas
+    description: Sincronização de usuários com dados de conta pessoal e empreendedor.
+  - name: SSO
+    description: Autenticação única (Single Sign-On) do app/painel Tutu para o HumHub.
+
+paths:
+  /health:
+    get:
+      tags: [Saúde]
+      summary: Verifica conectividade e validade do token
+      operationId: checkIntegrationHealth
+      responses:
+        '200':
+          description: Integração operacional e credencial válida.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, service, version, timestamp]
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  service:
+                    type: string
+                    example: tutu-humhub-integration
+                  version:
+                    type: string
+                    example: 1.0.0
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: '2026-11-27T17:30:00-03:00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users:
+    get:
+      tags: [Usuários e Contas]
+      summary: Lista usuários do Tutu para sincronização (com conta pessoal e empreendedor)
+      operationId: listTutuUsers
+      parameters:
+        - name: updated_since
+          in: query
+          required: false
+          description: Retorna apenas usuários criados ou atualizados a partir desta data/hora (ISO 8601).
+          schema:
+            type: string
+            format: date-time
+            example: '2026-11-01T00:00:00Z'
+        - name: account_type
+          in: query
+          required: false
+          description: Filtra por tipo de conta ativa.
+          schema:
+            type: string
+            enum: [personal, business]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, inactive, blocked]
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Lista paginada de usuários e seus dados de conta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsersResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /users/{tutuUserId}:
+    get:
+      tags: [Usuários e Contas]
+      summary: Busca dados completos de um usuário específico (pessoal + empreendedor)
+      operationId: getTutuUser
+      parameters:
+        - name: tutuUserId
+          in: path
+          required: true
+          description: Identificador único do usuário no Tutu.
+          schema:
+            type: string
+            example: usr_10492
+      responses:
+        '200':
+          description: Dados do usuário e contas vinculadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutuUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /sso/exchange:
+    post:
+      tags: [SSO]
+      summary: Valida um código temporário de SSO gerado pelo Tutu
+      description: |
+        Quando o usuário clica em "Abrir Comunidade" dentro do Tutu, o Tutu redireciona para
+        `https://comunidade.tutu.com.br/tutu/sso?code=<codigo_unico>` (validade recomendada: 60s, uso único).
+        O HumHub envia este `code` server-to-server para este endpoint e recebe os dados do usuário autenticado.
+      operationId: exchangeSsoCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  description: Código de uso único emitido pelo Tutu.
+                  example: sso_9f8a7b6c5d4e3f2a1b
+      responses:
+        '200':
+          description: Código válido; retorna o usuário autenticado e suas contas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, user]
+                properties:
+                  valid:
+                    type: boolean
+                    example: true
+                  user:
+                    $ref: '#/components/schemas/TutuUser'
+        '400':
+          description: Código inválido, expirado ou já utilizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+webhooks:
+  tutuAccountEvent:
+    post:
+      summary: Notificação em tempo real enviada pelo Tutu ao HumHub (`POST /tutu/webhook`)
+      description: |
+        O Tutu envia eventos via HTTPS POST para o endpoint `/tutu/webhook` do HumHub sempre que
+        houver criação/atualização de usuário ou ativação/alteração de Conta Empreendedor.
+
+        **Assinatura obrigatória (HMAC-SHA256):**
+        - Header `X-Tutu-Timestamp`: Unix timestamp em segundos.
+        - Header `X-Tutu-Signature`: `sha256=` + `hash_hmac('sha256', timestamp + '.' + raw_body, TUTU_WEBHOOK_SECRET)`.
+        - O HumHub rejeita requisições com mais de 300 segundos de diferença ou assinatura inválida.
+      parameters:
+        - name: X-Tutu-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+            example: '1795810000'
+        - name: X-Tutu-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+            example: 'sha256=8a9c4b1e2f...'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEvent'
+      responses:
+        '200':
+          description: Evento recebido e processado com idempotência.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  processed_event_id:
+                    type: string
+                    example: evt_01JXYZ987654
+        '401':
+          description: Assinatura HMAC inválida ou timestamp expirado.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: "Token de serviço (API Key ou OAuth2 Client Credentials) enviado em `Authorization: Bearer <token>`."
+
+  responses:
+    Unauthorized:
+      description: Credenciais ausentes ou inválidas.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurso não encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Limite de requisições excedido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    PaginatedUsersResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TutuUser'
+        meta:
+          type: object
+          required: [page, per_page, total, total_pages]
+          properties:
+            page:
+              type: integer
+              example: 1
+            per_page:
+              type: integer
+              example: 50
+            total:
+              type: integer
+              example: 128
+            total_pages:
+              type: integer
+              example: 3
+
+    TutuUser:
+      type: object
+      required: [id, name, email, status, account_types, updated_at]
+      properties:
+        id:
+          type: string
+          description: ID imutável do usuário no Tutu.
+          example: usr_10492
+        name:
+          type: string
+          example: Marina Costa
+        first_name:
+          type: string
+          example: Marina
+        last_name:
+          type: string
+          example: Costa
+        email:
+          type: string
+          format: email
+          example: marina@studiomarina.com.br
+        phone:
+          type: string
+          nullable: true
+          example: '+5511999999999'
+        avatar_url:
+          type: string
+          format: uri
+          nullable: true
+          example: https://cdn.tutu.com.br/avatars/usr_10492.jpg
+        status:
+          type: string
+          enum: [active, inactive, blocked]
+          example: active
+        account_types:
+          type: array
+          description: Indica quais contas o usuário possui ativas no Tutu.
+          items:
+            type: string
+            enum: [personal, business]
+          example: [personal, business]
+        personal_account:
+          oneOf:
+            - $ref: '#/components/schemas/PersonalAccount'
+            - type: 'null'
+        business_account:
+          oneOf:
+            - $ref: '#/components/schemas/BusinessAccount'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-05-10T14:20:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-11-27T16:15:00Z'
+
+    PersonalAccount:
+      type: object
+      description: Dados não sensíveis da Conta Pessoal do usuário no Tutu.
+      required: [account_id, status]
+      properties:
+        account_id:
+          type: string
+          example: acc_pers_8841
+        status:
+          type: string
+          enum: [active, pending, suspended]
+          example: active
+        plan:
+          type: string
+          description: Plano ou nível no Tutu Pessoal.
+          example: taxa-zero
+        city:
+          type: string
+          nullable: true
+          example: São Paulo
+        state:
+          type: string
+          nullable: true
+          example: SP
+        goals_summary:
+          type: string
+          nullable: true
+          description: Resumo textual opcional (ex. foco atual do usuário), sem valores bancários privados.
+          example: Reserva de emergência e organização mensal
+        onboarding_completed:
+          type: boolean
+          example: true
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-05-10T14:25:00Z'
+
+    BusinessAccount:
+      type: object
+      description: Dados públicos/comerciais da Conta Empreendedor no Tutu.
+      required: [account_id, status, trade_name]
+      properties:
+        account_id:
+          type: string
+          example: acc_biz_4410
+        status:
+          type: string
+          enum: [active, pending, suspended]
+          example: active
+        plan:
+          type: string
+          example: empreendedor-pro
+        company_name:
+          type: string
+          description: Razão social.
+          example: Studio Marina Serviços Criativos Ltda
+        trade_name:
+          type: string
+          description: Nome fantasia exibido em Landing Pages e Links & QR Code.
+          example: Studio Marina
+        document_masked:
+          type: string
+          nullable: true
+          description: CNPJ ou CPF mascarado (LGPD — evitar expor dado completo desnecessariamente).
+          example: '12.345.678/0001-**'
+        category:
+          type: string
+          nullable: true
+          example: Design e Marketing
+        bio:
+          type: string
+          nullable: true
+          example: Identidade visual, landing pages e estratégias digitais para pequenos negócios.
+        logo_url:
+          type: string
+          format: uri
+          nullable: true
+          example: https://cdn.tutu.com.br/logos/studio-marina.png
+        website:
+          type: string
+          format: uri
+          nullable: true
+          example: https://studiomarina.com.br
+        instagram:
+          type: string
+          format: uri
+          nullable: true
+          example: https://instagram.com/studiomarina
+        whatsapp:
+          type: string
+          format: uri
+          nullable: true
+          example: https://wa.me/5511999999999
+        city:
+          type: string
+          nullable: true
+          example: São Paulo
+        state:
+          type: string
+          nullable: true
+          example: SP
+        payment_links:
+          type: array
+          description: Links de cobrança/checkout criados no Tutu Empreendedor para uso direto nas Landing Pages e QR Codes.
+          items:
+            $ref: '#/components/schemas/PaymentLink'
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-07-02T10:00:00Z'
+
+    PaymentLink:
+      type: object
+      required: [id, title, url]
+      properties:
+        id:
+          type: string
+          example: pl_001
+        title:
+          type: string
+          example: Consultoria Express 60 min
+        price_label:
+          type: string
+          nullable: true
+          example: R$ 197,00
+        url:
+          type: string
+          format: uri
+          example: https://pay.tutu.com.br/c/consultoria-express
+        active:
+          type: boolean
+          default: true
+
+    WebhookEvent:
+      type: object
+      required: [event_id, event, occurred_at, data]
+      properties:
+        event_id:
+          type: string
+          description: ID único do evento para controle de idempotência.
+          example: evt_01JXYZ987654
+        event:
+          type: string
+          enum:
+            - user.created
+            - user.updated
+            - user.deactivated
+            - business_account.activated
+            - business_account.updated
+          example: business_account.activated
+        occurred_at:
+          type: string
+          format: date-time
+          example: '2026-11-27T17:20:00Z'
+        data:
+          $ref: '#/components/schemas/TutuUser'
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          example: unauthorized
+        message:
+          type: string
+          example: Token de integração inválido ou expirado.

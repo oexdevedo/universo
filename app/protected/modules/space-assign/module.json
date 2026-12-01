@@ -1,0 +1,15 @@
+{
+    "id": "space-assign",
+    "name": "Pessoas e grupos",
+    "description": "Associa pessoas e grupos de usuários a um espaço.",
+    "keywords": [
+        "space",
+        "people",
+        "groups",
+        "members"
+    ],
+    "version": "1.0.0",
+    "humhub": {
+        "minVersion": "1.19"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "id": "webmail",
+    "name": "E-mail",
+    "description": "Cliente de e-mail integrado com suporte a múltiplas contas (Hostinger, Gmail, Outlook, Apple iCloud, Yahoo, Zoho, Locaweb, UOL e IMAP/SMTP personalizado).",
+    "keywords": [
+        "email",
+        "webmail",
+        "imap",
+        "smtp",
+        "hostinger",
+        "gmail",
+        "outlook",
+        "icloud"
+    ],
+    "version": "1.0.0"
+}

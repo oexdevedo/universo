@@ -1,0 +1,13 @@
+{
+    "id": "linkhub",
+    "name": "Links & QR Code",
+    "description": "Agregador de links da empresa (link na bio) com estatísticas de cliques e gerador de QR Code em SVG e PNG.",
+    "keywords": [
+        "links",
+        "bio",
+        "linktree",
+        "qrcode",
+        "empresa"
+    ],
+    "version": "1.0.0"
+}

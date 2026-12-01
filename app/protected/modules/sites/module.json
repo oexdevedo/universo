@@ -1,0 +1,13 @@
+{
+    "id": "sites",
+    "name": "Sites",
+    "description": "Central unificada de presença digital: Landing Pages, Agregador de Links & QR Code e Blog em uma única página.",
+    "keywords": [
+        "sites",
+        "blog",
+        "landing",
+        "links",
+        "qrcode"
+    ],
+    "version": "1.0.0"
+}

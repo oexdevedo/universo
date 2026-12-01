@@ -1,0 +1,13 @@
+{
+    "id": "landing",
+    "name": "Landing Pages",
+    "description": "Crie páginas de venda simples com imagens, cards de oferta, botões e links de pagamento.",
+    "keywords": [
+        "landing",
+        "sales",
+        "vendas",
+        "pagamento",
+        "checkout"
+    ],
+    "version": "1.0.0"
+}

@@ -1,0 +1,12 @@
+# Roteamento raiz para deploy direto via Hostinger hPanel Git em public_html/
+<IfModule mod_rewrite.c>
+    Options +FollowSymLinks -Indexes
+    RewriteEngine On
+
+    # Bloqueia acesso web a arquivos de infraestrutura, banco e Git na raiz
+    RewriteRule ^(\.git|\.env|database|deploy-hostinger|docker|dist|docs|Dockerfile|docker-compose|empacotar-hostinger|restaurar-banco|LEIA-ME|README) - [F,L,NC]
+
+    # Encaminha todas as requisições para app/
+    RewriteCond %{REQUEST_URI} !^/app/
+    RewriteRule ^(.*)$ app/$1 [L]
+</IfModule>
