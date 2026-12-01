@@ -2,6 +2,7 @@
 
 use humhub\helpers\Html;
 use humhub\modules\chat\assets\ChatAsset;
+use humhub\modules\chat\models\ChatShare;
 use humhub\modules\chat\models\ChatwootConfig;
 use humhub\modules\chat\models\Message;
 use humhub\modules\chat\models\SupportTicket;
@@ -185,8 +186,42 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
             <i class="fa fa-video-camera" aria-hidden="true"></i>
             <span>Chamadas</span>
         </a>
+        <?php $receivedShareCount = count($receivedShares ?? []); ?>
+        <a class="chat-top-tab chat-top-tab--shared<?= $activeTab === 'shared' ? ' is-active' : '' ?>"
+           href="<?= Url::to(['/chat/default/index', 'tab' => 'shared']) ?>"
+           role="tab"
+           aria-selected="<?= $activeTab === 'shared' ? 'true' : 'false' ?>">
+            <i class="fa fa-share-alt" aria-hidden="true"></i>
+            <span>Compartilhadas</span>
+            <?php if ($receivedShareCount > 0): ?>
+                <span class="chat-tab-badge"><?= $receivedShareCount > 99 ? '99+' : $receivedShareCount ?></span>
+            <?php endif; ?>
+        </a>
 
         <div class="chat-top-switcher-right">
+            <?php if ($activeTab === 'whatsapp' && (!empty($waAccess['fullAccess']) || $isAdmin)): ?>
+                <button type="button"
+                        class="chat-top-action chat-top-action--share"
+                        data-chat-share-open="1"
+                        data-share-type="<?= ChatShare::TYPE_INBOX_WHATSAPP ?>"
+                        data-share-id=""
+                        data-share-label="Caixa WhatsApp (todas as conversas)"
+                        title="Compartilhar a caixa do WhatsApp com outros usuários">
+                    <i class="fa fa-share-alt" aria-hidden="true"></i>
+                    <span>Compartilhar Caixa</span>
+                </button>
+            <?php elseif ($activeTab === 'support'): ?>
+                <button type="button"
+                        class="chat-top-action chat-top-action--share"
+                        data-chat-share-open="1"
+                        data-share-type="<?= ChatShare::TYPE_INBOX_SUPPORT ?>"
+                        data-share-id=""
+                        data-share-label="Caixa Suporte Humano"
+                        title="Compartilhar a fila de Suporte Humano">
+                    <i class="fa fa-share-alt" aria-hidden="true"></i>
+                    <span>Compartilhar Caixa</span>
+                </button>
+            <?php endif; ?>
             <?php if ($hasDrive): ?>
                 <a class="chat-top-action" href="<?= Url::to(['/drive/default/index']) ?>" title="Abrir Arquivos (Drive)">
                     <i class="fa fa-folder-open-o" aria-hidden="true"></i>
@@ -243,6 +278,12 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                    aria-label="Videochamadas">
                     <i class="fa fa-video-camera" aria-hidden="true"></i>
                 </a>
+                <a class="chat-mini-btn chat-mini-btn--shared<?= $activeTab === 'shared' ? ' is-active' : '' ?>"
+                   href="<?= Url::to(['/chat/default/index', 'tab' => 'shared']) ?>"
+                   title="Caixas e Conversas Compartilhadas"
+                   aria-label="Compartilhadas">
+                    <i class="fa fa-share-alt" aria-hidden="true"></i>
+                </a>
                 <?php if ($hasDrive): ?>
                     <a class="chat-mini-btn"
                        href="<?= Url::to(['/drive/default/index']) ?>"
@@ -280,7 +321,17 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                 'talkRooms' => $talkRooms ?? [],
                 'talkError' => $talkError ?? null,
                 'meetRooms' => $meetRooms ?? [],
-                'people' => $people ?? [],
+                'people' => $allTeamUsers ?? ($people ?? []),
+            ]) ?>
+        <?php elseif ($activeTab === 'shared'): ?>
+            <?= $this->render('_shared', [
+                'receivedShares' => $receivedShares ?? [],
+                'managedShares' => $managedShares ?? [],
+                'activeShare' => $activeShare ?? null,
+                'sharedThreadMessages' => $sharedThreadMessages ?? [],
+                'sharedThreadUsers' => $sharedThreadUsers ?? [],
+                'waAccess' => $waAccess ?? [],
+                'isAdmin' => $isAdmin,
             ]) ?>
         <?php else: ?>
         <!-- Column 1: Left Sidebar (Profile + Search + Conversations / Support Queue) -->
@@ -667,6 +718,18 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                             </form>
                         <?php endif; ?>
 
+                        <button type="button"
+                                class="chat-cw-action-btn"
+                                data-chat-share-open="1"
+                                data-share-type="<?= ChatShare::TYPE_THREAD_WHATSAPP ?>"
+                                data-share-id="<?= (int)$cwActive['id'] ?>"
+                                data-share-label="WhatsApp — <?= Html::encode($cwContactName) ?>"
+                                title="Compartilhar esta conversa do WhatsApp">
+                            <i class="fa fa-share-alt"></i>
+                            <span>Compartilhar</span>
+                        </button>
+
+                        <?php if (!empty($cwCanReply)): ?>
                         <form method="post" action="<?= Url::to(['/chat/default/chatwoot-status']) ?>" style="display:inline">
                             <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                             <?= Html::hiddenInput('conversationId', (int)$cwActive['id']) ?>
@@ -676,6 +739,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                                 <span><?= $cwContactStatus === 'resolved' ? 'Reabrir' : 'Resolver' ?></span>
                             </button>
                         </form>
+                        <?php endif; ?>
                     </div>
                 </header>
 
@@ -703,6 +767,12 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                     </div>
 
                     <div class="chat-composer-shell">
+                        <?php if (empty($cwCanReply)): ?>
+                            <div class="chat-share-readonly-bar">
+                                <i class="fa fa-eye" aria-hidden="true"></i>
+                                <span>Conversa compartilhada em modo <strong>somente leitura</strong>.</span>
+                            </div>
+                        <?php endif; ?>
                         <!-- Inline External Attachment URL Panel -->
                         <div class="chat-ext-attach-bar" data-chat-ext-bar hidden>
                             <div class="chat-ext-attach-head">
@@ -891,6 +961,17 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                             <button type="button" class="chat-view-pill is-active" data-chat-center-tab="messages">Mensagens</button>
                             <button type="button" class="chat-view-pill" data-chat-center-tab="participants">Participantes</button>
                         </div>
+
+                        <button type="button"
+                                class="chat-cw-action-btn"
+                                data-chat-share-open="1"
+                                data-share-type="<?= ChatShare::TYPE_THREAD_INTERNAL ?>"
+                                data-share-id="<?= Html::encode(ChatShare::makeInternalPairKey((int)$me->id, (int)$partner->id)) ?>"
+                                data-share-label="Conversa: <?= Html::encode($me->displayName) ?> &amp; <?= Html::encode($partner->displayName) ?>"
+                                title="Compartilhar esta conversa interna com outro colega ou equipe">
+                            <i class="fa fa-share-alt"></i>
+                            <span>Compartilhar</span>
+                        </button>
 
                         <?php if ($activeSupport !== null): ?>
                             <form method="post" action="<?= Html::encode($supportResolveUrl) ?>" style="display:inline">
@@ -1239,3 +1320,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
 <?php if ($hasDrive): ?>
     <?= DrivePickerModal::widget() ?>
 <?php endif; ?>
+
+<?= $this->render('_share_modal', [
+    'allTeamUsers' => $allTeamUsers ?? ($people ?? []),
+]) ?>

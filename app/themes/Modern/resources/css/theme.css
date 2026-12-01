@@ -27135,6 +27135,211 @@ body:has(.chat-page--ref) main#main-content {
   color: #86efac;
 }
 
+.chat-top-tab--shared.is-active,
+.chat-mini-btn--shared.is-active {
+  background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
+  color: #ffffff !important;
+}
+
+.chat-top-action--share {
+  background: rgba(79, 70, 229, 0.1) !important;
+  border-color: rgba(79, 70, 229, 0.28) !important;
+  color: #4338ca !important;
+  cursor: pointer;
+}
+.chat-top-action--share:hover {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+}
+
+.chat-card--ref.is-channel-shared {
+  grid-template-columns: 64px minmax(0, 1fr) !important;
+}
+
+.chat-shared-hero-icon {
+  background: linear-gradient(135deg, #4f46e5, #0082c9) !important;
+}
+
+.chat-shared-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.chat-shared-layout.has-reader {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.chat-shared-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.chat-shared-layout.has-reader .chat-shared-lists {
+  grid-template-columns: 1fr;
+}
+
+.chat-share-perm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.chat-share-perm-pill.is-view {
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+}
+.chat-share-perm-pill.is-reply {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+.chat-shared-reader {
+  max-height: 600px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-shared-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 480px;
+  padding-right: 4px;
+}
+
+.chat-shared-bubble {
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--cc-border);
+  background: var(--cc-surface-alt);
+}
+.chat-shared-bubble.is-owner {
+  border-color: rgba(79, 70, 229, 0.25);
+  background: rgba(79, 70, 229, 0.06);
+}
+
+.chat-shared-bubble-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  margin-bottom: 4px;
+}
+.chat-shared-bubble-head strong {
+  color: var(--cc-text);
+}
+.chat-shared-bubble-head small, .chat-shared-bubble-head .small {
+  color: var(--cc-muted);
+}
+
+.chat-shared-bubble-body {
+  font-size: 13px;
+  color: var(--cc-text);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.chat-shared-empty-msg {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 13px;
+}
+
+.chat-share-existing-wrap {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cc-border);
+}
+
+.chat-share-existing-title {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--cc-muted);
+  margin-bottom: 6px;
+}
+
+.chat-share-existing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.chat-share-existing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--cc-surface-alt);
+  border: 1px solid var(--cc-border);
+  font-size: 12.5px;
+  color: var(--cc-text);
+}
+
+.chat-share-mini-del {
+  border: none;
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1;
+}
+.chat-share-mini-del:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.chat-share-muted {
+  font-size: 12px;
+  color: var(--cc-muted);
+}
+
+.chat-share-readonly-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.1);
+  color: #1e40af;
+  font-size: 12.5px;
+}
+
+@media (max-width: 960px) {
+  .chat-shared-lists,
+  .chat-shared-layout.has-reader {
+    grid-template-columns: 1fr;
+  }
+}
+:root[data-modern-theme=dark] .chat-top-action--share {
+  background: rgba(99, 102, 241, 0.2) !important;
+  color: #c7d2fe !important;
+}
+:root[data-modern-theme=dark] .chat-share-perm-pill.is-view {
+  color: #93c5fd;
+}
+:root[data-modern-theme=dark] .chat-share-perm-pill.is-reply {
+  color: #86efac;
+}
+:root[data-modern-theme=dark] .chat-share-readonly-bar {
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
 .calendar-layout {
   padding-bottom: 4rem;
 }

@@ -21,10 +21,8 @@ use humhub\modules\user\widgets\Image;
 use humhub\widgets\FooterMenu;
 use yii\helpers\Url;
 
-$homeSite = (Yii::$app->hasModule('sites') && class_exists(CompanySite::class))
-    ? CompanySite::findHomeSite()
-    : null;
-$showFeed = ($homeSite === null) || (Yii::$app->request->get('feed') === '1');
+$homeSite = null;
+$showFeed = true;
 ?>
 
 <?php if ($homeSite !== null): ?>

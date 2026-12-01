@@ -21,5 +21,8 @@ return [
         'chat/calls/meet-save' => 'chat/default/meet-save',
         'chat/calls/meet-delete' => 'chat/default/meet-delete',
         'chat/calls/invite' => 'chat/default/call-invite',
+        'chat/share/list' => 'chat/default/share-list',
+        'chat/share/add' => 'chat/default/share-add',
+        'chat/share/remove' => 'chat/default/share-remove',
     ],
 ];

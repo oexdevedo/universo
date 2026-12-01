@@ -6,6 +6,7 @@ use humhub\components\access\ControllerAccess;
 use humhub\components\Controller;
 use humhub\modules\chat\components\ChatwootClient;
 use humhub\modules\chat\models\CallRoom;
+use humhub\modules\chat\models\ChatShare;
 use humhub\modules\chat\models\ChatwootConfig;
 use humhub\modules\chat\models\Message;
 use humhub\modules\chat\models\SupportTicket;
@@ -95,6 +96,9 @@ class DefaultController extends Controller
                     'meet-save',
                     'meet-delete',
                     'call-invite',
+                    'share-list',
+                    'share-add',
+                    'share-remove',
                 ],
             ],
         ];
@@ -111,7 +115,7 @@ class DefaultController extends Controller
     /**
      * Conversation list (Internal + Chatwoot WhatsApp + Human Support) plus the selected thread.
      */
-    public function actionIndex($userId = null, $tab = null, $cwId = null, $cwStatus = 'open', $supportId = null, $ncId = null)
+    public function actionIndex($userId = null, $tab = null, $cwId = null, $cwStatus = 'open', $supportId = null, $ncId = null, $shareId = null)
     {
         $me = (int)Yii::$app->user->id;
         $identity = Yii::$app->user->identity;
@@ -122,6 +126,8 @@ class DefaultController extends Controller
 
         if ($tab === 'calls') {
             $activeTab = 'calls';
+        } elseif ($tab === 'shared' || ($shareId !== null && $shareId !== '')) {
+            $activeTab = 'shared';
         } elseif ($tab === 'support' || ($supportId !== null && $supportId !== '')) {
             $activeTab = 'support';
         } elseif ($cwId !== null && $cwId !== '') {
@@ -197,7 +203,12 @@ class DefaultController extends Controller
             ];
         }
 
-        // Chatwoot WhatsApp data + automatic human-support scan
+        // Chatwoot WhatsApp data + share permissions + automatic human-support scan
+        $waAccess = ChatShare::resolveWhatsappAccess($identity);
+        $cwCanAccess = $waAccess['fullAccess'] || !empty($waAccess['sharedThreadMap']);
+        $cwCanReply = $waAccess['canReply'];
+        $cwAccessDenied = false;
+
         $cwConversations = [];
         $cwUnreadTotal = 0;
         $cwError = null;
@@ -207,26 +218,45 @@ class DefaultController extends Controller
 
         if ($cwConfig->isActive()) {
             if ($activeTab === 'whatsapp') {
-                $listRes = $cwClient->listConversations($cwStatus);
-                if ($listRes['ok']) {
-                    $cwConversations = $listRes['conversations'];
-                    $cwUnreadTotal = (int)$listRes['unread_total'];
-                    $this->scanWhatsappSupportRequests($cwConversations);
+                if (!$cwCanAccess) {
+                    $cwAccessDenied = true;
                 } else {
-                    $cwError = $listRes['error'] ?? 'Erro ao carregar conversas do Chatwoot.';
-                }
-
-                if ($cwId !== null && $cwId !== '') {
-                    $threadRes = $cwClient->getThread((int)$cwId);
-                    if ($threadRes['ok']) {
-                        $cwActive = $threadRes['conversation'] ?? null;
-                        $cwMessages = $threadRes['messages'];
-                        $cwLastId = (int)$threadRes['last_id'];
-                        if ($cwActive !== null) {
-                            $this->scanWhatsappThreadForSupport($cwActive, $cwMessages);
+                    $listRes = $cwClient->listConversations($cwStatus);
+                    if ($listRes['ok']) {
+                        $rawConvs = $listRes['conversations'];
+                        if (!$waAccess['fullAccess']) {
+                            $allowedIds = array_keys($waAccess['sharedThreadMap']);
+                            $rawConvs = array_values(array_filter($rawConvs, static function (array $c) use ($allowedIds): bool {
+                                return in_array((int)($c['id'] ?? 0), $allowedIds, true);
+                            }));
                         }
+                        $cwConversations = $rawConvs;
+                        $cwUnreadTotal = $waAccess['fullAccess'] ? (int)$listRes['unread_total'] : count($cwConversations);
+                        $this->scanWhatsappSupportRequests($cwConversations);
                     } else {
-                        $cwError = $threadRes['error'] ?? 'Conversa não encontrada no Chatwoot.';
+                        $cwError = $listRes['error'] ?? 'Erro ao carregar conversas do Chatwoot.';
+                    }
+
+                    if ($cwId !== null && $cwId !== '') {
+                        $reqCwId = (int)$cwId;
+                        if (!$waAccess['fullAccess'] && !isset($waAccess['sharedThreadMap'][$reqCwId])) {
+                            $cwError = 'Esta conversa do WhatsApp não foi compartilhada com você.';
+                        } else {
+                            if (!$waAccess['fullAccess']) {
+                                $cwCanReply = ($waAccess['sharedThreadMap'][$reqCwId] ?? ChatShare::PERM_VIEW) === ChatShare::PERM_REPLY;
+                            }
+                            $threadRes = $cwClient->getThread($reqCwId);
+                            if ($threadRes['ok']) {
+                                $cwActive = $threadRes['conversation'] ?? null;
+                                $cwMessages = $threadRes['messages'];
+                                $cwLastId = (int)$threadRes['last_id'];
+                                if ($cwActive !== null) {
+                                    $this->scanWhatsappThreadForSupport($cwActive, $cwMessages);
+                                }
+                            } else {
+                                $cwError = $threadRes['error'] ?? 'Conversa não encontrada no Chatwoot.';
+                            }
+                        }
                     }
                 }
             } else {
@@ -333,6 +363,40 @@ class DefaultController extends Controller
             }
         }
 
+        // Shared inboxes & conversations data
+        $receivedShares = ChatShare::findReceivedByUser($identity);
+        $managedShares = ChatShare::findManagedByUser($identity);
+        $activeShare = null;
+        $sharedThreadMessages = [];
+        $sharedThreadUsers = [];
+        $allTeamUsers = User::find()
+            ->where(['status' => User::STATUS_ENABLED])
+            ->andWhere(['!=', 'id', $me])
+            ->joinWith('profile')
+            ->orderBy(['profile.firstname' => SORT_ASC, 'profile.lastname' => SORT_ASC, 'user.id' => SORT_ASC])
+            ->limit(150)
+            ->all();
+
+        if ($activeTab === 'shared' && $shareId !== null && $shareId !== '') {
+            $cand = ChatShare::findOne((int)$shareId);
+            if ($cand !== null && ($cand->canManage($identity) || (int)$cand->shared_with_user_id === 0 || (int)$cand->shared_with_user_id === $me)) {
+                $activeShare = $cand;
+                if ($cand->target_type === ChatShare::TYPE_THREAD_INTERNAL) {
+                    $pair = ChatShare::parseInternalPairKey($cand->target_id);
+                    if ($pair !== null) {
+                        $rows = Message::findConversation($pair[0], $pair[1])
+                            ->orderBy(['id' => SORT_DESC])
+                            ->limit(self::THREAD_PAGE_SIZE)
+                            ->all();
+                        $sharedThreadMessages = array_reverse($rows);
+                        foreach (User::find()->where(['id' => $pair])->all() as $u) {
+                            $sharedThreadUsers[(int)$u->id] = $u;
+                        }
+                    }
+                }
+            }
+        }
+
         return $this->render('index', [
             'activeTab' => $activeTab,
             'threadChannel' => $threadChannel,
@@ -343,6 +407,7 @@ class DefaultController extends Controller
             'lastId' => $lastId,
             'conversations' => $conversations,
             'people' => $people,
+            'allTeamUsers' => $allTeamUsers,
             'recent' => $recent,
             'internalUnreadTotal' => $internalUnreadTotal,
             'supportTickets' => $supportTickets,
@@ -358,6 +423,15 @@ class DefaultController extends Controller
             'cwActive' => $cwActive,
             'cwMessages' => $cwMessages,
             'cwLastId' => $cwLastId,
+            'cwCanAccess' => $cwCanAccess,
+            'cwCanReply' => $cwCanReply,
+            'cwAccessDenied' => $cwAccessDenied,
+            'waAccess' => $waAccess,
+            'receivedShares' => $receivedShares,
+            'managedShares' => $managedShares,
+            'activeShare' => $activeShare,
+            'sharedThreadMessages' => $sharedThreadMessages,
+            'sharedThreadUsers' => $sharedThreadUsers,
             'hasNextcloud' => $hasNextcloud,
             'ncConnections' => $ncConnections,
             'activeNcConn' => $activeNcConn,
@@ -521,6 +595,13 @@ class DefaultController extends Controller
 
         if ($conversationId <= 0) {
             return $this->asJson(['success' => false, 'errors' => ['message' => 'Conversa inválida.']]);
+        }
+
+        $waAccess = ChatShare::resolveWhatsappAccess(Yii::$app->user->identity);
+        $allowedReply = $waAccess['canReply']
+            || (($waAccess['sharedThreadMap'][$conversationId] ?? null) === ChatShare::PERM_REPLY);
+        if (!$allowedReply) {
+            return $this->asJson(['success' => false, 'errors' => ['message' => 'Você tem permissão somente leitura nesta conversa compartilhada.']]);
         }
 
         if ($driveFileId > 0) {
@@ -1518,5 +1599,143 @@ class DefaultController extends Controller
             'message' => 'Convite enviado para ' . $partner->displayName . '!',
             'chatUrl' => \yii\helpers\Url::to(['/chat/default/index', 'userId' => (int)$partner->id]),
         ]);
+    }
+
+    /**
+     * Lists active shares for a specific inbox/conversation target (or all managed shares).
+     */
+    public function actionShareList($targetType = '', $targetId = '')
+    {
+        if (!ChatShare::tableExists()) {
+            return $this->asJson(['ok' => true, 'shares' => []]);
+        }
+        $user = Yii::$app->user->identity;
+        $q = ChatShare::find()->with(['owner', 'recipient'])->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC]);
+        if ($targetType !== '') {
+            $q->andWhere(['target_type' => (string)$targetType, 'target_id' => (string)$targetId]);
+        } elseif (!$user->isSystemAdmin()) {
+            $q->andWhere(['owner_id' => (int)$user->id]);
+        }
+
+        $items = [];
+        foreach ($q->all() as $s) {
+            if ($s->canManage($user) || (int)$s->shared_with_user_id === (int)$user->id || (int)$s->shared_with_user_id === 0) {
+                $items[] = $s->toArrayPayload();
+            }
+        }
+
+        return $this->asJson(['ok' => true, 'shares' => $items]);
+    }
+
+    /**
+     * Shares a Chat inbox (WhatsApp / Suporte) or specific conversation with a user or whole team.
+     */
+    public function actionShareAdd()
+    {
+        if (!Yii::$app->request->isPost) {
+            return $this->asJson(['ok' => false, 'error' => 'Método inválido.']);
+        }
+        if (!ChatShare::tableExists()) {
+            return $this->asJson(['ok' => false, 'error' => 'Tabela de compartilhamentos ainda não foi migrada.']);
+        }
+
+        $user = Yii::$app->user->identity;
+        $me = (int)$user->id;
+        $targetType = trim((string)Yii::$app->request->post('targetType', ''));
+        $targetId = trim((string)Yii::$app->request->post('targetId', ''));
+        $targetLabel = trim((string)Yii::$app->request->post('targetLabel', ''));
+        $sharedWith = (int)Yii::$app->request->post('sharedWithUserId', -1);
+        $permission = (string)Yii::$app->request->post('permission', ChatShare::PERM_VIEW);
+
+        if (!in_array($targetType, [
+            ChatShare::TYPE_INBOX_WHATSAPP,
+            ChatShare::TYPE_INBOX_SUPPORT,
+            ChatShare::TYPE_THREAD_WHATSAPP,
+            ChatShare::TYPE_THREAD_INTERNAL,
+        ], true)) {
+            return $this->asJson(['ok' => false, 'error' => 'Tipo de compartilhamento inválido.']);
+        }
+
+        if ($sharedWith < 0) {
+            return $this->asJson(['ok' => false, 'error' => 'Selecione com quem compartilhar (um usuário ou Toda a equipe).']);
+        }
+        if ($sharedWith === $me) {
+            return $this->asJson(['ok' => false, 'error' => 'Você não precisa compartilhar consigo mesmo.']);
+        }
+
+        // Normalize internal pair key if partnerId was sent
+        if ($targetType === ChatShare::TYPE_THREAD_INTERNAL) {
+            if (ctype_digit($targetId)) {
+                $partnerId = (int)$targetId;
+                $targetId = ChatShare::makeInternalPairKey($me, $partnerId);
+            } else {
+                $pair = ChatShare::parseInternalPairKey($targetId);
+                if ($pair === null || (!$user->isSystemAdmin() && !in_array($me, $pair, true))) {
+                    return $this->asJson(['ok' => false, 'error' => 'Você só pode compartilhar conversas das quais participa.']);
+                }
+            }
+        } elseif ($targetType === ChatShare::TYPE_INBOX_WHATSAPP || $targetType === ChatShare::TYPE_INBOX_SUPPORT) {
+            $targetId = '';
+            $waAccess = ChatShare::resolveWhatsappAccess($user);
+            if ($targetType === ChatShare::TYPE_INBOX_WHATSAPP && !$waAccess['fullAccess']) {
+                return $this->asJson(['ok' => false, 'error' => 'Você não tem acesso completo à caixa WhatsApp para compartilhá-la.']);
+            }
+        }
+
+        $permission = $permission === ChatShare::PERM_REPLY ? ChatShare::PERM_REPLY : ChatShare::PERM_VIEW;
+
+        $existing = ChatShare::findOne([
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'shared_with_user_id' => $sharedWith,
+        ]);
+
+        if ($existing !== null) {
+            $existing->permission = $permission;
+            if ($targetLabel !== '') {
+                $existing->target_label = mb_substr($targetLabel, 0, 180);
+            }
+            $existing->save(false);
+            return $this->asJson([
+                'ok' => true,
+                'message' => 'Permissão de compartilhamento atualizada!',
+                'share' => $existing->toArrayPayload(),
+            ]);
+        }
+
+        $share = new ChatShare();
+        $share->owner_id = $me;
+        $share->shared_with_user_id = $sharedWith;
+        $share->target_type = $targetType;
+        $share->target_id = $targetId;
+        $share->target_label = mb_substr($targetLabel !== '' ? $targetLabel : ChatShare::typeLabel($targetType), 0, 180);
+        $share->permission = $permission;
+
+        if (!$share->save()) {
+            return $this->asJson(['ok' => false, 'error' => 'Não foi possível salvar o compartilhamento.']);
+        }
+
+        return $this->asJson([
+            'ok' => true,
+            'message' => 'Compartilhado com sucesso!',
+            'share' => $share->toArrayPayload(),
+        ]);
+    }
+
+    /**
+     * Revokes a previously created Chat inbox or conversation share.
+     */
+    public function actionShareRemove()
+    {
+        if (!Yii::$app->request->isPost) {
+            return $this->asJson(['ok' => false, 'error' => 'Método inválido.']);
+        }
+        $id = (int)Yii::$app->request->post('id', 0);
+        $share = ChatShare::findOne($id);
+        if ($share === null || !$share->canManage()) {
+            return $this->asJson(['ok' => false, 'error' => 'Compartilhamento não encontrado ou sem permissão.']);
+        }
+        $share->delete();
+        return $this->asJson(['ok' => true, 'message' => 'Compartilhamento removido.']);
     }
 }
