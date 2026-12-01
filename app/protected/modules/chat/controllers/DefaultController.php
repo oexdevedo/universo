@@ -5,10 +5,13 @@ namespace humhub\modules\chat\controllers;
 use humhub\components\access\ControllerAccess;
 use humhub\components\Controller;
 use humhub\modules\chat\components\ChatwootClient;
+use humhub\modules\chat\models\CallRoom;
 use humhub\modules\chat\models\ChatwootConfig;
 use humhub\modules\chat\models\Message;
 use humhub\modules\chat\models\SupportTicket;
 use humhub\modules\drive\models\DriveFile;
+use humhub\modules\nextcloud\components\NextcloudClient;
+use humhub\modules\nextcloud\models\NextcloudConnection;
 use humhub\modules\user\models\User;
 use humhub\modules\user\services\IsOnlineService;
 use Yii;
@@ -88,6 +91,10 @@ class DefaultController extends Controller
                     'chatwoot-status',
                     'support-resolve',
                     'support-flag',
+                    'talk-create',
+                    'meet-save',
+                    'meet-delete',
+                    'call-invite',
                 ],
             ],
         ];
@@ -104,7 +111,7 @@ class DefaultController extends Controller
     /**
      * Conversation list (Internal + Chatwoot WhatsApp + Human Support) plus the selected thread.
      */
-    public function actionIndex($userId = null, $tab = null, $cwId = null, $cwStatus = 'open', $supportId = null)
+    public function actionIndex($userId = null, $tab = null, $cwId = null, $cwStatus = 'open', $supportId = null, $ncId = null)
     {
         $me = (int)Yii::$app->user->id;
         $identity = Yii::$app->user->identity;
@@ -113,7 +120,9 @@ class DefaultController extends Controller
         $cwConfig = ChatwootConfig::loadCurrent();
         $cwClient = new ChatwootClient($cwConfig);
 
-        if ($tab === 'support' || ($supportId !== null && $supportId !== '')) {
+        if ($tab === 'calls') {
+            $activeTab = 'calls';
+        } elseif ($tab === 'support' || ($supportId !== null && $supportId !== '')) {
             $activeTab = 'support';
         } elseif ($cwId !== null && $cwId !== '') {
             $activeTab = 'whatsapp';
@@ -288,6 +297,42 @@ class DefaultController extends Controller
             ? $this->buildWhatsappSharedStats($cwMessages)
             : $this->buildInternalSharedStats($me, $partner, $messages);
 
+        // Video Calls tab data (Nextcloud Talk + Google Meet)
+        $hasNextcloud = Yii::$app->hasModule('nextcloud') && class_exists(NextcloudConnection::class);
+        $ncConnections = [];
+        $activeNcConn = null;
+        $talkRooms = [];
+        $talkError = null;
+        $meetRooms = [];
+
+        if ($activeTab === 'calls') {
+            if ($hasNextcloud) {
+                $ncConnections = NextcloudConnection::findVisibleForUser($identity);
+                if ($ncId !== null && $ncId !== '' && (int)$ncId > 0) {
+                    foreach ($ncConnections as $c) {
+                        if ((int)$c->id === (int)$ncId) {
+                            $activeNcConn = $c;
+                            break;
+                        }
+                    }
+                }
+                if ($activeNcConn === null && !empty($ncConnections)) {
+                    $activeNcConn = $ncConnections[0];
+                }
+                if ($activeNcConn !== null) {
+                    $tRes = NextcloudClient::fromConnection($activeNcConn)->listTalkRooms();
+                    if ($tRes['ok']) {
+                        $talkRooms = $tRes['rooms'];
+                    } else {
+                        $talkError = $tRes['error'] ?? 'Não foi possível carregar salas do Nextcloud Talk.';
+                    }
+                }
+            }
+            if (Yii::$app->db->getTableSchema('chat_call_room', true) !== null) {
+                $meetRooms = CallRoom::findVisibleForUser($identity);
+            }
+        }
+
         return $this->render('index', [
             'activeTab' => $activeTab,
             'threadChannel' => $threadChannel,
@@ -313,6 +358,12 @@ class DefaultController extends Controller
             'cwActive' => $cwActive,
             'cwMessages' => $cwMessages,
             'cwLastId' => $cwLastId,
+            'hasNextcloud' => $hasNextcloud,
+            'ncConnections' => $ncConnections,
+            'activeNcConn' => $activeNcConn,
+            'talkRooms' => $talkRooms,
+            'talkError' => $talkError,
+            'meetRooms' => $meetRooms,
         ]);
     }
 
@@ -1344,5 +1395,128 @@ class DefaultController extends Controller
             $phone !== '' ? $phone : null,
             $avatar !== '' ? $avatar : null
         );
+    }
+
+    /**
+     * Creates a new Nextcloud Talk video call room via OCS API v4.
+     */
+    public function actionTalkCreate()
+    {
+        if (!Yii::$app->request->isPost) {
+            return $this->asJson(['ok' => false, 'error' => 'Método inválido.']);
+        }
+        if (!Yii::$app->hasModule('nextcloud') || !class_exists(NextcloudConnection::class)) {
+            return $this->asJson(['ok' => false, 'error' => 'O módulo Nextcloud não está ativo.']);
+        }
+
+        $connId = (int)Yii::$app->request->post('connectionId', 0);
+        $conn = NextcloudConnection::findOne($connId);
+        if ($conn === null || !$conn->canView()) {
+            return $this->asJson(['ok' => false, 'error' => 'Conexão Nextcloud não encontrada ou sem permissão.']);
+        }
+
+        $roomName = trim((string)Yii::$app->request->post('roomName', ''));
+        $roomType = (int)Yii::$app->request->post('roomType', 3);
+
+        $res = NextcloudClient::fromConnection($conn)->createTalkRoom($roomName, $roomType);
+        return $this->asJson($res);
+    }
+
+    /**
+     * Saves a Google Meet (or pinned Nextcloud Talk) video call room for the team or user.
+     */
+    public function actionMeetSave()
+    {
+        if (!Yii::$app->request->isPost) {
+            return $this->asJson(['ok' => false, 'error' => 'Método inválido.']);
+        }
+
+        $user = Yii::$app->user->identity;
+        $room = new CallRoom();
+        $room->user_id = (int)$user->id;
+        $room->provider = (string)Yii::$app->request->post('provider', CallRoom::PROVIDER_MEET);
+        $room->title = trim((string)Yii::$app->request->post('title', ''));
+        $room->url = trim((string)Yii::$app->request->post('url', ''));
+        $scope = (string)Yii::$app->request->post('scope', CallRoom::SCOPE_TEAM);
+        $room->scope = ($scope === CallRoom::SCOPE_PERSONAL) ? CallRoom::SCOPE_PERSONAL : CallRoom::SCOPE_TEAM;
+
+        if (!$room->save()) {
+            $firstErr = '';
+            foreach ($room->getErrors() as $errs) {
+                $firstErr = (string)($errs[0] ?? '');
+                break;
+            }
+            return $this->asJson(['ok' => false, 'error' => $firstErr ?: 'Verifique o nome e o link da sala.']);
+        }
+
+        return $this->asJson([
+            'ok' => true,
+            'room' => [
+                'id' => (int)$room->id,
+                'provider' => $room->provider,
+                'title' => $room->title,
+                'url' => $room->url,
+                'scope' => $room->scope,
+            ],
+        ]);
+    }
+
+    /**
+     * Deletes a saved Google Meet / pinned call room.
+     */
+    public function actionMeetDelete()
+    {
+        if (!Yii::$app->request->isPost) {
+            return $this->asJson(['ok' => false, 'error' => 'Método inválido.']);
+        }
+        $id = (int)Yii::$app->request->post('id', 0);
+        $room = CallRoom::findOne($id);
+        if ($room === null || !$room->canDelete()) {
+            return $this->asJson(['ok' => false, 'error' => 'Sala não encontrada ou sem permissão.']);
+        }
+        $room->delete();
+        return $this->asJson(['ok' => true]);
+    }
+
+    /**
+     * Sends a video call invitation message straight into an internal 1:1 Chat thread.
+     */
+    public function actionCallInvite()
+    {
+        if (!Yii::$app->request->isPost) {
+            return $this->asJson(['ok' => false, 'error' => 'Método inválido.']);
+        }
+
+        $me = (int)Yii::$app->user->id;
+        $recipientId = (int)Yii::$app->request->post('recipientId', 0);
+        $title = trim((string)Yii::$app->request->post('title', 'Videochamada'));
+        $url = trim((string)Yii::$app->request->post('url', ''));
+        $provider = (string)Yii::$app->request->post('provider', 'talk');
+
+        if ($recipientId <= 0 || $recipientId === $me) {
+            return $this->asJson(['ok' => false, 'error' => 'Selecione um colega da equipe para convidar.']);
+        }
+        if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return $this->asJson(['ok' => false, 'error' => 'Link da chamada inválido.']);
+        }
+
+        $partner = User::find()->where(['id' => $recipientId, 'status' => User::STATUS_ENABLED])->one();
+        if ($partner === null) {
+            return $this->asJson(['ok' => false, 'error' => 'Destinatário não encontrado.']);
+        }
+
+        $providerLabel = $provider === 'meet' ? 'Google Meet' : 'Nextcloud Talk';
+        $msg = new Message();
+        $msg->sender_id = $me;
+        $msg->recipient_id = (int)$partner->id;
+        $msg->message = "🎥 Convite para videochamada ({$providerLabel}) — {$title}\nEntrar na sala: {$url}";
+        $msg->created_at = time();
+        $msg->save(false);
+
+        return $this->asJson([
+            'ok' => true,
+            'message' => 'Convite enviado para ' . $partner->displayName . '!',
+            'chatUrl' => \yii\helpers\Url::to(['/chat/default/index', 'userId' => (int)$partner->id]),
+        ]);
     }
 }

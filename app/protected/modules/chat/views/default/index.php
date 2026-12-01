@@ -178,6 +178,13 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
             <span>Suporte Humano</span>
             <span class="chat-tab-badge chat-tab-badge--support" data-chat-support-badge="1"><?= $supportCount > 99 ? '99+' : $supportCount ?></span>
         </a>
+        <a class="chat-top-tab chat-top-tab--calls<?= $activeTab === 'calls' ? ' is-active' : '' ?>"
+           href="<?= Url::to(['/chat/default/index', 'tab' => 'calls']) ?>"
+           role="tab"
+           aria-selected="<?= $activeTab === 'calls' ? 'true' : 'false' ?>">
+            <i class="fa fa-video-camera" aria-hidden="true"></i>
+            <span>Chamadas</span>
+        </a>
 
         <div class="chat-top-switcher-right">
             <?php if ($hasDrive): ?>
@@ -199,7 +206,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
         <!-- Column 0: Slim Channel Rail inside Card -->
         <nav class="chat-mini-rail" aria-label="Canais do Chat">
             <span class="chat-mini-brand" title="Central de Conversas">
-                <i class="fa <?= $activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'whatsapp' ? 'fa-whatsapp' : 'fa-comments') ?>"></i>
+                <i class="fa <?= $activeTab === 'calls' ? 'fa-video-camera' : ($activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'whatsapp' ? 'fa-whatsapp' : 'fa-comments')) ?>"></i>
             </span>
 
             <div class="chat-mini-nav">
@@ -230,6 +237,12 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                     <i class="fa fa-life-ring" aria-hidden="true"></i>
                     <span class="chat-mini-dot chat-mini-dot--support"></span>
                 </a>
+                <a class="chat-mini-btn chat-mini-btn--calls<?= $activeTab === 'calls' ? ' is-active' : '' ?>"
+                   href="<?= Url::to(['/chat/default/index', 'tab' => 'calls']) ?>"
+                   title="Videochamadas (Nextcloud Talk &amp; Google Meet)"
+                   aria-label="Videochamadas">
+                    <i class="fa fa-video-camera" aria-hidden="true"></i>
+                </a>
                 <?php if ($hasDrive): ?>
                     <a class="chat-mini-btn"
                        href="<?= Url::to(['/drive/default/index']) ?>"
@@ -259,6 +272,17 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
             </a>
         </nav>
 
+        <?php if ($activeTab === 'calls'): ?>
+            <?= $this->render('_calls', [
+                'hasNextcloud' => $hasNextcloud ?? false,
+                'ncConnections' => $ncConnections ?? [],
+                'activeNcConn' => $activeNcConn ?? null,
+                'talkRooms' => $talkRooms ?? [],
+                'talkError' => $talkError ?? null,
+                'meetRooms' => $meetRooms ?? [],
+                'people' => $people ?? [],
+            ]) ?>
+        <?php else: ?>
         <!-- Column 1: Left Sidebar (Profile + Search + Conversations / Support Queue) -->
         <aside class="chat-sidebar chat-sidebar--ref">
             <div class="chat-sidebar-header">
@@ -1208,6 +1232,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                 <?php endif; ?>
             </div>
         </aside>
+        <?php endif; ?>
     </div>
 </div>
 

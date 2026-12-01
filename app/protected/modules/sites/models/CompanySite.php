@@ -644,7 +644,10 @@ class CompanySite extends ActiveRecord
     }
 
     /**
-     * Returns the Home site ONLY if it is published AND external (safe for guests).
+     * Returns the public (External + Published) Home site for guests.
+     * Prefers the site explicitly marked as Home; otherwise falls back to the
+     * primary published External site so visitors always land on the public site
+     * before the login screen.
      */
     public static function findPublicHomeSite(): ?self
     {
@@ -652,6 +655,16 @@ class CompanySite extends ActiveRecord
         if ($site !== null && $site->isExternal()) {
             return $site;
         }
-        return null;
+        try {
+            return static::find()
+                ->where([
+                    'visibility' => self::VISIBILITY_EXTERNAL,
+                    'status' => self::STATUS_PUBLISHED,
+                ])
+                ->orderBy(['is_home' => SORT_DESC, 'id' => SORT_ASC])
+                ->one();
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 }

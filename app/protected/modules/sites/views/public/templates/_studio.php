@@ -66,11 +66,11 @@ $pillVisuals = [
                 <?php endif; ?>
                 <?php if ($isGuest): ?>
                     <a class="cst-st-pill-outline" href="<?= Url::to(['/user/auth/login']) ?>">
-                        Entrar <i class="fa fa-arrow-up cst-st-diag" aria-hidden="true"></i>
+                        <i class="fa fa-sign-in" aria-hidden="true"></i> Acessar Sistema <i class="fa fa-arrow-up cst-st-diag" aria-hidden="true"></i>
                     </a>
                 <?php else: ?>
-                    <a class="cst-st-pill-outline" href="<?= Html::encode($site->hero_secondary_url ?: '#contato') ?>">
-                        <?= Html::encode($site->hero_secondary_label ?: 'Contato') ?>
+                    <a class="cst-st-pill-outline" href="<?= Url::to(['/dashboard/dashboard']) ?>">
+                        Acessar Painel
                         <i class="fa fa-arrow-up cst-st-diag" aria-hidden="true"></i>
                     </a>
                 <?php endif; ?>

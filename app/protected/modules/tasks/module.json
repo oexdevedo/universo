@@ -1,27 +1,16 @@
 {
     "id": "tasks",
-    "name": "Tasks",
-    "description": "Create tasks, assign users, set deadlines, and organize projects to keep your team on track.",
+    "name": "Tarefas",
+    "description": "Tarefas pessoais e delegadas com quadro kanban, prioridades e medidor de eficiência.",
     "keywords": [
-        "task",
-        "todo",
-        "project",
-        "management"
+        "tasks",
+        "tarefas",
+        "kanban",
+        "delegation",
+        "productivity"
     ],
-    "version": "1.10.4",
-    "homepage": "https://github.com/humhub/tasks",
+    "version": "1.0.0",
     "humhub": {
-        "minVersion": "1.19",
-        "maxVersion": "1.19"
-    },
-    "screenshots": [
-        "resources/screenshot1.png",
-        "resources/screenshot2.png",
-        "resources/screenshot3.png",
-        "resources/screenshot4.png",
-        "resources/screenshot5.png",
-        "resources/screenshot6.png",
-        "resources/screenshot7.png",
-        "resources/screenshot8.png"
-    ]
+        "minVersion": "1.19"
+    }
 }

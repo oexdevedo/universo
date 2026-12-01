@@ -121,7 +121,7 @@ $showFeed = ($homeSite === null) || (Yii::$app->request->get('feed') === '1');
                             ]) ?>
                         <?php endforeach; ?>
                         <?php if ($remaining > 0): ?>
-                            <a class="modern-member-more" href="<?= Url::to(['/people']) ?>" title="Ver todos os membros">+<?= (int) $remaining ?></a>
+                            <a class="modern-member-more" href="<?= Url::to(['/user/people']) ?>" title="Ver todos os membros">+<?= (int) $remaining ?></a>
                         <?php endif; ?>
                     </div>
                 </div>

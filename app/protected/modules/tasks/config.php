@@ -1,30 +1,27 @@
 <?php
 
-use humhub\widgets\TopMenu;
-use humhub\modules\space\widgets\Menu;
-use humhub\commands\IntegrityController;
-use humhub\commands\CronController;
-use humhub\modules\dashboard\widgets\Sidebar;
-use humhub\modules\space\widgets\Sidebar as SpaceSidebar;
-use humhub\modules\space\models\Membership;
-use humhub\modules\user\widgets\ProfileMenu;
+use humhub\modules\tasks\Module;
 
 return [
     'id' => 'tasks',
-    'class' => 'humhub\modules\tasks\Module',
+    'class' => Module::class,
     'namespace' => 'humhub\modules\tasks',
-    'events' => [
-        ['class' => TopMenu::class, 'event' => TopMenu::EVENT_INIT, 'callback' => ['humhub\modules\tasks\Events', 'onTopMenuInit']],
-        ['class' => Menu::class, 'event' => Menu::EVENT_INIT, 'callback' => ['humhub\modules\tasks\Events', 'onSpaceMenuInit']],
-        ['class' => ProfileMenu::class, 'event' => ProfileMenu::EVENT_INIT, 'callback' => ['humhub\modules\tasks\Events', 'onProfileMenuInit']],
-        ['class' => IntegrityController::class, 'event' => IntegrityController::EVENT_ON_RUN, 'callback' => ['humhub\modules\tasks\Events', 'onIntegrityCheck']],
-        ['class' => CronController::class, 'event' => CronController::EVENT_ON_HOURLY_RUN, 'callback' => ['humhub\modules\tasks\Events', 'onCronRun']],
-        ['class' => Sidebar::class, 'event' => Sidebar::EVENT_INIT, 'callback' => ['humhub\modules\tasks\Events', 'onDashboardSidebarInit']],
-        ['class' => SpaceSidebar::class, 'event' => SpaceSidebar::EVENT_INIT, 'callback' => ['humhub\modules\tasks\Events', 'onSpaceSidebarInit']],
-        ['class' => Membership::class, 'event' => Membership::EVENT_MEMBER_REMOVED, 'callback' => ['humhub\modules\tasks\Events', 'onMemberRemoved']],
-        ['class' => 'humhub\modules\calendar\interfaces\CalendarService', 'event' => 'getItemTypes', 'callback' => ['humhub\modules\tasks\Events', 'onGetCalendarItemTypes']],
-        ['class' => 'humhub\modules\calendar\interfaces\CalendarService', 'event' => 'findItems', 'callback' => ['humhub\modules\tasks\Events', 'onFindCalendarItems']],
-        ['class' => 'humhub\modules\rest\Module', 'event' => 'restApiAddRules', 'callback' => ['humhub\modules\tasks\Events', 'onRestApiAddRules']],
-        ['class' => 'humhub\modules\custom_pages\modules\template\services\ElementTypeService', 'event' => 'init', 'callback' => ['humhub\modules\tasks\Events', 'onCustomPagesTemplateElementTypeServiceInit']],
+    'urlManagerRules' => [
+        'tasks' => 'tasks/default/index',
+        'tasks/create' => 'tasks/default/create',
+        'tasks/view/<id:\d+>' => 'tasks/default/view',
+        'tasks/update/<id:\d+>' => 'tasks/default/update',
+        'tasks/move/<id:\d+>' => 'tasks/default/move',
+        'tasks/respond/<id:\d+>' => 'tasks/default/respond',
+        'tasks/delete/<id:\d+>' => 'tasks/default/delete',
+        'tasks/board/create' => 'tasks/default/board-create',
+        'tasks/board/update/<id:\d+>' => 'tasks/default/board-update',
+        'tasks/board/delete/<id:\d+>' => 'tasks/default/board-delete',
+        'tasks/checklist/create' => 'tasks/default/checklist-create',
+        'tasks/checklist/delete/<id:\d+>' => 'tasks/default/checklist-delete',
+        'tasks/checklist/reset/<id:\d+>' => 'tasks/default/checklist-reset',
+        'tasks/checklist/<id:\d+>/item' => 'tasks/default/checklist-item-add',
+        'tasks/checklist-item/toggle/<id:\d+>' => 'tasks/default/checklist-item-toggle',
+        'tasks/checklist-item/delete/<id:\d+>' => 'tasks/default/checklist-item-delete',
     ],
 ];

@@ -79,7 +79,13 @@ $geoThemes = ['coral', 'lilac', 'plum', 'peach'];
                     </a>
                 <?php endif; ?>
                 <?php if ($isGuest): ?>
-                    <a class="cst-ac-cta-pill" href="<?= Url::to(['/user/auth/login']) ?>">Entrar</a>
+                    <a class="cst-ac-cta-pill" href="<?= Url::to(['/user/auth/login']) ?>">
+                        <i class="fa fa-sign-in" aria-hidden="true"></i> Acessar Sistema
+                    </a>
+                <?php elseif ($standalone): ?>
+                    <a class="cst-ac-cta-pill" href="<?= Url::to(['/dashboard/dashboard']) ?>">
+                        <i class="fa fa-th-large" aria-hidden="true"></i> Acessar Painel
+                    </a>
                 <?php elseif (!empty($site->hero_cta_label)): ?>
                     <a class="cst-ac-cta-pill" href="<?= Html::encode($site->hero_cta_url ?: '#secao-2') ?>">
                         <?= Html::encode($site->hero_cta_label) ?>

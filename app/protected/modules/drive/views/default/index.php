@@ -86,6 +86,11 @@ $teamUsersJson = json_encode(array_values(array_map(static function (User $u): a
 $defaultUseCourses = $view === 'courses' || ($currentFolder !== null && stripos($currentFolder->name, 'curso') !== false);
 $defaultUseSites = $view === 'sites' || ($currentFolder !== null && stripos($currentFolder->name, 'site') !== false);
 $defaultTeam = $currentFolder !== null && $currentFolder->isTeamVisible();
+
+$hasNextcloud = Yii::$app->hasModule('nextcloud');
+$ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\NextcloudConnection::class))
+    ? count(\humhub\modules\nextcloud\models\NextcloudConnection::findVisibleForUser($user))
+    : 0;
 ?>
 
 <div class="drv-page"
@@ -124,6 +129,12 @@ $defaultTeam = $currentFolder !== null && $currentFolder->isTeamVisible();
                     <button type="button" class="btn btn-light drv-new-folder-btn" data-drv-open-folder="1">
                         <i class="fa fa-folder-o"></i> Nova pasta
                     </button>
+                    <?php if ($hasNextcloud): ?>
+                        <a class="btn btn-light drv-new-folder-btn"
+                           href="<?= Url::to([$ncCount > 0 ? '/nextcloud/default/index' : '/nextcloud/default/connect']) ?>">
+                            <i class="fa fa-cloud"></i> <?= $ncCount > 0 ? 'Abrir Nextcloud' : 'Conectar Nextcloud' ?>
+                        </a>
+                    <?php endif; ?>
                 <?php else: ?>
                     <a class="btn btn-primary drv-new-btn" href="<?= $navUrl(['view' => 'my']) ?>">
                         <i class="fa fa-arrow-left"></i> Voltar ao Meu Drive
@@ -184,6 +195,25 @@ $defaultTeam = $currentFolder !== null && $currentFolder->isTeamVisible();
                         <span class="drv-nav-badge drv-nav-badge--muted"><?= (int)$counts['trash'] ?></span>
                     <?php endif; ?>
                 </a>
+
+                <?php if (Yii::$app->hasModule('nextcloud')): ?>
+                    <?php
+                    $ncCount = class_exists(\humhub\modules\nextcloud\models\NextcloudConnection::class)
+                        ? count(\humhub\modules\nextcloud\models\NextcloudConnection::findVisibleForUser($user))
+                        : 0;
+                    ?>
+                    <div class="drv-nav-group-label">Nuvem externa</div>
+                    <a class="drv-nav-item drv-nav-item--nextcloud"
+                       href="<?= Url::to(['/nextcloud/default/index']) ?>">
+                        <i class="fa fa-cloud"></i>
+                        <span>Nextcloud</span>
+                        <?php if ($ncCount > 0): ?>
+                            <span class="drv-nav-badge"><?= $ncCount ?></span>
+                        <?php else: ?>
+                            <span class="drv-nav-badge drv-nav-badge--muted">Conectar</span>
+                        <?php endif; ?>
+                    </a>
+                <?php endif; ?>
             </nav>
 
             <section class="drv-storage-card">
@@ -225,6 +255,21 @@ $defaultTeam = $currentFolder !== null && $currentFolder->isTeamVisible();
                 </div>
 
                 <div class="drv-hero-actions">
+                    <?php if (Yii::$app->hasModule('nextcloud')): ?>
+                        <?php if (!empty($ncCount) && $ncCount > 0): ?>
+                            <a class="drv-hero-link" href="<?= Url::to(['/nextcloud/default/index']) ?>" title="Abrir arquivos do Nextcloud">
+                                <i class="fa fa-cloud"></i> Nextcloud (<?= (int)$ncCount ?>)
+                            </a>
+                            <a class="drv-hero-link" href="<?= Url::to(['/nextcloud/default/connect']) ?>" title="Conectar outro servidor Nextcloud">
+                                <i class="fa fa-plug"></i> Conectar Nextcloud
+                            </a>
+                        <?php else: ?>
+                            <a class="drv-hero-link" href="<?= Url::to(['/nextcloud/default/connect']) ?>" title="Conectar servidor Nextcloud via WebDAV &amp; OCS">
+                                <i class="fa fa-cloud"></i> Conectar ao Nextcloud
+                            </a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+
                     <?php if ($view === 'courses'): ?>
                         <a class="drv-hero-link" href="<?= Url::to(['/lms/manage/index']) ?>">
                             <i class="fa fa-graduation-cap"></i> Ir para Cursos

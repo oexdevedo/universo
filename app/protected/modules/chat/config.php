@@ -17,5 +17,9 @@ return [
         'chat/chatwoot/webhook' => 'chat/default/chatwoot-webhook',
         'chat/support/resolve' => 'chat/default/support-resolve',
         'chat/support/flag' => 'chat/default/support-flag',
+        'chat/calls/talk-create' => 'chat/default/talk-create',
+        'chat/calls/meet-save' => 'chat/default/meet-save',
+        'chat/calls/meet-delete' => 'chat/default/meet-delete',
+        'chat/calls/invite' => 'chat/default/call-invite',
     ],
 ];

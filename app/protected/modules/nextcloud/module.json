@@ -1,0 +1,14 @@
+{
+    "id": "nextcloud",
+    "name": "Nextcloud",
+    "description": "Conecte o sistema ao seu servidor Nextcloud via WebDAV e OCS API para navegar, enviar, compartilhar links públicos e importar arquivos direto para o Drive.",
+    "keywords": [
+        "nextcloud",
+        "webdav",
+        "cloud",
+        "arquivos",
+        "drive",
+        "ocs"
+    ],
+    "version": "1.0.0"
+}

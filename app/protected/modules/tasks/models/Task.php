@@ -1,186 +1,133 @@
 <?php
 
-/**
- * @link https://www.humhub.org/
- * @copyright Copyright (c) 2018 HumHub GmbH & Co. KG
- * @license https://www.humhub.com/licences
- *
- */
-
 namespace humhub\modules\tasks\models;
 
-use Colors\RandomColor;
-use humhub\modules\content\components\ActiveQueryContent;
-use humhub\modules\content\components\ContentActiveRecord;
-use humhub\modules\content\components\ContentContainerActiveRecord;
-use humhub\modules\content\components\ContentContainerPermissionManager;
-use humhub\modules\notification\models\Notification;
-use humhub\modules\space\models\Space;
-use humhub\modules\tasks\helpers\TaskUrl;
-use humhub\modules\tasks\models\checklist\TaskCheckList;
-use humhub\modules\tasks\models\checklist\TaskItem;
-use humhub\modules\tasks\models\lists\TaskList;
-use humhub\modules\tasks\models\scheduling\TaskReminder;
-use humhub\modules\tasks\models\scheduling\TaskScheduling;
-use humhub\modules\tasks\models\state\TaskState;
-use humhub\modules\tasks\models\user\TaskUser;
-use humhub\modules\tasks\permissions\CreateTask;
-use humhub\modules\tasks\permissions\ManageTasks;
-use humhub\modules\tasks\permissions\ProcessUnassignedTasks;
-use humhub\modules\tasks\widgets\WallEntry;
+use humhub\modules\tasks\Module;
 use humhub\modules\user\models\User;
-use humhub\widgets\bootstrap\Badge;
 use Yii;
 use yii\db\ActiveQuery;
-use yii\db\Expression;
+use yii\db\ActiveRecord;
+use yii\helpers\Url;
 
 /**
- * This is the model class for table "task".
+ * A single task.
  *
- * The followings are the available columns in table 'task':
+ * Tasks can be created for oneself or delegated to another member. While they
+ * are not done they count towards the assignee's workload; the priority defines
+ * how many load points the task carries.
+ *
  * @property int $id
+ * @property int|null $board_id
  * @property string $title
- * @property string $color
- * @property string $description
- * @property int $review
- * @property int $request_sent
- * @property int $scheduling
- * @property int $all_day
- * @property string $start_datetime
- * @property string $end_datetime
- * @property int $status
- * @property int $cal_mode
- * @property int $task_list_id
- * @property string $time_zone The timeZone this entry was saved, note the dates itself are always saved in app timeZone
- * @property string $uid uid field used by calendar integration
+ * @property string|null $description
+ * @property string $status
+ * @property string $priority
+ * @property string $request_status
+ * @property int $creator_id
+ * @property int $assignee_id
+ * @property int|null $due_at
+ * @property int|null $completed_at
+ * @property int $position
+ * @property int $created_at
+ * @property int $updated_at
  *
- * @property TaskReminder[] $taskReminder
- * @property TaskItem[] $items
- * @property TaskList $list
- * @property User[] $taskResponsibleUsers
- * @property User[] $taskAssignedUsers
+ * @property-read TaskBoard|null $board
+ * @property-read User $assignee
+ * @property-read User $creator
  */
-class Task extends ContentActiveRecord
+class Task extends ActiveRecord
 {
-    public const SCENARIO_EDIT = 'edit';
+    public const STATUS_TODO = 'todo';
+    public const STATUS_DOING = 'doing';
+    public const STATUS_REVIEW = 'review';
+    public const STATUS_DONE = 'done';
 
-    /**
-     * @inheritdocs
-     */
-    public $canMove = true;
+    public const PRIORITY_LOW = 'low';
+    public const PRIORITY_NORMAL = 'normal';
+    public const PRIORITY_HIGH = 'high';
+    public const PRIORITY_URGENT = 'urgent';
 
-    /**
-     * @inheritdocs
-     */
-    public $moduleId = 'tasks';
+    public const REQUEST_NONE = 'none';
+    public const REQUEST_PENDING = 'pending';
+    public const REQUEST_ACCEPTED = 'accepted';
+    public const REQUEST_DECLINED = 'declined';
 
-    /**
-     * @inheritdocs
-     */
-    public $wallEntryClass = WallEntry::class;
+    public const REQUEST_STATUSES = [
+        self::REQUEST_NONE => 'Direta',
+        self::REQUEST_PENDING => 'Solicitação pendente',
+        self::REQUEST_ACCEPTED => 'Aceita',
+        self::REQUEST_DECLINED => 'Recusada',
+    ];
 
-    public $assignedUsers;
-    public $responsibleUsers;
-    public $selectedReminders;
-    public $newItems;
-    public $editItems;
+    public const STATUSES = [
+        self::STATUS_TODO => 'A fazer',
+        self::STATUS_DOING => 'Em andamento',
+        self::STATUS_REVIEW => 'Em revisão',
+        self::STATUS_DONE => 'Concluída',
+    ];
 
-    /**
-     * Status
-     */
-    public const STATUS_PENDING = 1;
-    public const STATUS_IN_PROGRESS = 2;
-    public const STATUS_PENDING_REVIEW = 3;
-    public const STATUS_COMPLETED = 5;
-    public const STATUS_ALL = 4;
+    public const STATUS_ICONS = [
+        self::STATUS_TODO => 'fa-inbox',
+        self::STATUS_DOING => 'fa-play-circle',
+        self::STATUS_REVIEW => 'fa-eye',
+        self::STATUS_DONE => 'fa-check-circle',
+    ];
 
-    /**
-     * @deprecated
-     */
-    public const STATUS_OPEN = 1;
+    public const STATUS_HINTS = [
+        self::STATUS_TODO => 'Ideias e tarefas ainda não iniciadas.',
+        self::STATUS_DOING => 'O que está sendo feito agora.',
+        self::STATUS_REVIEW => 'Aguardando revisão ou validação.',
+        self::STATUS_DONE => 'Tarefas finalizadas.',
+    ];
 
-    /**
-     * @var array all given statuses as array
-     */
-    public static $statuses = [
-        self::STATUS_PENDING,
-        self::STATUS_IN_PROGRESS,
-        self::STATUS_PENDING_REVIEW,
-        self::STATUS_COMPLETED,
+    public const PRIORITIES = [
+        self::PRIORITY_LOW => 'Baixa',
+        self::PRIORITY_NORMAL => 'Normal',
+        self::PRIORITY_HIGH => 'Alta',
+        self::PRIORITY_URGENT => 'Urgente',
+    ];
+
+    public const PRIORITY_ICONS = [
+        self::PRIORITY_LOW => 'fa-angle-down',
+        self::PRIORITY_NORMAL => 'fa-minus',
+        self::PRIORITY_HIGH => 'fa-angle-up',
+        self::PRIORITY_URGENT => 'fa-exclamation',
     ];
 
     /**
-     * User Types
+     * Load points carried by each active task.
      */
-    public const USER_ASSIGNED = 0;
-    public const USER_RESPONSIBLE = 1;
-    public const USER_AUTHOR = 2;
+    public const PRIORITY_WEIGHTS = [
+        self::PRIORITY_LOW => 1,
+        self::PRIORITY_NORMAL => 2,
+        self::PRIORITY_HIGH => 3,
+        self::PRIORITY_URGENT => 4,
+    ];
 
-
-    /**
-     * @var TaskState
-     */
-    public $state;
-
-    /**
-     * @var TaskScheduling
-     */
-    public $schedule;
+    public const ACTIVE_STATUSES = [
+        self::STATUS_TODO,
+        self::STATUS_DOING,
+        self::STATUS_REVIEW,
+    ];
 
     /**
-     * @var TaskCheckList
+     * Date windows used by the board tabs. "Hoje" also brings overdue tasks
+     * that still need attention; "week" covers the next seven days.
      */
-    public $checklist;
+    public const PERIODS = [
+        'today' => 'Hoje',
+        'week' => 'Esta semana',
+        'all' => 'Todas',
+    ];
+
+    /**
+     * @var string|null date used by the form (Y-m-d). Converted to due_at,
+     * stored as the last second of the chosen day.
+     */
+    public $due_date;
 
     /**
      * @inheritdoc
-     */
-    protected $createPermission = CreateTask::class;
-
-    /**
-     * @inheritdoc
-     */
-    protected $managePermission = ManageTasks::class;
-
-    public function init()
-    {
-        $this->schedule = new TaskScheduling(['task' => $this]);
-        $this->checklist = new TaskCheckList(['task' => $this]);
-
-        if ($this->status == null) {
-            $this->status = static::STATUS_PENDING;
-        }
-        $this->updateState();
-
-        if (!$this->all_day) {
-            $this->all_day = 1;
-        }
-
-        parent::init();
-
-    }
-
-    public function afterFind()
-    {
-        $this->updateState();
-        parent::afterFind();
-    }
-
-    protected function updateState()
-    {
-        $this->state = TaskState::getState($this);
-    }
-
-    public function scenarios()
-    {
-        $scenarios = parent::scenarios();
-        $scenarios[self::SCENARIO_EDIT] = $scenarios[self::SCENARIO_DEFAULT];
-        return $scenarios;
-    }
-
-
-    /**
-     * @return string the associated database table name
      */
     public static function tableName()
     {
@@ -190,79 +137,30 @@ class Task extends ContentActiveRecord
     /**
      * @inheritdoc
      */
-    public function __get($name)
-    {
-        if ($name == 'deadline') {
-            return parent::__get('end_datetime');
-        }
-        return parent::__get($name);
-    }
-
-    public function __set($name, $value)
-    {
-        parent::__set($name, $value);
-        if ($name == 'status') {
-            $this->updateState();
-        }
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function getContentName()
-    {
-        return Yii::t('TasksModule.base', 'Task');
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function getContentDescription()
-    {
-        return $this->title;
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function getIcon()
-    {
-        return 'tasks';
-    }
-
-    /**
-     * @inheritdoc
-     */
     public function rules()
     {
-        $dateFormat = 'php:Y-m-d H:i:s';
-
         return [
             [['title'], 'required'],
-            [['color'], 'string', 'max' => 7],
-            [['start_datetime', 'end_datetime'], 'required', 'when' => fn($model) => $model->scheduling == 1, 'whenClient' => "function (attribute, value) {
-                return $('#task-scheduling').val() == 1;
-            }"],
-            [['start_datetime'], 'default', 'value' => null],
-            [['end_datetime'], 'default', 'value' => null],
-            [['start_datetime'], 'date', 'format' => $dateFormat],
-            [['end_datetime'], 'date', 'format' => $dateFormat],
-            [['all_day', 'scheduling', 'review', 'request_sent'], 'integer'],
-            [['cal_mode'], 'in', 'range' => TaskScheduling::$calModes],
-            [['assignedUsers', 'description', 'responsibleUsers', 'selectedReminders'], 'safe'],
-            [['title'], 'string', 'max' => 255],
-            [['task_list_id'], 'validateTaskList'],
+            [['title'], 'string', 'max' => 180],
+            [['description'], 'string', 'max' => 4000],
+            [['status'], 'in', 'range' => array_keys(self::STATUSES)],
+            [['priority'], 'in', 'range' => array_keys(self::PRIORITIES)],
+            [['request_status'], 'in', 'range' => array_keys(self::REQUEST_STATUSES)],
+            [['assignee_id'], 'required'],
+            [['assignee_id', 'creator_id', 'position', 'board_id'], 'integer'],
+            [['board_id'], 'exist',
+                'targetClass' => TaskBoard::class,
+                'targetAttribute' => ['board_id' => 'id'],
+                'skipOnEmpty' => true,
+            ],
+            [['assignee_id'], 'exist',
+                'targetClass' => User::class,
+                'targetAttribute' => ['assignee_id' => 'id'],
+                'filter' => ['status' => User::STATUS_ENABLED],
+                'message' => 'Escolha uma pessoa ativa.',
+            ],
+            [['due_date'], 'validateDueDate'],
         ];
-    }
-
-    public function validateTaskList()
-    {
-        if ($this->task_list_id && !$this->hasNewTaskList()) {
-            $taskList = TaskList::findByContainer($this->content->container)->where(['id' => $this->task_list_id]);
-            if (!$taskList->exists()) {
-                $this->addError('task_list_id', Yii::t('TasksModule.base', 'Invalid task list selection.'));
-            }
-        }
     }
 
     /**
@@ -271,116 +169,38 @@ class Task extends ContentActiveRecord
     public function attributeLabels()
     {
         return [
-            'id' => 'ID',
-            'title' => Yii::t('TasksModule.base', 'Title'),
-            'color' => Yii::t('TasksModule.base', 'Color'),
-            'description' => Yii::t('TasksModule.base', 'Description'),
-            'review' => Yii::t('TasksModule.base', 'Review by responsible user required'),
-            'request_sent' => Yii::t('TasksModule.base', 'Extend deadline request'),
-            'scheduling' => Yii::t('TasksModule.base', 'Scheduling'),
-            'all_day' => Yii::t('TasksModule.base', 'All Day'),
-            'start_datetime' => Yii::t('TasksModule.base', 'Start'),
-            'end_datetime' => Yii::t('TasksModule.base', 'End'),
-            'status' => Yii::t('TasksModule.base', 'Status'),
-            'cal_mode' => Yii::t('TasksModule.base', 'Add schedule to the space calendar'),
-            'parent_task_id' => Yii::t('TasksModule.base', 'Parent Task'),
-            'newItems' => Yii::t('TasksModule.base', 'Checklist Items'),
-            'editItems' => Yii::t('TasksModule.base', 'Checklist Items'),
-            'assignedUsers' => Yii::t('TasksModule.base', 'Assigned users'),
-            'responsibleUsers' => Yii::t('TasksModule.base', 'Responsible users'),
-            'selectedReminders' => Yii::t('TasksModule.base', 'Reminders'),
-            'task_list_id' => Yii::t('TasksModule.base', 'Task List'),
+            'board_id' => 'Projeto (Quadro)',
+            'title' => 'Título',
+            'description' => 'Descrição',
+            'status' => 'Situação',
+            'priority' => 'Prioridade',
+            'assignee_id' => 'Responsável',
+            'due_date' => 'Prazo',
         ];
     }
 
     /**
      * @inheritdoc
      */
-    public function attributeHints()
+    public function beforeValidate()
     {
-        return [
-            'assignedUsers' => Yii::t('TasksModule.base', 'If empty any user can complete the task.'),
-        ];
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function getUrl()
-    {
-        return TaskUrl::viewTask($this);
-    }
-
-    public function getList()
-    {
-        return $this->hasOne(TaskList::class, ['id' => 'task_list_id']);
-    }
-
-    /**
-     * @param ContentContainerActiveRecord $contentContainer
-     * @return ActiveQueryContent
-     * @throws \Throwable
-     * @throws \yii\base\Exception
-     */
-    public static function findUnsorted(ContentContainerActiveRecord $contentContainer)
-    {
-        return static::find()->contentContainer($contentContainer)->where('task_list_id IS NULL')->readable();
-    }
-
-    /**
-     * @param ContentContainerActiveRecord $contentContainer
-     * @return ActiveQueryContent
-     * @throws \Throwable
-     * @throws \yii\base\Exception
-     */
-    public static function findUnsortedCompleted(ContentContainerActiveRecord $contentContainer)
-    {
-        return static::findUnsorted($contentContainer)->andWhere(['task.status' => Task::STATUS_COMPLETED]);
-    }
-
-    /**
-     * @param User|null $user
-     * @param ContentActiveRecord|null $container
-     * @param int $limit
-     * @return array|Notification[]|Task[]|\yii\db\ActiveRecord[]
-     * @throws \Throwable
-     * @throws \yii\base\Exception
-     */
-    public static function findUserTasks(?User $user = null, $container = null, $limit = 5)
-    {
-        if (!$user && !Yii::$app->user->isGuest) {
-            $user = Yii::$app->user->getIdentity();
-        } elseif (!$user) {
-            return [];
+        if ($this->status === null || $this->status === '') {
+            $this->status = self::STATUS_TODO;
         }
 
-        $query = ($container) ? self::find()->contentContainer($container) : self::find();
+        if ($this->priority === null || $this->priority === '') {
+            $this->priority = self::PRIORITY_NORMAL;
+        }
 
-        return $query
-            ->leftJoin('task_user', 'task.id=task_user.task_id', [])
-            ->where(['task_user.user_id' => $user->id])
-            ->andWhere(['!=', 'task.status', Task::STATUS_COMPLETED])
-            ->orderBy([new Expression('-task.end_datetime DESC')])
-            ->readable()
-            ->limit($limit)
-            ->all();
-    }
+        if ($this->request_status === null || $this->request_status === '') {
+            $this->request_status = self::REQUEST_NONE;
+        }
 
-    public static function findPendingTasks(ContentContainerActiveRecord $container)
-    {
-        return self::find()
-            ->contentContainer($container)
-            //->orderBy([new Expression('-task.end_datetime DESC')])
-            ->readable()
-            ->andWhere(['!=', 'task.status', Task::STATUS_COMPLETED]);
-    }
+        if ($this->board_id === '' || $this->board_id === null || (int)$this->board_id <= 0) {
+            $this->board_id = null;
+        }
 
-    public static function findReadable(ContentContainerActiveRecord $container)
-    {
-        return self::find()
-            ->contentContainer($container)
-            ->orderBy(['task.end_datetime' => SORT_DESC])
-            ->readable();
+        return parent::beforeValidate();
     }
 
     /**
@@ -388,754 +208,718 @@ class Task extends ContentActiveRecord
      */
     public function beforeSave($insert)
     {
-        $this->schedule->beforeSave();
-        return $this->saveTaskList()
-            && parent::beforeSave($insert);
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function beforeDelete()
-    {
-        foreach (TaskItem::findAll(['task_id' => $this->id]) as $item) {
-            $item->delete();
+        if (!parent::beforeSave($insert)) {
+            return false;
         }
 
-        foreach (TaskUser::findAll(['task_id' => $this->id]) as $taskUser) {
-            $taskUser->delete();
-        }
+        $now = time();
 
-        foreach (TaskReminder::findAll(['task_id' => $this->id]) as $taskReminder) {
-            $taskReminder->delete();
-        }
+        if ($insert) {
+            $this->created_at = $this->created_at ?: $now;
+            $this->creator_id = $this->creator_id ?: (int)Yii::$app->user->id;
+            $this->assignee_id = $this->assignee_id ?: $this->creator_id;
 
-        return parent::beforeDelete();
-    }
-
-    /**
-     * Saves new items (if set) and updates items given edititems (if set)
-     *
-     * @param bool $insert
-     * @param array $changedAttributes
-     * @return bool
-     * @throws \yii\base\Exception
-     */
-    public function afterSave($insert, $changedAttributes)
-    {
-        parent::afterSave($insert, $changedAttributes);
-
-        if ($this->scenario === self::SCENARIO_EDIT) {
-            $oldTaskUsers = $this->taskUsers;
-
-            TaskUser::deleteAll(['task_id' => $this->id]);
-
-            // Auto assign the user for his own tasks
-            if ($this->content->container instanceof User) {
-                $this->assignedUsers = [$this->content->container->guid];
+            if ((int)$this->assignee_id !== (int)$this->creator_id && ($this->request_status === null || $this->request_status === self::REQUEST_NONE)) {
+                $this->request_status = self::REQUEST_PENDING;
             }
 
-            if (!empty($this->assignedUsers)) {
-                foreach ($this->assignedUsers as $guid) {
-                    $user = User::findOne(['guid' => $guid]);
-
-                    if (!$user) {
-                        continue;
-                    }
-
-                    $oldAssigned = array_filter($oldTaskUsers, fn($taskUser)
-                        /** @var $taskUser TaskUser */
-                        => $taskUser->user_id === $user->id && $taskUser->user_type === Task::USER_ASSIGNED);
-
-                    $this->addTaskAssigned($guid, empty($oldAssigned));
-                }
-            }
-
-            if (!empty($this->responsibleUsers)) {
-                foreach ($this->responsibleUsers as $guid) {
-                    $user = User::findOne(['guid' => $guid]);
-
-                    if (!$user) {
-                        continue;
-                    }
-
-                    $oldResponsible = array_filter($oldTaskUsers, fn($taskUser)
-                        /** @var $taskUser TaskUser */
-                        => $taskUser->user_id === $user->id && $taskUser->user_type === Task::USER_RESPONSIBLE);
-
-                    $this->addTaskResponsible($guid, empty($oldResponsible));
-                }
-            }
-
-            $this->checklist->afterSave($insert);
-            $this->schedule->afterSave($insert, $changedAttributes);
-
-            $this->saveNewItems();
-
-        }
-
-        if ($this->list && $this->list->addition) {
-            $this->list->addition->updateAttributes(['updated_at' => date('Y-m-d G:i:s')]);
-        }
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function afterMove(?ContentContainerActiveRecord $container = null)
-    {
-        foreach ($this->taskUsers as $taskUser) {
-            if (!$container->isMember($taskUser->user_id)) {
-                $taskUser->delete();
+            if (!$this->position) {
+                $this->position = static::nextPosition($this->status);
             }
         }
 
-        $this->updateAttributes(['task_list_id' => null]);
-    }
+        $this->updated_at = $now;
 
-    /**
-     * Returns an ActiveQuery for all assigned user models of this task.
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getTaskAssignedUsers($filterOutResponsibleUsers = false)
-    {
-        $query = $this->hasMany(User::class, ['id' => 'user_id'])->via('assignedTaskUsers');
-
-        if ($filterOutResponsibleUsers) {
-            $responsible = $this->getTaskResponsibleUsers()->select(['id']);
-            $query->where(['not in', 'user.id', $responsible]);
-        }
-
-        return $query;
-    }
-
-    public function isTaskAssigned($user = null)
-    {
-        if (!$user && !Yii::$app->user->isGuest) {
-            $user = Yii::$app->user->getIdentity();
-        } elseif (!$user) {
-            return false;
-        }
-
-        $taskAssigned = array_filter($this->assignedTaskUsers, fn(TaskUser $p) => $p->user_id == $user->id);
-
-        return !empty($taskAssigned);
-    }
-
-    public function addTaskAssigned($user, $sendNotification = true)
-    {
-        $user = (is_string($user)) ? User::findOne(['guid' => $user]) : $user;
-
-        if (!$user) {
-            return false;
-        }
-
-        if ($this->content->container instanceof User && !$user->is($this->content->container)) {
-            return false;
-        }
-
-
-        if (!$this->isTaskAssigned($user)) {
-            $taskAssigned = new TaskUser([
-                'task_id' => $this->id,
-                'user_id' => $user->id,
-                'user_type' => self::USER_ASSIGNED,
-                'sendNotificationOnCreation' => $sendNotification,
-            ]);
-            return $taskAssigned->save();
-        }
-
-        return false;
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public function afterDelete()
-    {
-        if ($this->list) {
-            $this->list->setAttributes(['updated_at' => date('Y-m-d G:i:s')]);
-        }
-
-        parent::afterDelete();
-    }
-
-
-    // ###########  handle assigned users  ###########
-
-    public function getTaskUsers()
-    {
-        return $this->hasMany(TaskUser::class, ['task_id' => 'id']);
-    }
-
-    /**
-     * Returns an ActiveQuery for all assigned task users of this task.
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getAssignedTaskUsers()
-    {
-        return $this->getTaskUsers()->andOnCondition(['user_type' => self::USER_ASSIGNED]);
-    }
-
-    public function hasTaskAssigned()
-    {
-        return !empty($this->assignedTaskUsers);
-    }
-
-    public function getUsers()
-    {
-        return $this->hasMany(User::class, ['id' => 'user_id'])->via('taskUsers');
-    }
-
-
-
-
-    // ###########  handle responsible users  ###########
-
-    /**
-     * Returns an ActiveQuery for all responsible task users of this task.
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getTaskResponsible()
-    {
-        return $this->hasMany(TaskUser::class, ['task_id' => 'id'])->andOnCondition(['user_type' => self::USER_RESPONSIBLE]);
-    }
-
-    public function hasTaskResponsible()
-    {
-        return !empty($this->taskResponsible);
-    }
-
-    /**
-     * Returns an ActiveQuery for all responsible user models of this task.
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getTaskResponsibleUsers()
-    {
-        return $this->hasMany(User::class, ['id' => 'user_id'])->via('taskResponsible');
-    }
-
-    public function isTaskResponsible($user = null)
-    {
-        if (!$user && !Yii::$app->user->isGuest) {
-            $user = Yii::$app->user->getIdentity();
-        } elseif (!$user) {
-            return false;
-        }
-
-        $taskResponsible = array_filter($this->taskResponsible, fn(TaskUser $p) => $p->user_id == $user->id);
-
-        return !empty($taskResponsible);
-    }
-
-    public function isOwner($user = null)
-    {
-        if (!$user && !Yii::$app->user->isGuest) {
-            $user = Yii::$app->user->getIdentity();
-        } elseif (!$user) {
-            return false;
-        }
-
-        return $this->content->created_by === $user->getId();
-    }
-
-    public function addTaskResponsible($user, $sendNotification = true)
-    {
-        $user = (is_string($user)) ? User::findOne(['guid' => $user]) : $user;
-
-        if (!$user) {
-            return false;
-        }
-
-        if (!$this->isTaskResponsible($user)) {
-            $taskResponsible = new TaskUser([
-                'task_id' => $this->id,
-                'user_id' => $user->id,
-                'user_type' => self::USER_RESPONSIBLE,
-                'sendNotificationOnCreation' => $sendNotification,
-            ]);
-            return $taskResponsible->save();
-        }
-
-        return false;
-    }
-
-    public function isOverdue()
-    {
-        return $this->schedule->isOverdue();
-    }
-
-
-    /**
-     * Returns an ActiveQuery for all assigned task users of this task.
-     *
-     * @return \yii\db\ActiveQuery
-     */
-    public function getTaskReminder()
-    {
-        $query = $this->hasMany(TaskReminder::className(), ['task_id' => 'id']);
-        return $query;
-    }
-
-
-    // ###########  handle task items  ###########
-
-    /**
-     * Returns an ActiveQuery for all task items of this task.
-     *
-     * @return ActiveQuery
-     */
-    public function getItems()
-    {
-        return $this->hasMany(TaskItem::class, ['task_id' => 'id'])->orderBy(['sort_order' => SORT_ASC]);
-    }
-
-    public function hasItems()
-    {
-        // Todo check task_items and subtask-Items
-        return !empty($this->items);
-    }
-
-    public function saveNewItems()
-    {
-        if ($this->newItems == null) {
-            return;
-        }
-
-        foreach ($this->newItems as $itemText) {
-            $this->addItem($itemText);
-        }
-
-        // Reset cached items
-        unset($this->items);
-    }
-
-    public function addItem($itemText)
-    {
-        if (trim((string) $itemText) === '') {
-            return;
-        }
-
-        $item = new TaskItem();
-        $item->task_id = $this->id;
-        $item->title = $itemText;
-        $item->save();
-        return $item;
-    }
-
-
-
-    /**
-     * Sets the newItems array, which is used for creating and updating (afterSave)
-     * the task, by saving all valid item title contained in the given array.
-     * @param array $newItemArr
-     */
-    public function setNewItems($newItemArr)
-    {
-        $this->newItems = TaskItem::filterValidItems($newItemArr);
-    }
-
-    /**
-     * Sets the editItems array, which is used for updating (afterSave)
-     * the task. The given array has to contain task item ids as key and an title
-     * as values.
-     * @param array $editItemArr
-     */
-    public function setEditItems($editItemArr)
-    {
-        $this->editItems = TaskItem::filterValidItems($editItemArr);
-    }
-
-    /**
-     * @param array $items
-     * @throws \yii\db\Exception
-     */
-    public function confirm($items = [])
-    {
-        foreach ($items as $itemID) {
-            $item = TaskItem::findOne(['id' => $itemID, 'task_id' => $this->id]);
-            if ($item) {
-                $item->completed = 1;
-                $item->save();
+        if ($this->status === self::STATUS_DONE) {
+            $this->completed_at = $this->completed_at ?: $now;
+            if ($this->request_status === self::REQUEST_PENDING) {
+                $this->request_status = self::REQUEST_ACCEPTED;
             }
-        }
-    }
-
-    /**
-     * @throws \yii\db\Exception
-     */
-    public function completeItems()
-    {
-        TaskItem::updateAll(['completed' => 1], ['task_id' => $this->id]);
-    }
-
-    /**
-     * Returns the total number of confirmed users got this message
-     *
-     * @return int
-     */
-    public function getConfirmedCount()
-    {
-        return $this->getItems()->where(['completed' => true])->count();
-    }
-
-    public function isPending()
-    {
-        return $this->state->isPending();
-    }
-
-    public function isInProgress()
-    {
-        return $this->state->isInProgress();
-    }
-
-    public function isPendingReview()
-    {
-        return $this->state->isPendingReview();
-    }
-
-    public function isCompleted()
-    {
-        return $this->state->isCompleted();
-    }
-
-    public function canView($user = null): bool
-    {
-        if (!$this->content->canView($user)) {
-            return false;
-        }
-
-        if (($this->content->container instanceof Space) && !$this->content->container->isMember($user)) {
-            return false;
+        } else {
+            $this->completed_at = null;
         }
 
         return true;
     }
 
-    public function canReview($user = null)
-    {
-        return $this->review && $this->isTaskResponsible($user);
-    }
-
-    /**
-     * Additional canEdit check for responsible users.
-     * @return bool
-     * @see Content::canEdit()
-     */
-    public function canEdit()
-    {
-        if ($this->isNewRecord) {
-            return $this->content->container->can([CreateTask::class, ManageTasks::class]);
-        } elseif (!$this->hasTaskResponsible()) {
-            return  $this->content->container->can([ManageTasks::class]);
-        }
-
-        return  $this->isTaskResponsible();
-    }
-
-    // ###########  handle notifications  ###########
-
-    /**
-     * Filters responsible users from the list of assigned users
-     *
-     * @return array|User[]
-     */
-    public function filterResponsibleAssigned()
-    {
-        $responsible = $this->getTaskResponsibleUsers()->select(['id']);
-
-        $filteredAssigned = $this->getTaskAssignedUsers()
-            ->where(['not in', 'id', $responsible])
-            ->all();
-        return $filteredAssigned;
-    }
-
-    public function deleteOldNotifications($notificationClassName = null)
-    {
-        if (!$notificationClassName) {
-            // delete all old notifications - used for reset
-            $notifications = Notification::find()->where(['source_class' => self::class, 'source_pk' => $this->id, 'space_id' => $this->content->container->id])->all();
-            foreach ($notifications as $notification) {
-                $notification->delete();
-            }
-        } else {
-            // delete specific old notifications
-            $notifications = Notification::find()->where(['class' => $notificationClassName, 'source_class' => self::class, 'source_pk' => $this->id, 'space_id' => $this->content->container->id])->all();
-            foreach ($notifications as $notification) {
-                $notification->delete();
-            }
-        }
-    }
-
-    /**
-     * Access url of the source content or other view
-     *
-     * @return string the timezone this item was originally saved, note this is
-     */
-    public function getTitle()
-    {
-        return $this->title;
-    }
-
-    /**
-     * Returns a badge for the snippet
-     *
-     * @return string the timezone this item was originally saved, note this is
-     */
-    public function getBadge()
-    {
-        if ($this->schedule->isOverdue()) {
-            return Badge::danger(Yii::t('TasksModule.base', 'Overdue'))->icon('exclamation-triangle')->cssClass(['class' => 'me-1'])->right();
-        }
-
-        return null;
-    }
-
     /**
      * @inheritdoc
      */
-    public function getSearchAttributes()
+    public function afterFind()
     {
-        $itemTitles = "";
-        $itemDescriptions = "";
-
-        foreach ($this->items as $item) {
-            $itemTitles .= $item->title . ' ';
-            $itemDescriptions .= $item->description . ' ';
-        }
-
-        return [
-            'title' => $this->title,
-            'description' => $this->description,
-            'itemTitles' => trim($itemTitles),
-            'itemDescriptions' => trim($itemDescriptions),
-        ];
+        parent::afterFind();
+        $this->due_date = $this->due_at
+            ? date('Y-m-d', (int)$this->due_at)
+            : '';
     }
 
     /**
-     * handle task specific permissions
-     * @return bool
+     * Validates the form date and stores it as the end of the chosen day.
      */
-    public function canProcess($user = null)
+    public function validateDueDate($attribute)
     {
-        if (!$user && Yii::$app->user->isGuest) {
-            return false;
+        $value = trim((string)$this->due_date);
+
+        if ($value === '') {
+            $this->due_at = null;
+            return;
         }
 
-        if (!$user) {
-            $user = Yii::$app->user->getIdentity();
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone(Yii::$app->timeZone));
+
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            $this->addError($attribute, 'Informe uma data válida.');
+            return;
         }
 
-        if ($this->isOwner($user)) {
-            return true;
-        }
-
-        if ($this->canManageTasks($user)) {
-            return true;
-        }
-
-        $permissionManager = new ContentContainerPermissionManager([
-            'contentContainer' => $this->content->container,
-            'subject' => $user,
-        ]);
-
-        return (!$this->hasTaskAssigned() && $permissionManager->can(ProcessUnassignedTasks::class));
-    }
-
-    public function canManageTasks($user = null)
-    {
-        if (!$user && Yii::$app->user->isGuest) {
-            return false;
-        }
-
-        if (!$user) {
-            $user = Yii::$app->user->getIdentity();
-        }
-
-        $permissionManager = new ContentContainerPermissionManager([
-            'contentContainer' => $this->content->container,
-            'subject' => $user,
-        ]);
-
-        return $permissionManager->can(ManageTasks::class);
+        $this->due_at = $date->setTime(23, 59, 59)->getTimestamp();
     }
 
     /**
-     * handle task specific permissions
-     * @return bool
+     * @return ActiveQuery
      */
-    public function canCheckItems()
+    public function getBoard()
     {
-        return (($this->isTaskResponsible() || $this->isTaskAssigned() || $this->canProcess()) && (!($this->isCompleted())));
+        return $this->hasOne(TaskBoard::class, ['id' => 'board_id']);
     }
 
     /**
-     * Only responsible users can review task
-     * @return bool
+     * @return ActiveQuery
      */
-    public function canReviewTask()
+    public function getAssignee()
     {
-        return (self::isTaskResponsible());
+        return $this->hasOne(User::class, ['id' => 'assignee_id']);
     }
 
     /**
-     * handle task specific permissions
-     * @return bool
+     * @return ActiveQuery
      */
-    public function canResetTask()
+    public function getCreator()
     {
-        return (self::isTaskResponsible() && (self::isCompleted()));
+        return $this->hasOne(User::class, ['id' => 'creator_id']);
     }
 
-    /**
-     * handle task specific permissions
-     * @return bool
-     */
-    public function canResortItems()
+    public function getStatusLabel(): string
     {
-        return (self::isTaskResponsible() && (!self::isCompleted()));
+        return self::STATUSES[$this->status] ?? $this->status;
     }
 
-
-
-
-    // ###########  handle view-specific  ###########
-
-    /**
-     * Returns the percentage of task
-     *
-     * @return int
-     */
-    public function getPercent()
+    public function getStatusIcon(): string
     {
-        //        $denominator = TaskItem::find()->where(['task_id' => $this->id])->count();
-        $denominator = $this->getItems()->count();
-        // add STATUS_IN_PROGRESS and STATUS_COMPLETED
-        $denominator += 2;
-        // handle special status STATUS_PENDING_REVIEW
-        if ($this->review) {
-            $denominator += 1;
-        }
-        if ($denominator == 0) {
+        return self::STATUS_ICONS[$this->status] ?? 'fa-circle-o';
+    }
+
+    public function getPriorityLabel(): string
+    {
+        return self::PRIORITIES[$this->priority] ?? $this->priority;
+    }
+
+    public function getPriorityIcon(): string
+    {
+        return self::PRIORITY_ICONS[$this->priority] ?? 'fa-minus';
+    }
+
+    public function getPriorityWeight(): int
+    {
+        return (int)(self::PRIORITY_WEIGHTS[$this->priority] ?? 2);
+    }
+
+    public function isDone(): bool
+    {
+        return $this->status === self::STATUS_DONE;
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true);
+    }
+
+    public function isOverdue(): bool
+    {
+        return !$this->isDone() && !empty($this->due_at) && (int)$this->due_at < time();
+    }
+
+    public function getOverdueDays(): int
+    {
+        if (!$this->isOverdue() || empty($this->due_at)) {
             return 0;
         }
 
+        $todayTs = (int)strtotime('today');
+        $dueDayTs = (int)strtotime(date('Y-m-d', (int)$this->due_at));
+        return max(1, (int)floor(($todayTs - $dueDayTs) / 86400));
+    }
 
-        $counter = $this->getConfirmedCount();
-        if (self::isInProgress()) {
-            $counter += 1;
-        } elseif (self::isCompleted() && !$this->review) {
-            $counter += 2;
-        } elseif (self::isPendingReview() && $this->review) {
-            $counter += 2;
-        } elseif (self::isCompleted() && $this->review) {
-            $counter += 3;
+    public function isImportant(): bool
+    {
+        return !$this->isDone() && in_array($this->priority, [self::PRIORITY_URGENT, self::PRIORITY_HIGH], true);
+    }
+
+    public function isPendingRequest(): bool
+    {
+        return !$this->isDone() && $this->request_status === self::REQUEST_PENDING;
+    }
+
+    public function isDeclinedRequest(): bool
+    {
+        return $this->request_status === self::REQUEST_DECLINED;
+    }
+
+    public function getRequestStatusLabel(): string
+    {
+        return self::REQUEST_STATUSES[$this->request_status] ?? 'Direta';
+    }
+
+    public function canRespondRequest(?User $user = null): bool
+    {
+        if ($user === null) {
+            return false;
         }
 
-        return $counter / $denominator * 100;
+        return $user->isSystemAdmin() || (int)$this->assignee_id === (int)$user->id;
+    }
+
+    public function isCompletedLate(): bool
+    {
+        return $this->isDone()
+            && !empty($this->completed_at)
+            && !empty($this->due_at)
+            && (int)$this->completed_at > (int)$this->due_at;
     }
 
     /**
-     * Returns additional labels
-     *
-     * @param array $labels
-     * @param bool $includeContentName
-     * @return Badge[]|string[]
+     * @return string one of overdue, today, soon, normal, none
      */
-    public function getLabels($labels = [], $includeContentName = true)
+    public function getDueTone(): string
     {
-        switch ($this->status) {
-            case self::STATUS_PENDING :
-                $labels[] = Badge::light(Yii::t('TasksModule.base', 'Pending'))->icon('info-circle')->sortOrder(350);
-                break;
-            case self::STATUS_IN_PROGRESS :
-                $labels[] = Badge::accent(Yii::t('TasksModule.base', 'In Progress'))->icon('edit')->sortOrder(350);
-                break;
-            case self::STATUS_PENDING_REVIEW :
-                $labels[] = Badge::warning(Yii::t('TasksModule.base', 'Pending Review'))->icon('exclamation-triangle')->sortOrder(350);
-                break;
-            case self::STATUS_COMPLETED :
-                $labels[] = Badge::success(Yii::t('TasksModule.base', 'Completed'))->icon('check-square')->sortOrder(350);
-                break;
+        if (empty($this->due_at)) {
+            return 'none';
+        }
+
+        if ($this->isOverdue()) {
+            return 'overdue';
+        }
+
+        $today = date('Y-m-d');
+        $due = date('Y-m-d', (int)$this->due_at);
+
+        if ($due === $today) {
+            return 'today';
+        }
+
+        if (strtotime($due . ' 23:59:59') - time() <= 2 * 86400) {
+            return 'soon';
+        }
+
+        return 'normal';
+    }
+
+    public function getDueLabel(): string
+    {
+        if (empty($this->due_at)) {
+            return 'Sem prazo';
+        }
+
+        $due = date('Y-m-d', (int)$this->due_at);
+        $today = date('Y-m-d');
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+
+        if ($due === $today) {
+            return 'Hoje';
+        }
+
+        if ($due === $tomorrow) {
+            return 'Amanhã';
+        }
+
+        return Yii::$app->formatter->asDate((int)$this->due_at, 'short');
+    }
+
+    public function getCompletedLabel(): ?string
+    {
+        return $this->completed_at
+            ? Yii::$app->formatter->asDatetime((int)$this->completed_at, 'short')
+            : null;
+    }
+
+    public function getDescriptionExcerpt(int $length = 120): string
+    {
+        $text = trim((string)preg_replace('/\s+/', ' ', (string)$this->description));
+
+        return mb_strlen($text) > $length
+            ? mb_substr($text, 0, $length - 1) . '…'
+            : $text;
+    }
+
+    public function getUrl($absolute = false): string
+    {
+        return Url::to(['/tasks/default/view', 'id' => $this->id], $absolute);
+    }
+
+    public function canView(?User $user = null): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->isSystemAdmin()
+            || (int)$this->assignee_id === (int)$user->id
+            || (int)$this->creator_id === (int)$user->id;
+    }
+
+    public function canEdit(?User $user = null): bool
+    {
+        return $this->canView($user);
+    }
+
+    public function canDelete(?User $user = null): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->isSystemAdmin() || (int)$this->creator_id === (int)$user->id;
+    }
+
+    public function canMove(?User $user = null): bool
+    {
+        return $this->canView($user);
+    }
+
+    /**
+     * Tasks a user may see: their own and the ones they delegated. Admins see
+     * everything.
+     */
+    public static function findVisibleTo(?User $user = null): ActiveQuery
+    {
+        $query = static::find();
+
+        if ($user === null) {
+            return $query->andWhere('1 = 0');
+        }
+
+        if ($user->isSystemAdmin()) {
+            return $query;
+        }
+
+        return $query->andWhere([
+            'or',
+            ['assignee_id' => (int)$user->id],
+            ['creator_id' => (int)$user->id],
+        ]);
+    }
+
+    public static function scopes(): array
+    {
+        return [
+            'minhas' => 'Minhas tarefas',
+            'delegadas' => 'Delegadas por mim',
+            'concluidas' => 'Concluídas',
+            'todas' => 'Todas',
+        ];
+    }
+
+    public static function applyScope(ActiveQuery $query, string $scope, User $user): ActiveQuery
+    {
+        switch ($scope) {
+            case 'delegadas':
+                return $query
+                    ->andWhere(['creator_id' => (int)$user->id])
+                    ->andWhere(['<>', 'assignee_id', (int)$user->id]);
+            case 'concluidas':
+                return $query->andWhere([
+                    'assignee_id' => (int)$user->id,
+                    'status' => self::STATUS_DONE,
+                ]);
+            case 'todas':
+                return $query;
+            case 'minhas':
             default:
-                break;
-        }
-
-        if ($this->schedule->isOverdue()) {
-            $labels[] = Badge::danger(Yii::t('TasksModule.base', 'Overdue'))->icon('exclamation-triangle')->sortOrder(360);
-        }
-
-        return parent::getLabels($labels, $includeContentName);
-    }
-
-    public function moveItemIndex($itemId, $newIndex)
-    {
-        $this->checklist->moveItemIndex($itemId, $newIndex);
-    }
-
-    /**
-     * @throws \Exception
-     * @throws \yii\db\StaleObjectException
-     */
-    public function beforeRemoveUser()
-    {
-        $notifications = Notification::find()->where(['source_class' => self::className(), 'source_pk' => $this->id, 'space_id' => $this->content->contentContainer->id])->all();
-        foreach ($notifications as $notification) {
-            $notification->delete();
+                return $query->andWhere(['assignee_id' => (int)$user->id]);
         }
     }
 
     /**
-     * @param $userId
-     * @return boolw
-     * @throws \Exception
-     * @throws \yii\db\StaleObjectException
+     * @return array<string, string> date tab id => label
      */
-    public function removeUser($userId)
+    public static function periods(): array
     {
-        if (empty($userId) || !isset($userId)) {
-            return false;
-        }
+        return self::PERIODS;
+    }
 
-        $taskAssigned = $this->getAssignedTaskUsers()->where(['task_user.user_id' => $userId])->all();
-        foreach ($taskAssigned as $assigned) {
-            $assigned->delete();
-        }
-        $taskResponsible = $this->getTaskResponsible()->where(['task_user.user_id' => $userId])->all();
-        foreach ($taskResponsible as $responsible) {
-            $responsible->delete();
+    /**
+     * Restricts a query to the selected date window. Overdue tasks are kept
+     * inside "Hoje" and "Esta semana" so they are not hidden while pending.
+     */
+    public static function applyPeriod(ActiveQuery $query, string $period): ActiveQuery
+    {
+        $startOfToday = (int)strtotime('today');
+        $endOfToday = (int)strtotime('tomorrow') - 1;
+        $endOfWeek = $startOfToday + 7 * 86400 - 1;
+
+        switch ($period) {
+            case 'today':
+                return $query->andWhere([
+                    'or',
+                    ['between', 'due_at', $startOfToday, $endOfToday],
+                    ['and', ['<', 'due_at', $startOfToday], ['<>', 'status', self::STATUS_DONE]],
+                ]);
+            case 'week':
+                return $query->andWhere([
+                    'or',
+                    ['between', 'due_at', $startOfToday, $endOfWeek],
+                    ['and', ['<', 'due_at', $startOfToday], ['<>', 'status', self::STATUS_DONE]],
+                ]);
+            case 'all':
+            default:
+                return $query;
         }
     }
 
-    public function getColor($default = null): ?string
+    /**
+     * Active tasks assigned to the user that are due today or already overdue.
+     *
+     * @return Task[]
+     */
+    public static function todayChecklist(User $user, int $limit = 12): array
     {
-        $color = $this->task_list_id && $this->list ? $this->list->getColor() : null;
-        return $color ?: $default;
+        $endOfToday = (int)strtotime('tomorrow') - 1;
+
+        return static::find()
+            ->where(['assignee_id' => (int)$user->id])
+            ->andWhere(['<>', 'status', self::STATUS_DONE])
+            ->andWhere(['<>', 'request_status', self::REQUEST_DECLINED])
+            ->andWhere(['<=', 'due_at', $endOfToday])
+            ->with(['assignee', 'creator'])
+            ->orderBy(['due_at' => SORT_ASC, 'id' => SORT_ASC])
+            ->limit($limit)
+            ->all();
     }
 
-    private function hasNewTaskList(): bool
+    /**
+     * Active tasks assigned to the user ordered by the closest deadline, used
+     * as a friendly fallback when nothing is due today.
+     *
+     * @return Task[]
+     */
+    public static function nextTasks(User $user, int $limit = 8): array
     {
-        return !empty($this->task_list_id) && !preg_match('/^\d+$/', (string) $this->task_list_id);
+        $tasks = static::find()
+            ->where(['assignee_id' => (int)$user->id])
+            ->andWhere(['<>', 'status', self::STATUS_DONE])
+            ->andWhere(['<>', 'request_status', self::REQUEST_DECLINED])
+            ->with(['assignee', 'creator'])
+            ->all();
+
+        usort($tasks, static function (Task $a, Task $b) {
+            $aDue = $a->due_at ?: PHP_INT_MAX;
+            $bDue = $b->due_at ?: PHP_INT_MAX;
+
+            if ($aDue !== $bDue) {
+                return $aDue <=> $bDue;
+            }
+
+            return $a->id <=> $b->id;
+        });
+
+        return array_slice($tasks, 0, $limit);
     }
 
-    private function saveTaskList(): bool
+    /**
+     * Overdue active tasks visible to the user, prioritizing tasks assigned to them.
+     *
+     * @return Task[]
+     */
+    public static function overdueAlerts(User $user, int $limit = 6): array
     {
-        if (!$this->hasNewTaskList()) {
-            return true;
+        $tasks = static::findVisibleTo($user)
+            ->andWhere(['in', 'status', self::ACTIVE_STATUSES])
+            ->andWhere(['<>', 'request_status', self::REQUEST_DECLINED])
+            ->andWhere(['and', ['is not', 'due_at', null], ['<', 'due_at', time()]])
+            ->with(['assignee', 'creator'])
+            ->all();
+
+        $uid = (int)$user->id;
+        usort($tasks, static function (Task $a, Task $b) use ($uid) {
+            $aMine = ((int)$a->assignee_id === $uid) ? 0 : 1;
+            $bMine = ((int)$b->assignee_id === $uid) ? 0 : 1;
+            if ($aMine !== $bMine) {
+                return $aMine <=> $bMine;
+            }
+            if ((int)$a->due_at !== (int)$b->due_at) {
+                return (int)$a->due_at <=> (int)$b->due_at;
+            }
+            return $b->getPriorityWeight() <=> $a->getPriorityWeight();
+        });
+
+        return array_slice($tasks, 0, $limit);
+    }
+
+    /**
+     * Urgent and high-priority active tasks visible to the user (own tasks first).
+     *
+     * @return Task[]
+     */
+    public static function importantAlerts(User $user, int $limit = 6): array
+    {
+        $tasks = static::findVisibleTo($user)
+            ->andWhere(['in', 'status', self::ACTIVE_STATUSES])
+            ->andWhere(['<>', 'request_status', self::REQUEST_DECLINED])
+            ->andWhere(['in', 'priority', [self::PRIORITY_URGENT, self::PRIORITY_HIGH]])
+            ->with(['assignee', 'creator'])
+            ->all();
+
+        $uid = (int)$user->id;
+        usort($tasks, static function (Task $a, Task $b) use ($uid) {
+            $aMine = ((int)$a->assignee_id === $uid) ? 0 : 1;
+            $bMine = ((int)$b->assignee_id === $uid) ? 0 : 1;
+            if ($aMine !== $bMine) {
+                return $aMine <=> $bMine;
+            }
+            $w = $b->getPriorityWeight() <=> $a->getPriorityWeight();
+            if ($w !== 0) {
+                return $w;
+            }
+            $aDue = $a->due_at ?: PHP_INT_MAX;
+            $bDue = $b->due_at ?: PHP_INT_MAX;
+            return $aDue <=> $bDue;
+        });
+
+        return array_slice($tasks, 0, $limit);
+    }
+
+    /**
+     * Pending task requests addressed to the user (created by someone else).
+     *
+     * @return Task[]
+     */
+    public static function pendingRequests(User $user, int $limit = 8): array
+    {
+        return static::find()
+            ->where([
+                'assignee_id' => (int)$user->id,
+                'request_status' => self::REQUEST_PENDING,
+            ])
+            ->andWhere(['<>', 'status', self::STATUS_DONE])
+            ->andWhere(['<>', 'creator_id', (int)$user->id])
+            ->with(['assignee', 'creator'])
+            ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
+            ->limit($limit)
+            ->all();
+    }
+
+    /**
+     * Sorts a list of tasks inside a kanban column: priority first, then the
+     * closest deadline.
+     */
+    public static function sortForBoard(array $tasks): array
+    {
+        usort($tasks, static function (Task $a, Task $b) {
+            $weight = $b->getPriorityWeight() <=> $a->getPriorityWeight();
+
+            if ($weight !== 0) {
+                return $weight;
+            }
+
+            $aDue = $a->due_at ?: PHP_INT_MAX;
+            $bDue = $b->due_at ?: PHP_INT_MAX;
+
+            if ($aDue !== $bDue) {
+                return $aDue <=> $bDue;
+            }
+
+            return $a->id <=> $b->id;
+        });
+
+        return $tasks;
+    }
+
+    /**
+     * @return int next ordering position inside a column
+     */
+    public static function nextPosition(string $status): int
+    {
+        return (int)static::find()
+            ->where(['status' => $status])
+            ->max('position') + 1;
+    }
+
+    /**
+     * Workload, priority breakdown and efficiency for the tasks assigned to a
+     * user.
+     *
+     * Efficiency is weighted by priority and by on-time delivery: a late task
+     * still counts as done, but only 60% of its weight. The result is the
+     * share of weighted work that was completed, so it grows with the number
+     * of tasks and reflects how much of the workload was delivered.
+     *
+     * @return array<string, mixed>
+     */
+    public static function statsFor(User $user): array
+    {
+        $tasks = static::find()
+            ->where(['assignee_id' => (int)$user->id])
+            ->all();
+
+        return static::buildStats($tasks);
+    }
+
+    /**
+     * @param Task[] $tasks
+     * @return array<string, mixed>
+     */
+    public static function buildStats(array $tasks): array
+    {
+        $capacity = static::capacityPoints();
+
+        $stats = [
+            'total' => 0,
+            'todo' => 0,
+            'doing' => 0,
+            'review' => 0,
+            'done' => 0,
+            'overdue' => 0,
+            'dueSoon' => 0,
+            'active' => 0,
+            'delegated' => 0,
+            'load' => 0,
+            'capacity' => $capacity,
+            'loadPercent' => 0,
+            'weightedTotal' => 0.0,
+            'weightedDone' => 0.0,
+            'efficiency' => 0,
+            'overloaded' => false,
+            'warning' => false,
+            'counts' => [
+                self::PRIORITY_LOW => 0,
+                self::PRIORITY_NORMAL => 0,
+                self::PRIORITY_HIGH => 0,
+                self::PRIORITY_URGENT => 0,
+            ],
+            'doneCounts' => [
+                self::PRIORITY_LOW => 0,
+                self::PRIORITY_NORMAL => 0,
+                self::PRIORITY_HIGH => 0,
+                self::PRIORITY_URGENT => 0,
+            ],
+        ];
+
+        foreach ($tasks as $task) {
+            $stats['total']++;
+            $stats['counts'][$task->priority] = ($stats['counts'][$task->priority] ?? 0) + 1;
+
+            $weight = $task->getPriorityWeight();
+            $stats['weightedTotal'] += $weight;
+
+            if ($task->isDone()) {
+                $stats['done']++;
+                $stats['doneCounts'][$task->priority] = ($stats['doneCounts'][$task->priority] ?? 0) + 1;
+                $stats['weightedDone'] += $task->isCompletedLate() ? $weight * 0.6 : $weight;
+                continue;
+            }
+
+            if (!$task->isActive()) {
+                continue;
+            }
+
+            $stats['active']++;
+            $stats['load'] += $weight;
+            $stats[$task->status] = ($stats[$task->status] ?? 0) + 1;
+
+            if ($task->isOverdue()) {
+                $stats['overdue']++;
+            } elseif ($task->getDueTone() === 'today' || $task->getDueTone() === 'soon') {
+                $stats['dueSoon']++;
+            }
         }
 
-        $taskList = new TaskList($this->content->container);
-        $taskList->color = RandomColor::one(['luminosity' => 'dark']);
-        $taskList->name = $this->task_list_id;
-        if (!$taskList->save()) {
-            return false;
+        if ($stats['weightedTotal'] > 0) {
+            $stats['efficiency'] = (int)round(($stats['weightedDone'] / $stats['weightedTotal']) * 100);
         }
 
-        $this->task_list_id = $taskList->id;
-        return true;
+        if ($capacity > 0) {
+            $stats['loadPercent'] = (int)min(100, round(($stats['load'] / $capacity) * 100));
+            $stats['overloaded'] = $stats['load'] >= $capacity;
+            $stats['warning'] = !$stats['overloaded'] && $stats['load'] >= (int)ceil($capacity * 0.8);
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Workload for every active member, sorted from the busiest to the
+     * lightest. Used by the team panel and the overload warnings.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function workloadOverview(): array
+    {
+        $users = User::find()
+            ->where(['status' => User::STATUS_ENABLED])
+            ->orderBy(['id' => SORT_ASC])
+            ->all();
+
+        if (empty($users)) {
+            return [];
+        }
+
+        $tasks = static::find()
+            ->where(['assignee_id' => array_map(static fn(User $user) => (int)$user->id, $users)])
+            ->all();
+
+        $grouped = [];
+
+        foreach ($tasks as $task) {
+            $grouped[(int)$task->assignee_id][] = $task;
+        }
+
+        $result = [];
+
+        foreach ($users as $user) {
+            $stats = static::buildStats($grouped[(int)$user->id] ?? []);
+            $stats['user'] = $user;
+            $result[] = $stats;
+        }
+
+        usort($result, static function (array $a, array $b) {
+            if ($a['load'] === $b['load']) {
+                return $b['total'] <=> $a['total'];
+            }
+
+            return $b['load'] <=> $a['load'];
+        });
+
+        return $result;
+    }
+
+    /**
+     * @return array<int, string> active users indexed by id
+     */
+    public static function assigneeOptions(): array
+    {
+        $users = User::find()
+            ->where(['status' => User::STATUS_ENABLED])
+            ->orderBy(['profile.firstname' => SORT_ASC, 'profile.lastname' => SORT_ASC])
+            ->joinWith('profile')
+            ->all();
+
+        $options = [];
+
+        foreach ($users as $user) {
+            $options[(int)$user->id] = $user->displayName;
+        }
+
+        return $options;
+    }
+
+    public static function capacityPoints(): int
+    {
+        $module = Yii::$app->getModule('tasks');
+
+        if ($module instanceof Module) {
+            return max(1, (int)$module->capacityPoints);
+        }
+
+        return 12;
     }
 }

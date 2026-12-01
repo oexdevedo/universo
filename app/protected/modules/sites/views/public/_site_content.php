@@ -74,7 +74,7 @@ if (in_array($site->template, [CompanySite::TEMPLATE_ACADEMY, CompanySite::TEMPL
 
                 <?php if ($isGuest): ?>
                     <a class="cs-btn cs-btn--primary" href="<?= Url::to(['/user/auth/login']) ?>">
-                        <i class="fa fa-sign-in" aria-hidden="true"></i> Entrar
+                        <i class="fa fa-sign-in" aria-hidden="true"></i> Acessar Sistema
                     </a>
                 <?php else: ?>
                     <?php if ($canEdit): ?>
@@ -83,8 +83,8 @@ if (in_array($site->template, [CompanySite::TEMPLATE_ACADEMY, CompanySite::TEMPL
                         </a>
                     <?php endif; ?>
                     <?php if ($standalone): ?>
-                        <a class="cs-btn cs-btn--primary" href="<?= Url::to(['/sites/default/index', 'tab' => 'company']) ?>">
-                            <i class="fa fa-globe" aria-hidden="true"></i> Gerenciar Sites
+                        <a class="cs-btn cs-btn--primary" href="<?= Url::to(['/dashboard/dashboard']) ?>">
+                            <i class="fa fa-th-large" aria-hidden="true"></i> Acessar Painel
                         </a>
                     <?php endif; ?>
                 <?php endif; ?>

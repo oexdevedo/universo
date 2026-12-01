@@ -45,5 +45,9 @@ return [
                 'basePath' => '@themes/Modern',
             ],
         ],
+        'urlManager' => [
+            'showScriptName' => false,
+            'enablePrettyUrl' => true,
+        ],
     ],
 ];

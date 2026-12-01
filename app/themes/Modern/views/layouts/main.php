@@ -182,14 +182,14 @@ JS);
                    href="<?= Url::to(['/dashboard/dashboard']) ?>" title="Início" aria-label="Início">
                     <i class="fa fa-home"></i>
                 </a>
-                <a class="modern-rail-item<?= $isActive('/spaces') || $isActive('/s/') ? ' is-active' : '' ?>"
-                   data-rail-prefixes="/spaces,/s/"
-                   href="<?= Url::to(['/spaces']) ?>" title="Espaços" aria-label="Espaços">
+                <a class="modern-rail-item<?= $isActive('/spaces') || $isActive('/space/spaces') || $isActive('/s/') ? ' is-active' : '' ?>"
+                   data-rail-prefixes="/spaces,/space/spaces,/s/"
+                   href="<?= Url::to(['/space/spaces']) ?>" title="Espaços" aria-label="Espaços">
                     <i class="fa fa-th-large"></i>
                 </a>
-                <a class="modern-rail-item<?= $isActive('/people') || $isActive('/u/') ? ' is-active' : '' ?>"
-                   data-rail-prefixes="/people,/u/"
-                   href="<?= Url::to(['/people']) ?>" title="Pessoas" aria-label="Pessoas">
+                <a class="modern-rail-item<?= $isActive('/people') || $isActive('/user/people') || $isActive('/u/') ? ' is-active' : '' ?>"
+                   data-rail-prefixes="/people,/user/people,/u/"
+                   href="<?= Url::to(['/user/people']) ?>" title="Pessoas" aria-label="Pessoas">
                     <i class="fa fa-user"></i>
                 </a>
                 <a class="modern-rail-item<?= $isActive('/notification') ? ' is-active' : '' ?>"
@@ -226,9 +226,9 @@ JS);
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('drive')) : ?>
-                    <a class="modern-rail-item<?= $isActive('/drive') ? ' is-active' : '' ?>"
-                       data-rail-prefixes="/drive"
-                       href="<?= Url::to(['/drive/default/index']) ?>" title="Arquivos (Drive)" aria-label="Arquivos">
+                    <a class="modern-rail-item<?= $isActive('/drive') || $isActive('/nextcloud') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/drive,/nextcloud"
+                       href="<?= Url::to(['/drive/default/index']) ?>" title="Arquivos (Drive &amp; Nextcloud)" aria-label="Arquivos">
                         <i class="fa fa-folder-open-o"></i>
                     </a>
                 <?php endif; ?>

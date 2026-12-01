@@ -5,5 +5,6 @@
  * @see https://docs.humhub.org/docs/admin/advanced-configuration
  */
 return [
+    'defaultRoute' => '/sites/public/entry',
 ];
 
