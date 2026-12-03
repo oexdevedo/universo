@@ -73,7 +73,7 @@ if (in_array($site->template, [CompanySite::TEMPLATE_ACADEMY, CompanySite::TEMPL
                 <?php endif; ?>
 
                 <?php if ($isGuest): ?>
-                    <a class="cs-btn cs-btn--primary" href="<?= Url::to(['/user/auth/login']) ?>">
+                    <a class="cs-btn cs-btn--primary" href="<?= Url::to(['/user/auth/login']) ?>" data-pjax-prevent>
                         <i class="fa fa-sign-in" aria-hidden="true"></i> Acessar Sistema
                     </a>
                 <?php else: ?>

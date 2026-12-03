@@ -79,7 +79,7 @@ $geoThemes = ['coral', 'lilac', 'plum', 'peach'];
                     </a>
                 <?php endif; ?>
                 <?php if ($isGuest): ?>
-                    <a class="cst-ac-cta-pill" href="<?= Url::to(['/user/auth/login']) ?>">
+                    <a class="cst-ac-cta-pill" href="<?= Url::to(['/user/auth/login']) ?>" data-pjax-prevent>
                         <i class="fa fa-sign-in" aria-hidden="true"></i> Acessar Sistema
                     </a>
                 <?php elseif ($standalone): ?>

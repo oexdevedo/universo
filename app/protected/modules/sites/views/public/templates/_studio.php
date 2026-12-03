@@ -65,7 +65,7 @@ $pillVisuals = [
                     <a class="cst-st-link" href="<?= Url::to(['/sites/default/company-update', 'id' => $site->id]) ?>">Editar</a>
                 <?php endif; ?>
                 <?php if ($isGuest): ?>
-                    <a class="cst-st-pill-outline" href="<?= Url::to(['/user/auth/login']) ?>">
+                    <a class="cst-st-pill-outline" href="<?= Url::to(['/user/auth/login']) ?>" data-pjax-prevent>
                         <i class="fa fa-sign-in" aria-hidden="true"></i> Acessar Sistema <i class="fa fa-arrow-up cst-st-diag" aria-hidden="true"></i>
                     </a>
                 <?php else: ?>

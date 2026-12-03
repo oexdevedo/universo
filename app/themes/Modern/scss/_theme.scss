@@ -2490,3 +2490,36 @@ body.login-container {
         transform: none;
     }
 }
+
+
+// =============================================================================
+// Split Button Groups (.btn-group) — Fuse pill halves cleanly with crisp seam
+// =============================================================================
+.btn-group {
+    display: inline-flex;
+    align-items: stretch;
+
+    > .btn:not(:last-child):not(.dropdown-toggle),
+    > .btn-group:not(:last-child) > .btn {
+        border-top-right-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    > .btn:not(:first-child),
+    > .btn-group:not(:first-child) > .btn {
+        border-top-left-radius: 0 !important;
+        border-bottom-left-radius: 0 !important;
+        margin-left: 0 !important;
+    }
+
+    > .btn.dropdown-toggle-split,
+    > .btn.dropdown-toggle:not(:first-child) {
+        padding-left: 0.65rem !important;
+        padding-right: 0.85rem !important;
+        border-left: 1px solid rgba(255, 255, 255, 0.28) !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
