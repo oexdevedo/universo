@@ -239,6 +239,13 @@ JS);
                         <i class="fa fa-address-book-o"></i>
                     </a>
                 <?php endif; ?>
+                <?php if (Yii::$app->hasModule('finance')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/financeiro') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/financeiro"
+                       href="<?= Url::to(['/finance/default/index']) ?>" title="Financeiro &amp; Métricas" aria-label="Financeiro">
+                        <i class="fa fa-line-chart"></i>
+                    </a>
+                <?php endif; ?>
                 <?php if (Yii::$app->hasModule('chat')) : ?>
                     <?php $chatUnread = $identity !== null ? ChatMessage::getUnreadCount((int)$identity->id) : 0; ?>
                     <a class="modern-rail-item modern-rail-chat<?= $isActive('/chat') ? ' is-active' : '' ?>"

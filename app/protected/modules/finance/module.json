@@ -1,0 +1,10 @@
+{
+  "id": "finance",
+  "name": "Financeiro & Métricas",
+  "description": "Gestão financeira para startups: fluxo de caixa, contas a pagar/receber, MRR, ARR, Burn Rate, Runway e integração com o CRM.",
+  "keywords": ["financeiro", "fluxo de caixa", "mrr", "arr", "runway", "burn rate", "startup"],
+  "version": "1.0.0",
+  "humhub": {
+    "minVersion": "1.15"
+  }
+}
