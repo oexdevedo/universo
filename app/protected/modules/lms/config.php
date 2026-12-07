@@ -26,5 +26,8 @@ return [
         'lms/manage/lesson/<lessonId:\d+>/move' => 'lms/manage/lesson-move',
         'lms/manage/upload-video' => 'lms/manage/upload-video',
         'lms/manage/upload-poster' => 'lms/manage/upload-poster',
+        'lms/share/list' => 'lms/manage/share-list',
+        'lms/share/add' => 'lms/manage/share-add',
+        'lms/share/remove' => 'lms/manage/share-remove',
     ],
 ];

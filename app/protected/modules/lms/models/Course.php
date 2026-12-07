@@ -53,6 +53,11 @@ class Course extends ActiveRecord
     ];
 
     public const CATEGORIES = [
+        'organizacao_financeira' => 'Organização Financeira',
+        'planejamento' => 'Planejamento',
+        'investimentos' => 'Investimentos',
+        'dividas' => 'Dívidas',
+        'comportamento' => 'Comportamento',
         'atendimento' => 'Atendimento',
         'comunicacao' => 'Comunicação',
         'produtividade' => 'Produtividade',
@@ -62,6 +67,11 @@ class Course extends ActiveRecord
     ];
 
     public const CATEGORY_ICONS = [
+        'organizacao_financeira' => 'fa-calculator',
+        'planejamento' => 'fa-compass',
+        'investimentos' => 'fa-line-chart',
+        'dividas' => 'fa-balance-scale',
+        'comportamento' => 'fa-heart',
         'atendimento' => 'fa-headphones',
         'comunicacao' => 'fa-comments-o',
         'produtividade' => 'fa-bolt',
@@ -132,7 +142,7 @@ class Course extends ActiveRecord
     public function beforeValidate()
     {
         if ($this->category === null || $this->category === '') {
-            $this->category = 'comunicacao';
+            $this->category = 'organizacao_financeira';
         }
 
         if ($this->level === null || $this->level === '') {
@@ -141,6 +151,18 @@ class Course extends ActiveRecord
 
         if ($this->status === null || $this->status === '') {
             $this->status = self::STATUS_DRAFT;
+        }
+
+        if ($this->summary === null) {
+            $this->summary = '';
+        }
+
+        if ($this->duration_minutes === null || $this->duration_minutes === '') {
+            $this->duration_minutes = 0;
+        }
+
+        if ($this->position === null || $this->position === '') {
+            $this->position = 0;
         }
 
         return parent::beforeValidate();
@@ -156,11 +178,13 @@ class Course extends ActiveRecord
         }
 
         $now = time();
-        $this->instructor_id = $this->instructor_id ?: (int)Yii::$app->user->id;
+        $this->summary = (string)($this->summary ?? '');
+        $this->duration_minutes = (int)($this->duration_minutes ?: 0);
+        $this->instructor_id = (int)($this->instructor_id ?: Yii::$app->user->id);
 
         if ($insert) {
             $this->created_at = $this->created_at ?: $now;
-            $this->position = $this->position ?: static::nextPosition();
+            $this->position = (int)($this->position ?: static::nextPosition());
         }
 
         $this->updated_at = $now;

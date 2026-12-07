@@ -6,9 +6,12 @@ use humhub\components\access\ControllerAccess;
 use humhub\components\Controller;
 use humhub\modules\lms\Module;
 use humhub\modules\lms\models\Course;
+use humhub\modules\lms\models\CourseShare;
 use humhub\modules\lms\models\Enrollment;
 use humhub\modules\lms\models\Lesson;
 use humhub\modules\lms\models\LessonCompletion;
+use humhub\modules\space\models\Space;
+use humhub\modules\user\models\Group;
 use Yii;
 use yii\helpers\FileHelper;
 use yii\web\ForbiddenHttpException;
@@ -70,7 +73,7 @@ class ManageController extends Controller
 
         $course = new Course();
         $course->instructor_id = (int)$user->id;
-        $course->category = 'comunicacao';
+        $course->category = 'organizacao_financeira';
         $course->level = Course::LEVEL_BEGINNER;
         $course->status = Course::STATUS_PUBLISHED;
 
@@ -546,5 +549,129 @@ class ManageController extends Controller
                 }
             }
         }
+    }
+
+    /**
+     * Returns available Spaces, Groups and active shares for a course.
+     */
+    public function actionShareList($courseId)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $course = $this->findCourse((int)$courseId);
+
+        $spaces = [];
+        foreach (Space::find()->where(['status' => Space::STATUS_ENABLED])->orderBy(['name' => SORT_ASC])->limit(150)->all() as $sp) {
+            $spaces[] = ['id' => (int)$sp->id, 'name' => $sp->name];
+        }
+
+        $groups = [];
+        foreach (Group::find()->orderBy(['name' => SORT_ASC])->limit(150)->all() as $gr) {
+            $groups[] = ['id' => (int)$gr->id, 'name' => $gr->name];
+        }
+
+        $shares = [];
+        if (CourseShare::tableExists()) {
+            foreach (CourseShare::find()->where(['course_id' => (int)$course->id])->orderBy(['created_at' => SORT_DESC])->all() as $sh) {
+                $shares[] = $sh->toArrayPayload();
+            }
+        }
+
+        return [
+            'ok' => true,
+            'spaces' => $spaces,
+            'groups' => $groups,
+            'shares' => $shares,
+        ];
+    }
+
+    /**
+     * Shares a course with a Space (optionally posting to Space wall) or a Group (optionally auto-enrolling members).
+     */
+    public function actionShareAdd()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!Yii::$app->request->isPost) {
+            return ['ok' => false, 'error' => 'Método inválido.'];
+        }
+        if (!CourseShare::tableExists()) {
+            return ['ok' => false, 'error' => 'Tabela lms_course_share ainda não foi migrada.'];
+        }
+
+        $course = $this->findCourse((int)Yii::$app->request->post('courseId', 0));
+        $targetType = (string)Yii::$app->request->post('targetType', CourseShare::TYPE_SPACE);
+        $targetId = (int)Yii::$app->request->post('targetId', 0);
+        $postToSpace = !empty(Yii::$app->request->post('postToSpace'));
+        $enrollGroup = !empty(Yii::$app->request->post('enrollGroup'));
+
+        if (!in_array($targetType, [CourseShare::TYPE_SPACE, CourseShare::TYPE_GROUP], true) || $targetId <= 0) {
+            return ['ok' => false, 'error' => 'Selecione um Espaço ou Grupo válido.'];
+        }
+
+        $space = null;
+        $group = null;
+        if ($targetType === CourseShare::TYPE_SPACE) {
+            $space = Space::findOne(['id' => $targetId, 'status' => Space::STATUS_ENABLED]);
+            if ($space === null) {
+                return ['ok' => false, 'error' => 'Espaço não encontrado.'];
+            }
+        } else {
+            $group = Group::findOne($targetId);
+            if ($group === null) {
+                return ['ok' => false, 'error' => 'Grupo não encontrado.'];
+            }
+        }
+
+        $share = CourseShare::findOne([
+            'course_id' => (int)$course->id,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+        ]);
+        if ($share === null) {
+            $share = new CourseShare();
+            $share->course_id = (int)$course->id;
+            $share->target_type = $targetType;
+            $share->target_id = $targetId;
+            $share->shared_by = (int)Yii::$app->user->id;
+            if (!$share->save()) {
+                return ['ok' => false, 'error' => 'Não foi possível salvar o compartilhamento.'];
+            }
+        }
+
+        $extraMsg = '';
+        if ($space !== null && $postToSpace) {
+            if (CourseShare::postAnnouncementToSpace($course, $space)) {
+                $extraMsg = ' Aviso publicado no mural do espaço!';
+            }
+        }
+        if ($group !== null && $enrollGroup) {
+            $count = CourseShare::enrollGroupMembers($course, $group);
+            $extraMsg = " ({$count} membro(s) do grupo matriculado(s))";
+        }
+
+        return [
+            'ok' => true,
+            'message' => 'Curso compartilhado com "' . $share->getTargetName() . '"!' . $extraMsg,
+            'share' => $share->toArrayPayload(),
+        ];
+    }
+
+    /**
+     * Revokes a course share from a Space or Group.
+     */
+    public function actionShareRemove()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!Yii::$app->request->isPost) {
+            return ['ok' => false, 'error' => 'Método inválido.'];
+        }
+        $id = (int)Yii::$app->request->post('id', 0);
+        $share = CourseShare::findOne($id);
+        if ($share === null) {
+            return ['ok' => false, 'error' => 'Compartilhamento não encontrado.'];
+        }
+        $course = $this->findCourse((int)$share->course_id);
+        $this->requireManage($course);
+        $share->delete();
+        return ['ok' => true, 'message' => 'Compartilhamento removido.'];
     }
 }

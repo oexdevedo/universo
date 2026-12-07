@@ -132,6 +132,15 @@ foreach ($lessons as $lItem) {
                     <span class="lms-badge lms-badge--muted">Aulas em preparação</span>
                 <?php endif; ?>
 
+                <button type="button"
+                        class="btn btn-light"
+                        data-lms-share-open="1"
+                        data-course-id="<?= (int)$course->id ?>"
+                        data-course-title="<?= Html::encode($course->title) ?>"
+                        title="Compartilhar curso em um Espaço ou Grupo">
+                    <i class="fa fa-share-alt"></i> Compartilhar
+                </button>
+
                 <?php if ($canManage): ?>
                     <span class="lms-manage-actions">
                         <a class="lms-manage-link" href="<?= Url::to(['/lms/manage/update', 'id' => $course->id]) ?>">
@@ -300,3 +309,5 @@ foreach ($lessons as $lItem) {
     </div>
     </div>
 </div>
+
+<?= $this->render('@lms/views/manage/_share_modal') ?>

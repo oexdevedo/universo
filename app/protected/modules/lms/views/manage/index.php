@@ -173,6 +173,14 @@ foreach ($courses as $course) {
                         <a class="btn btn-light btn-sm" href="<?= Url::to(['/lms/manage/students', 'id' => $course->id]) ?>">
                             <i class="fa fa-users"></i> Alunos
                         </a>
+                        <button type="button"
+                                class="btn btn-light btn-sm"
+                                data-lms-share-open="1"
+                                data-course-id="<?= (int)$course->id ?>"
+                                data-course-title="<?= Html::encode($course->title) ?>"
+                                title="Compartilhar com Espaços ou Grupos">
+                            <i class="fa fa-share-alt"></i> Compartilhar
+                        </button>
                         <a class="lms-card-link" href="<?= Url::to(['/lms/default/view', 'id' => $course->id]) ?>"><i class="fa fa-eye"></i> Ver</a>
 
                         <form method="post" action="<?= Url::to(['/lms/manage/delete', 'id' => $course->id]) ?>" class="lms-inline-form">
@@ -189,3 +197,5 @@ foreach ($courses as $course) {
     <?php endif; ?>
     </div>
 </div>
+
+<?= $this->render('_share_modal') ?>
