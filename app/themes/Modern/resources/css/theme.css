@@ -27021,9 +27021,18 @@ body:has(.chat-page--ref) main#main-content {
 }
 
 .chat-call-modal-backdrop {
+  --cc-surface: #ffffff;
+  --cc-surface-alt: #f1f5f9;
+  --cc-border: #e2e8f0;
+  --cc-text: #0f172a;
+  --cc-muted: #64748b;
+  --cc-talk: #3d5aff;
+  --cc-talk-hover: #3248c7;
+  --cc-talk-soft: rgba(61, 90, 255, 0.12);
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(5, 0, 26, 0.58);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -27136,11 +27145,12 @@ body:has(.chat-page--ref) main#main-content {
     grid-template-columns: 1fr;
   }
 }
-:root[data-modern-theme=dark] .chat-calls-workspace {
+:root[data-modern-theme=dark] .chat-calls-workspace,
+:root[data-modern-theme=dark] .chat-call-modal-backdrop {
   --cc-bg: #0b0624;
   --cc-surface: #12102f;
   --cc-surface-alt: #1a183d;
-  --cc-border: rgba(255, 250, 245, 0.12);
+  --cc-border: rgba(255, 250, 245, 0.14);
   --cc-text: #f8fafc;
   --cc-muted: #94a3b8;
   --cc-talk: #38bdf8;
@@ -27151,13 +27161,17 @@ body:has(.chat-page--ref) main#main-content {
   --cc-meet-soft: rgba(45, 212, 191, 0.14);
 }
 :root[data-modern-theme=dark] .chat-calls-workspace .chat-call-btn--talk,
-:root[data-modern-theme=dark] .chat-calls-workspace .chat-call-btn--meet {
+:root[data-modern-theme=dark] .chat-calls-workspace .chat-call-btn--meet,
+:root[data-modern-theme=dark] .chat-call-modal-backdrop .chat-call-btn--talk,
+:root[data-modern-theme=dark] .chat-call-modal-backdrop .chat-call-btn--meet {
   color: #051322 !important;
 }
-:root[data-modern-theme=dark] .chat-calls-workspace .chat-calls-alert--err {
+:root[data-modern-theme=dark] .chat-calls-workspace .chat-calls-alert--err,
+:root[data-modern-theme=dark] .chat-call-modal-backdrop .chat-calls-alert--err {
   color: #fca5a5;
 }
-:root[data-modern-theme=dark] .chat-calls-workspace .chat-call-live-pill {
+:root[data-modern-theme=dark] .chat-calls-workspace .chat-call-live-pill,
+:root[data-modern-theme=dark] .chat-call-modal-backdrop .chat-call-live-pill {
   color: #86efac;
 }
 
