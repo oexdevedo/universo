@@ -21,7 +21,7 @@ class GoogleController extends Controller
     protected function getAccessRules()
     {
         return [
-            [ControllerAccess::RULE_LOGGED_IN_ONLY],
+            [ControllerAccess::RULE_ADMIN_ONLY],
         ];
     }
 
@@ -34,7 +34,12 @@ class GoogleController extends Controller
 
     private function redirectUri(): string
     {
-        return Url::to(['/drive/google/callback'], true);
+        $url = Url::to(['/drive/google/callback'], true);
+        $proto = strtolower((string)Yii::$app->request->headers->get('X-Forwarded-Proto', ''));
+        if ($proto === 'https' && stripos($url, 'http://') === 0) {
+            $url = 'https://' . substr($url, 7);
+        }
+        return $url;
     }
 
     private function findVisibleConnection(int $id): DriveGoogleConnection
@@ -101,11 +106,17 @@ class GoogleController extends Controller
             }
         }
 
+        $envCreds = DriveGoogleConnection::readEnvCredentials();
+        $hasEnvCredentials = $envCreds['client_id'] !== '' && $envCreds['client_secret'] !== '';
+        $hasCredentials = ($activeConn !== null && $activeConn->hasCredentials()) || $hasEnvCredentials;
+
         return $this->render('index', [
             'user' => $user,
             'connections' => $connections,
             'activeConn' => $activeConn,
             'showSetup' => $showSetup,
+            'hasCredentials' => $hasCredentials,
+            'hasEnvCredentials' => $hasEnvCredentials,
             'currentFolderId' => $currentFolderId ?: 'root',
             'currentFolderName' => $currentFolderName,
             'breadcrumbs' => $breadcrumbs,
@@ -139,20 +150,25 @@ class GoogleController extends Controller
             $conn->user_id = (int)$user->id;
         }
 
-        $conn->label = trim((string)$req->post('label', 'Google Drive')) ?: 'Google Drive';
-        $conn->scope = (string)$req->post('scope', DriveGoogleConnection::SCOPE_PERSONAL) === DriveGoogleConnection::SCOPE_TEAM
-            ? DriveGoogleConnection::SCOPE_TEAM
-            : DriveGoogleConnection::SCOPE_PERSONAL;
-        $conn->client_id = trim((string)$req->post('client_id', ''));
+        $conn->label = trim((string)$req->post('label', 'Google Drive (Admin)')) ?: 'Google Drive (Admin)';
+        $conn->scope = DriveGoogleConnection::SCOPE_PERSONAL;
         $conn->root_folder_id = trim((string)$req->post('root_folder_id', 'root')) ?: 'root';
 
+        $postedCid = trim((string)$req->post('client_id', ''));
         $plainSecret = trim((string)$req->post('client_secret', ''));
+        if ($postedCid !== '') {
+            $conn->client_id = $postedCid;
+        } elseif ($conn->client_id === '' || $conn->client_id === null) {
+            $conn->client_id = '__ENV__';
+        }
         if ($plainSecret !== '') {
             $conn->setClientSecret($plainSecret);
+        } elseif ($conn->client_secret_enc === null) {
+            $conn->client_secret_enc = '';
         }
 
-        if ($conn->client_id === '' || $conn->getClientSecret() === '') {
-            Yii::$app->session->setFlash('error', 'Informe o Client ID e o Client Secret do Google Cloud.');
+        if (!$conn->hasCredentials()) {
+            Yii::$app->session->setFlash('error', 'Informe o Client ID e o Client Secret do Google Cloud (ou configure via .env no servidor).');
             return $this->redirect(['index', 'setup' => 1]);
         }
 

@@ -25,7 +25,7 @@ class GoogleDriveClient
     public static function buildAuthUrl(DriveGoogleConnection $conn, string $redirectUri, string $state): string
     {
         $params = [
-            'client_id' => $conn->client_id,
+            'client_id' => $conn->getEffectiveClientId(),
             'redirect_uri' => $redirectUri,
             'response_type' => 'code',
             'scope' => implode(' ', self::SCOPES),
@@ -48,8 +48,8 @@ class GoogleDriveClient
             'Content-Type: application/x-www-form-urlencoded',
         ], http_build_query([
             'code' => $code,
-            'client_id' => $conn->client_id,
-            'client_secret' => $conn->getClientSecret(),
+            'client_id' => $conn->getEffectiveClientId(),
+            'client_secret' => $conn->getEffectiveClientSecret(),
             'redirect_uri' => $redirectUri,
             'grant_type' => 'authorization_code',
         ]));
@@ -110,8 +110,8 @@ class GoogleDriveClient
         $res = self::httpRequest('POST', self::TOKEN_URL, [
             'Content-Type: application/x-www-form-urlencoded',
         ], http_build_query([
-            'client_id' => $conn->client_id,
-            'client_secret' => $conn->getClientSecret(),
+            'client_id' => $conn->getEffectiveClientId(),
+            'client_secret' => $conn->getEffectiveClientSecret(),
             'refresh_token' => $refresh,
             'grant_type' => 'refresh_token',
         ]));

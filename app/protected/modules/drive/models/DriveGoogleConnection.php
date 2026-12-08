@@ -161,6 +161,58 @@ class DriveGoogleConnection extends ActiveRecord
         return self::decryptValue($this->refresh_token_enc);
     }
 
+    public static function readEnvCredentials(): array
+    {
+        $cid = trim((string)(getenv('GOOGLE_DRIVE_CLIENT_ID') ?: ($_ENV['GOOGLE_DRIVE_CLIENT_ID'] ?? '')));
+        $sec = trim((string)(getenv('GOOGLE_DRIVE_CLIENT_SECRET') ?: ($_ENV['GOOGLE_DRIVE_CLIENT_SECRET'] ?? '')));
+
+        if ($cid === '' || $sec === '') {
+            $envFile = Yii::getAlias('@webroot/.env');
+            if (is_file($envFile) && is_readable($envFile)) {
+                $lines = @file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+                foreach ($lines as $line) {
+                    $line = trim($line);
+                    if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
+                        continue;
+                    }
+                    [$k, $v] = explode('=', $line, 2);
+                    $k = trim($k);
+                    $v = trim($v, " \t\n\r\0\x0B\"'");
+                    if ($k === 'GOOGLE_DRIVE_CLIENT_ID' && $cid === '') {
+                        $cid = $v;
+                    } elseif ($k === 'GOOGLE_DRIVE_CLIENT_SECRET' && $sec === '') {
+                        $sec = $v;
+                    }
+                }
+            }
+        }
+
+        return ['client_id' => $cid, 'client_secret' => $sec];
+    }
+
+    public function getEffectiveClientId(): string
+    {
+        $val = trim((string)$this->client_id);
+        if ($val === '' || $val === '__ENV__') {
+            return self::readEnvCredentials()['client_id'];
+        }
+        return $val;
+    }
+
+    public function getEffectiveClientSecret(): string
+    {
+        $val = $this->getClientSecret();
+        if ($val === '') {
+            return self::readEnvCredentials()['client_secret'];
+        }
+        return $val;
+    }
+
+    public function hasCredentials(): bool
+    {
+        return $this->getEffectiveClientId() !== '' && $this->getEffectiveClientSecret() !== '';
+    }
+
     public function isConnected(): bool
     {
         return $this->status === self::STATUS_CONNECTED && $this->getAccessToken() !== '';
@@ -174,22 +226,13 @@ class DriveGoogleConnection extends ActiveRecord
     public function canView(?User $user = null): bool
     {
         $user = $user ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->identity);
-        if ($user === null) {
-            return false;
-        }
-        if ($user->isSystemAdmin() || (int)$this->user_id === (int)$user->id) {
-            return true;
-        }
-        return $this->scope === self::SCOPE_TEAM;
+        return $user !== null && $user->isSystemAdmin();
     }
 
     public function canManage(?User $user = null): bool
     {
         $user = $user ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->identity);
-        if ($user === null) {
-            return false;
-        }
-        return $user->isSystemAdmin() || (int)$this->user_id === (int)$user->id;
+        return $user !== null && $user->isSystemAdmin();
     }
 
     /**
@@ -201,17 +244,9 @@ class DriveGoogleConnection extends ActiveRecord
             return [];
         }
         $user = $user ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->identity);
-        if ($user === null) {
+        if ($user === null || !$user->isSystemAdmin()) {
             return [];
         }
-        $q = static::find()->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_DESC]);
-        if (!$user->isSystemAdmin()) {
-            $q->where([
-                'or',
-                ['user_id' => (int)$user->id],
-                ['scope' => self::SCOPE_TEAM],
-            ]);
-        }
-        return $q->all();
+        return static::find()->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_DESC])->all();
     }
 }

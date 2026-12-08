@@ -91,7 +91,8 @@ $hasNextcloud = Yii::$app->hasModule('nextcloud');
 $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\NextcloudConnection::class))
     ? count(\humhub\modules\nextcloud\models\NextcloudConnection::findVisibleForUser($user))
     : 0;
-$gdCount = (class_exists(\humhub\modules\drive\models\DriveGoogleConnection::class)
+$gdCount = ($user->isSystemAdmin()
+    && class_exists(\humhub\modules\drive\models\DriveGoogleConnection::class)
     && \humhub\modules\drive\models\DriveGoogleConnection::tableExists())
     ? count(\humhub\modules\drive\models\DriveGoogleConnection::findVisibleForUser($user))
     : 0;
@@ -133,10 +134,12 @@ $gdCount = (class_exists(\humhub\modules\drive\models\DriveGoogleConnection::cla
                     <button type="button" class="btn btn-light drv-new-folder-btn" data-drv-open-folder="1">
                         <i class="fa fa-folder-o"></i> <?= $currentFolder !== null ? 'Nova subpasta' : 'Nova pasta' ?>
                     </button>
-                    <a class="btn btn-light drv-new-folder-btn"
-                       href="<?= Url::to(['/drive/google/index']) ?>">
-                        <i class="fa fa-google"></i> <?= $gdCount > 0 ? 'Abrir Google Drive' : 'Conectar Google Drive' ?>
-                    </a>
+                    <?php if ($user->isSystemAdmin()): ?>
+                        <a class="btn btn-light drv-new-folder-btn"
+                           href="<?= Url::to(['/drive/google/index']) ?>">
+                            <i class="fa fa-google"></i> <?= $gdCount > 0 ? 'Abrir Google Drive' : 'Conectar Google Drive' ?>
+                        </a>
+                    <?php endif; ?>
                     <?php if ($hasNextcloud): ?>
                         <a class="btn btn-light drv-new-folder-btn"
                            href="<?= Url::to([$ncCount > 0 ? '/nextcloud/default/index' : '/nextcloud/default/connect']) ?>">
@@ -204,28 +207,32 @@ $gdCount = (class_exists(\humhub\modules\drive\models\DriveGoogleConnection::cla
                     <?php endif; ?>
                 </a>
 
-                <div class="drv-nav-group-label">Nuvem externa</div>
-                <a class="drv-nav-item drv-nav-item--gdrive"
-                   href="<?= Url::to(['/drive/google/index']) ?>">
-                    <i class="fa fa-google"></i>
-                    <span>Google Drive</span>
-                    <?php if ($gdCount > 0): ?>
-                        <span class="drv-nav-badge"><?= $gdCount ?></span>
-                    <?php else: ?>
-                        <span class="drv-nav-badge drv-nav-badge--muted">Conectar</span>
+                <?php if ($user->isSystemAdmin() || Yii::$app->hasModule('nextcloud')): ?>
+                    <div class="drv-nav-group-label">Nuvem externa</div>
+                    <?php if ($user->isSystemAdmin()): ?>
+                        <a class="drv-nav-item drv-nav-item--gdrive"
+                           href="<?= Url::to(['/drive/google/index']) ?>">
+                            <i class="fa fa-google"></i>
+                            <span>Google Drive</span>
+                            <?php if ($gdCount > 0): ?>
+                                <span class="drv-nav-badge"><?= $gdCount ?></span>
+                            <?php else: ?>
+                                <span class="drv-nav-badge drv-nav-badge--muted">Admin</span>
+                            <?php endif; ?>
+                        </a>
                     <?php endif; ?>
-                </a>
-                <?php if (Yii::$app->hasModule('nextcloud')): ?>
-                    <a class="drv-nav-item drv-nav-item--nextcloud"
-                       href="<?= Url::to(['/nextcloud/default/index']) ?>">
-                        <i class="fa fa-cloud"></i>
-                        <span>Nextcloud</span>
-                        <?php if ($ncCount > 0): ?>
-                            <span class="drv-nav-badge"><?= $ncCount ?></span>
-                        <?php else: ?>
-                            <span class="drv-nav-badge drv-nav-badge--muted">Conectar</span>
-                        <?php endif; ?>
-                    </a>
+                    <?php if (Yii::$app->hasModule('nextcloud')): ?>
+                        <a class="drv-nav-item drv-nav-item--nextcloud"
+                           href="<?= Url::to(['/nextcloud/default/index']) ?>">
+                            <i class="fa fa-cloud"></i>
+                            <span>Nextcloud</span>
+                            <?php if ($ncCount > 0): ?>
+                                <span class="drv-nav-badge"><?= $ncCount ?></span>
+                            <?php else: ?>
+                                <span class="drv-nav-badge drv-nav-badge--muted">Conectar</span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endif; ?>
                 <?php endif; ?>
             </nav>
 
@@ -268,9 +275,11 @@ $gdCount = (class_exists(\humhub\modules\drive\models\DriveGoogleConnection::cla
                 </div>
 
                 <div class="drv-hero-actions">
-                    <a class="drv-hero-link" href="<?= Url::to(['/drive/google/index']) ?>" title="Conectar ou navegar no Google Drive">
-                        <i class="fa fa-google"></i> <?= $gdCount > 0 ? 'Google Drive (' . (int)$gdCount . ')' : 'Conectar Google Drive' ?>
-                    </a>
+                    <?php if ($user->isSystemAdmin()): ?>
+                        <a class="drv-hero-link" href="<?= Url::to(['/drive/google/index']) ?>" title="Conectar ou navegar no Google Drive (Somente Admins)">
+                            <i class="fa fa-google"></i> <?= $gdCount > 0 ? 'Google Drive (' . (int)$gdCount . ')' : 'Conectar Google Drive' ?>
+                        </a>
+                    <?php endif; ?>
                     <?php if (Yii::$app->hasModule('nextcloud')): ?>
                         <?php if (!empty($ncCount) && $ncCount > 0): ?>
                             <a class="drv-hero-link" href="<?= Url::to(['/nextcloud/default/index']) ?>" title="Abrir arquivos do Nextcloud">

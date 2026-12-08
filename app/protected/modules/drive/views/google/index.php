@@ -12,6 +12,8 @@ use yii\helpers\Url;
 /* @var $connections DriveGoogleConnection[] */
 /* @var $activeConn DriveGoogleConnection|null */
 /* @var $showSetup bool */
+/* @var $hasCredentials bool */
+/* @var $hasEnvCredentials bool */
 /* @var $currentFolderId string */
 /* @var $currentFolderName string */
 /* @var $breadcrumbs array */
@@ -92,7 +94,7 @@ $rootId = $activeConn !== null ? ($activeConn->root_folder_id ?: 'root') : 'root
                 <div class="drv-gd-alert drv-gd-alert--error">
                     <i class="fa fa-exclamation-triangle"></i> <?= Html::encode($apiError) ?>
                     <?php if ($activeConn && $activeConn->canManage($user)): ?>
-                        <a href="<?= Url::to(['/drive/google/auth', 'id' => $activeConn->id]) ?>" class="drv-gd-inline-link">Reconectar agora</a>
+                        <a href="<?= Url::to(['/drive/google/auth', 'id' => $activeConn->id]) ?>" data-pjax-prevent class="drv-gd-inline-link">Reconectar agora</a>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -137,12 +139,20 @@ $rootId = $activeConn !== null ? ($activeConn->root_folder_id ?: 'root') : 'root
             <?php if ($showSetup || !$isConnected): ?>
                 <section class="drv-gd-setup-grid">
                     <div class="drv-gd-card">
-                        <h2><i class="fa fa-key"></i> Credenciais OAuth2 do Google Cloud</h2>
+                        <h2><i class="fa fa-shield"></i> Conexão Google Drive (Somente Administradores)</h2>
                         <p class="drv-gd-hint">
-                            Preencha o <strong>Client ID</strong> e o <strong>Client Secret</strong> criados no Google Cloud Console. Ao salvar, você será redirecionado para autorizar o acesso com sua conta Google.
+                            Acesso restrito exclusivamente a administradores do sistema. As credenciais OAuth2 ficam protegidas no servidor e nunca são exibidas na interface.
                         </p>
 
-                        <form method="post" action="<?= Url::to(['/drive/google/connect']) ?>" class="drv-gd-form">
+                        <?php if ($hasCredentials): ?>
+                            <div class="drv-gd-alert drv-gd-alert--success">
+                                <i class="fa fa-lock"></i>
+                                Credenciais OAuth2 configuradas com segurança (ocultas).
+                                <?= $activeConn && $activeConn->google_email ? ' Conta vinculada: ' . Html::encode($activeConn->google_email) : ' Clique abaixo para autorizar sua conta Google.' ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <form method="post" action="<?= Url::to(['/drive/google/connect']) ?>" class="drv-gd-form" data-pjax="0">
                             <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                             <?php if ($activeConn && $activeConn->canManage($user)): ?>
                                 <input type="hidden" name="conn_id" value="<?= (int)$activeConn->id ?>">
@@ -152,46 +162,57 @@ $rootId = $activeConn !== null ? ($activeConn->root_folder_id ?: 'root') : 'root
                                 <div class="drv-field">
                                     <label for="gd-label">Nome da conexão</label>
                                     <input type="text" id="gd-label" name="label" class="form-control"
-                                           value="<?= Html::encode($activeConn ? $activeConn->label : 'Google Drive da Equipe') ?>"
-                                           placeholder="Ex.: Google Drive da Empresa">
+                                           value="<?= Html::encode($activeConn ? $activeConn->label : 'Google Drive (Admin)') ?>"
+                                           placeholder="Ex.: Google Drive Administrativo">
                                 </div>
                                 <div class="drv-field">
-                                    <label for="gd-scope">Quem pode acessar</label>
-                                    <select id="gd-scope" name="scope" class="form-control">
-                                        <option value="personal"<?= (!$activeConn || $activeConn->scope === DriveGoogleConnection::SCOPE_PERSONAL) ? ' selected' : '' ?>>Apenas eu (pessoal)</option>
-                                        <option value="team"<?= ($activeConn && $activeConn->scope === DriveGoogleConnection::SCOPE_TEAM) ? ' selected' : '' ?>>Toda a equipe</option>
-                                    </select>
+                                    <label for="gd-root-folder">ID da pasta raiz (opcional)</label>
+                                    <input type="text" id="gd-root-folder" name="root_folder_id" class="form-control"
+                                           value="<?= Html::encode($activeConn ? $activeConn->root_folder_id : 'root') ?>"
+                                           placeholder="root (Meu Drive inteiro)">
                                 </div>
                             </div>
 
-                            <div class="drv-field">
-                                <label for="gd-client-id">Google Client ID *</label>
-                                <input type="text" id="gd-client-id" name="client_id" class="form-control" required
-                                       value="<?= Html::encode($activeConn ? $activeConn->client_id : '') ?>"
-                                       placeholder="1234567890-abcdefg.apps.googleusercontent.com">
-                            </div>
-
-                            <div class="drv-field">
-                                <label for="gd-client-secret">Google Client Secret <?= ($activeConn && $activeConn->getClientSecret() !== '') ? '(deixe em branco para manter o atual)' : '*' ?></label>
-                                <input type="password" id="gd-client-secret" name="client_secret" class="form-control"
-                                       autocomplete="new-password" readonly data-gd-unlock-secret="1"
-                                       <?= (!$activeConn || $activeConn->getClientSecret() === '') ? 'required' : '' ?>
-                                       placeholder="GOCSPX-...">
-                            </div>
-
-                            <div class="drv-field">
-                                <label for="gd-root-folder">ID da pasta raiz (opcional)</label>
-                                <input type="text" id="gd-root-folder" name="root_folder_id" class="form-control"
-                                       value="<?= Html::encode($activeConn ? $activeConn->root_folder_id : 'root') ?>"
-                                       placeholder="root (Meu Drive inteiro) ou ID de uma pasta específica">
-                            </div>
+                            <?php if ($hasCredentials): ?>
+                                <details style="margin: 12px 0;">
+                                    <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#3d5aff;">
+                                        Alterar credenciais OAuth manualmente (opcional)
+                                    </summary>
+                                    <div style="margin-top:10px;">
+                                        <div class="drv-field">
+                                            <label for="gd-client-id">Novo Google Client ID (deixe em branco para manter o atual)</label>
+                                            <input type="text" id="gd-client-id" name="client_id" class="form-control"
+                                                   value="" autocomplete="off" placeholder="Oculto por segurança">
+                                        </div>
+                                        <div class="drv-field">
+                                            <label for="gd-client-secret">Novo Google Client Secret (deixe em branco para manter o atual)</label>
+                                            <input type="password" id="gd-client-secret" name="client_secret" class="form-control"
+                                                   autocomplete="new-password" readonly data-gd-unlock-secret="1"
+                                                   placeholder="Oculto por segurança">
+                                        </div>
+                                    </div>
+                                </details>
+                            <?php else: ?>
+                                <div class="drv-field">
+                                    <label for="gd-client-id">Google Client ID *</label>
+                                    <input type="text" id="gd-client-id" name="client_id" class="form-control" required
+                                           value="" autocomplete="off"
+                                           placeholder="1234567890-abcdefg.apps.googleusercontent.com">
+                                </div>
+                                <div class="drv-field">
+                                    <label for="gd-client-secret">Google Client Secret *</label>
+                                    <input type="password" id="gd-client-secret" name="client_secret" class="form-control"
+                                           autocomplete="new-password" readonly data-gd-unlock-secret="1" required
+                                           placeholder="GOCSPX-...">
+                                </div>
+                            <?php endif; ?>
 
                             <div class="drv-gd-form-actions">
                                 <button type="submit" class="btn btn-primary drv-gd-connect-btn">
-                                    <i class="fa fa-google"></i> Salvar e autorizar no Google
+                                    <i class="fa fa-google"></i> <?= $hasCredentials ? 'Autorizar com Google' : 'Salvar e autorizar no Google' ?>
                                 </button>
                                 <?php if ($activeConn && $activeConn->canManage($user)): ?>
-                                    <a href="<?= Url::to(['/drive/google/auth', 'id' => $activeConn->id]) ?>" class="btn btn-light">
+                                    <a href="<?= Url::to(['/drive/google/auth', 'id' => $activeConn->id]) ?>" data-pjax-prevent class="btn btn-light">
                                         <i class="fa fa-refresh"></i> Reautorizar conta
                                     </a>
                                 <?php endif; ?>
