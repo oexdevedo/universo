@@ -91,6 +91,10 @@ $hasNextcloud = Yii::$app->hasModule('nextcloud');
 $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\NextcloudConnection::class))
     ? count(\humhub\modules\nextcloud\models\NextcloudConnection::findVisibleForUser($user))
     : 0;
+$gdCount = (class_exists(\humhub\modules\drive\models\DriveGoogleConnection::class)
+    && \humhub\modules\drive\models\DriveGoogleConnection::tableExists())
+    ? count(\humhub\modules\drive\models\DriveGoogleConnection::findVisibleForUser($user))
+    : 0;
 ?>
 
 <div class="drv-page"
@@ -127,8 +131,12 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
                         <i class="fa fa-cloud-upload"></i> Enviar arquivos
                     </button>
                     <button type="button" class="btn btn-light drv-new-folder-btn" data-drv-open-folder="1">
-                        <i class="fa fa-folder-o"></i> Nova pasta
+                        <i class="fa fa-folder-o"></i> <?= $currentFolder !== null ? 'Nova subpasta' : 'Nova pasta' ?>
                     </button>
+                    <a class="btn btn-light drv-new-folder-btn"
+                       href="<?= Url::to(['/drive/google/index']) ?>">
+                        <i class="fa fa-google"></i> <?= $gdCount > 0 ? 'Abrir Google Drive' : 'Conectar Google Drive' ?>
+                    </a>
                     <?php if ($hasNextcloud): ?>
                         <a class="btn btn-light drv-new-folder-btn"
                            href="<?= Url::to([$ncCount > 0 ? '/nextcloud/default/index' : '/nextcloud/default/connect']) ?>">
@@ -196,13 +204,18 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
                     <?php endif; ?>
                 </a>
 
+                <div class="drv-nav-group-label">Nuvem externa</div>
+                <a class="drv-nav-item drv-nav-item--gdrive"
+                   href="<?= Url::to(['/drive/google/index']) ?>">
+                    <i class="fa fa-google"></i>
+                    <span>Google Drive</span>
+                    <?php if ($gdCount > 0): ?>
+                        <span class="drv-nav-badge"><?= $gdCount ?></span>
+                    <?php else: ?>
+                        <span class="drv-nav-badge drv-nav-badge--muted">Conectar</span>
+                    <?php endif; ?>
+                </a>
                 <?php if (Yii::$app->hasModule('nextcloud')): ?>
-                    <?php
-                    $ncCount = class_exists(\humhub\modules\nextcloud\models\NextcloudConnection::class)
-                        ? count(\humhub\modules\nextcloud\models\NextcloudConnection::findVisibleForUser($user))
-                        : 0;
-                    ?>
-                    <div class="drv-nav-group-label">Nuvem externa</div>
                     <a class="drv-nav-item drv-nav-item--nextcloud"
                        href="<?= Url::to(['/nextcloud/default/index']) ?>">
                         <i class="fa fa-cloud"></i>
@@ -255,6 +268,9 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
                 </div>
 
                 <div class="drv-hero-actions">
+                    <a class="drv-hero-link" href="<?= Url::to(['/drive/google/index']) ?>" title="Conectar ou navegar no Google Drive">
+                        <i class="fa fa-google"></i> <?= $gdCount > 0 ? 'Google Drive (' . (int)$gdCount . ')' : 'Conectar Google Drive' ?>
+                    </a>
                     <?php if (Yii::$app->hasModule('nextcloud')): ?>
                         <?php if (!empty($ncCount) && $ncCount > 0): ?>
                             <a class="drv-hero-link" href="<?= Url::to(['/nextcloud/default/index']) ?>" title="Abrir arquivos do Nextcloud">
@@ -289,6 +305,9 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
                             </button>
                         </form>
                     <?php elseif ($canUploadHere): ?>
+                        <button type="button" class="btn btn-light" data-drv-open-folder="1">
+                            <i class="fa fa-folder-o"></i> <?= $currentFolder !== null ? 'Nova subpasta' : 'Nova pasta' ?>
+                        </button>
                         <button type="button" class="btn btn-primary" data-drv-open-upload="1">
                             <i class="fa fa-upload"></i> Enviar
                         </button>
@@ -429,6 +448,12 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
                                             <i class="fa fa-user-plus"></i>
                                         </button>
                                         <?php if ($canEditFolder): ?>
+                                            <button type="button" class="drv-icon-btn" title="Criar subpasta dentro de &quot;<?= Html::encode($fld->name) ?>&quot;"
+                                                    data-drv-open-folder="1"
+                                                    data-parent-id="<?= (int)$fld->id ?>"
+                                                    data-parent-name="<?= Html::encode($fld->name) ?>">
+                                                <i class="fa fa-plus"></i>
+                                            </button>
                                             <button type="button" class="drv-icon-btn" title="Renomear / cor"
                                                     data-drv-rename-folder="1"
                                                     data-folder-id="<?= (int)$fld->id ?>"
@@ -824,7 +849,6 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
         <div class="drv-modal-dialog drv-modal-dialog--sm" role="dialog" aria-modal="true" aria-labelledby="drv-folder-modal-title">
             <form method="post" action="<?= Url::to(['/drive/default/folder-create']) ?>" data-drv-folder-form="1">
                 <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
-                <input type="hidden" name="parent_id" value="<?= $currentFolderId !== null ? $currentFolderId : '' ?>">
 
                 <header class="drv-modal-head">
                     <h2 id="drv-folder-modal-title" data-drv-folder-heading="1"><i class="fa fa-folder-o"></i> Nova pasta</h2>
@@ -832,6 +856,21 @@ $ncCount = ($hasNextcloud && class_exists(\humhub\modules\nextcloud\models\Nextc
                 </header>
 
                 <div class="drv-modal-body">
+                    <div class="drv-field" data-drv-folder-parent-wrap="1">
+                        <label for="drv-folder-parent">Criar dentro da pasta</label>
+                        <select id="drv-folder-parent" name="parent_id" class="form-control" data-drv-folder-parent="1">
+                            <option value="">Meu Drive (raiz)</option>
+                            <?php foreach ($editableFolders as $ef): ?>
+                                <?php
+                                $efPath = implode(' / ', array_map(static fn(DriveFolder $c) => $c->name, $ef->getBreadcrumbs()));
+                                ?>
+                                <option value="<?= (int)$ef->id ?>"<?= $currentFolderId === (int)$ef->id ? ' selected' : '' ?>>
+                                    <?= Html::encode($efPath) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
                     <div class="drv-field">
                         <label for="drv-folder-name">Nome da pasta *</label>
                         <input type="text" id="drv-folder-name" name="name" class="form-control" required maxlength="180"

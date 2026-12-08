@@ -586,19 +586,36 @@ humhub.module('drive', function (module, require, $) {
                 return;
             }
 
-            // Open New Folder modal
-            if (evt.target.closest('[data-drv-open-folder]')) {
+            // Open New Folder / Subfolder modal
+            var openFolderBtn = evt.target.closest('[data-drv-open-folder]');
+            if (openFolderBtn) {
+                var targetParentId = openFolderBtn.getAttribute('data-parent-id');
+                var targetParentName = openFolderBtn.getAttribute('data-parent-name') || '';
+                var folderParentWrap = root.querySelector('[data-drv-folder-parent-wrap]');
+                var folderParentSelect = root.querySelector('[data-drv-folder-parent]');
                 if (folderForm) {
                     folderForm.setAttribute('action', folderCreateUrl);
                 }
+                if (folderParentWrap) {
+                    folderParentWrap.style.display = '';
+                }
+                if (folderParentSelect) {
+                    folderParentSelect.value = (targetParentId !== null && targetParentId !== '') ? targetParentId : (folderId || '');
+                }
                 if (folderHeading) {
-                    folderHeading.innerHTML = '<i class="fa fa-folder-o"></i> Nova pasta';
+                    if (targetParentName) {
+                        folderHeading.innerHTML = '<i class="fa fa-folder-o"></i> Nova subpasta em ' + $('<div>').text(targetParentName).html();
+                    } else if (folderId) {
+                        folderHeading.innerHTML = '<i class="fa fa-folder-o"></i> Nova subpasta';
+                    } else {
+                        folderHeading.innerHTML = '<i class="fa fa-folder-o"></i> Nova pasta';
+                    }
                 }
                 if (folderNameInput) {
                     folderNameInput.value = '';
                 }
                 if (folderSubmitBtn) {
-                    folderSubmitBtn.innerHTML = '<i class="fa fa-check"></i> Criar pasta';
+                    folderSubmitBtn.innerHTML = '<i class="fa fa-check"></i> ' + ((targetParentId || folderId) ? 'Criar subpasta' : 'Criar pasta');
                 }
                 openModal('folder');
                 setTimeout(function () { if (folderNameInput) folderNameInput.focus(); }, 60);
@@ -608,6 +625,10 @@ humhub.module('drive', function (module, require, $) {
             // Open Rename Folder modal
             var renBtn = evt.target.closest('[data-drv-rename-folder]');
             if (renBtn) {
+                var folderParentWrapRen = root.querySelector('[data-drv-folder-parent-wrap]');
+                if (folderParentWrapRen) {
+                    folderParentWrapRen.style.display = 'none';
+                }
                 if (folderForm) {
                     folderForm.setAttribute('action', renBtn.getAttribute('data-folder-url'));
                 }

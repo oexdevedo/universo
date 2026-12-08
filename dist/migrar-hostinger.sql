@@ -173,5 +173,27 @@ CREATE TABLE IF NOT EXISTS `finance_setting` (
 INSERT IGNORE INTO `finance_setting` (`key_name`, `value_text`, `updated_at`)
 VALUES ('initial_cash_cents', '15000000', UNIX_TIMESTAMP());
 
--- 6. Ativa módulos novos
+-- 6. Drive: Conexões Google Drive (OAuth2)
+CREATE TABLE IF NOT EXISTS `drive_google_connection` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `scope` varchar(16) NOT NULL DEFAULT 'personal',
+  `label` varchar(120) NOT NULL DEFAULT 'Google Drive',
+  `google_email` varchar(190) DEFAULT NULL,
+  `client_id` varchar(255) NOT NULL,
+  `client_secret_enc` text NOT NULL,
+  `access_token_enc` text DEFAULT NULL,
+  `refresh_token_enc` text DEFAULT NULL,
+  `token_expires_at` int DEFAULT NULL,
+  `root_folder_id` varchar(128) NOT NULL DEFAULT 'root',
+  `status` varchar(16) NOT NULL DEFAULT 'pending',
+  `last_error` varchar(500) DEFAULT NULL,
+  `created_at` int NOT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_drive_google_user` (`user_id`),
+  KEY `idx_drive_google_scope` (`scope`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Ativa módulos novos
 INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('nextcloud'), ('finance');
