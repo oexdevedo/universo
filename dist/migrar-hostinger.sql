@@ -1,0 +1,177 @@
+-- =============================================================================
+-- Migração consolidada Hostinger (MariaDB 10.11 / MySQL 8.0)
+-- Cria todas as tabelas dos módulos customizados sem apagar dados existentes.
+-- Importar no phpMyAdmin no banco `u837312464_marte`.
+-- =============================================================================
+
+SET NAMES utf8mb4;
+
+-- 1. Tarefas: Quadros Kanban & Checklists
+CREATE TABLE IF NOT EXISTS `task_board` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `color` varchar(24) NOT NULL DEFAULT 'blue',
+  `icon` varchar(40) NOT NULL DEFAULT 'fa-columns',
+  `creator_id` int NOT NULL,
+  `position` int NOT NULL DEFAULT 0,
+  `created_at` int NOT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_board_position` (`position`, `id`),
+  KEY `idx_task_board_creator` (`creator_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Garante coluna board_id na tabela task (ignora se já existir)
+SET @col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'task' AND COLUMN_NAME = 'board_id'
+);
+SET @sql_board := IF(@col_exists = 0,
+  'ALTER TABLE `task` ADD COLUMN `board_id` int NULL AFTER `id`, ADD KEY `idx_task_board_id` (`board_id`)',
+  'SELECT 1'
+);
+PREPARE stmt FROM @sql_board; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+CREATE TABLE IF NOT EXISTS `task_checklist` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `title` varchar(160) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `board_id` int DEFAULT NULL,
+  `color` varchar(24) NOT NULL DEFAULT 'blue',
+  `due_date` varchar(10) DEFAULT NULL,
+  `creator_id` int NOT NULL,
+  `created_at` int NOT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_checklist_creator` (`creator_id`),
+  KEY `idx_task_checklist_board` (`board_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `task_checklist_item` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `checklist_id` int NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `is_done` tinyint(1) NOT NULL DEFAULT 0,
+  `position` int NOT NULL DEFAULT 0,
+  `completed_at` int DEFAULT NULL,
+  `created_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_checklist_item_list` (`checklist_id`, `position`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `task_board` (`name`, `description`, `color`, `icon`, `creator_id`, `position`, `created_at`, `updated_at`)
+SELECT 'Operação & Gestão', 'Rotinas administrativas, contratos, financeiro e metas da equipe.', 'blue', 'fa-columns', 1, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
+WHERE NOT EXISTS (SELECT 1 FROM `task_board`);
+
+INSERT INTO `task_board` (`name`, `description`, `color`, `icon`, `creator_id`, `position`, `created_at`, `updated_at`)
+SELECT 'Marketing & Lançamento', 'Campanhas, conteúdo, blog, webinar, eventos e redes sociais.', 'coral', 'fa-rocket', 1, 2, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()
+WHERE (SELECT COUNT(*) FROM `task_board`) < 2;
+
+-- 2. Cursos (LMS): Compartilhamento com Espaços e Grupos
+CREATE TABLE IF NOT EXISTS `lms_course_share` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `course_id` int NOT NULL,
+  `target_type` varchar(16) NOT NULL,
+  `target_id` int NOT NULL,
+  `shared_by` int NOT NULL,
+  `created_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_lms_course_share` (`course_id`, `target_type`, `target_id`),
+  KEY `idx_lms_course_share_course` (`course_id`),
+  KEY `idx_lms_course_share_target` (`target_type`, `target_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. Chat: Salas de Videochamada (Nextcloud Talk / Google Meet) & Compartilhamentos
+CREATE TABLE IF NOT EXISTS `chat_call_room` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `provider` varchar(16) NOT NULL DEFAULT 'meet',
+  `title` varchar(160) NOT NULL,
+  `url` varchar(500) NOT NULL,
+  `scope` varchar(16) NOT NULL DEFAULT 'team',
+  `created_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_chat_call_room_user` (`user_id`),
+  KEY `idx_chat_call_room_provider` (`provider`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `chat_share` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `owner_id` int NOT NULL,
+  `shared_with_user_id` int NOT NULL DEFAULT 0,
+  `target_type` varchar(32) NOT NULL,
+  `target_id` varchar(64) NOT NULL DEFAULT '',
+  `target_label` varchar(180) NOT NULL DEFAULT '',
+  `permission` varchar(16) NOT NULL DEFAULT 'view',
+  `created_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_chat_share_target_recipient` (`target_type`, `target_id`, `shared_with_user_id`),
+  KEY `idx_chat_share_recipient` (`shared_with_user_id`, `target_type`),
+  KEY `idx_chat_share_owner` (`owner_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. Nextcloud: Conexões WebDAV / OCS
+CREATE TABLE IF NOT EXISTS `nextcloud_connection` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `scope` varchar(16) NOT NULL DEFAULT 'personal',
+  `label` varchar(120) NOT NULL,
+  `base_url` varchar(255) NOT NULL,
+  `username` varchar(190) NOT NULL,
+  `password_enc` text NOT NULL,
+  `root_path` varchar(255) NOT NULL DEFAULT '/',
+  `verify_ssl` tinyint(1) NOT NULL DEFAULT 1,
+  `is_default` tinyint(1) NOT NULL DEFAULT 0,
+  `status` varchar(16) NOT NULL DEFAULT 'active',
+  `server_version` varchar(64) DEFAULT NULL,
+  `quota_used` bigint DEFAULT NULL,
+  `quota_total` bigint DEFAULT NULL,
+  `last_checked_at` int DEFAULT NULL,
+  `last_error` varchar(500) DEFAULT NULL,
+  `created_at` int NOT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_nc_conn_user` (`user_id`),
+  KEY `idx_nc_conn_scope` (`scope`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Financeiro & API Tutu
+CREATE TABLE IF NOT EXISTS `finance_transaction` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `type` varchar(16) NOT NULL DEFAULT 'income',
+  `source` varchar(24) NOT NULL DEFAULT 'manual',
+  `external_id` varchar(120) DEFAULT NULL,
+  `title` varchar(190) NOT NULL,
+  `category` varchar(64) NOT NULL DEFAULT 'Outros',
+  `amount_cents` bigint NOT NULL DEFAULT 0,
+  `status` varchar(16) NOT NULL DEFAULT 'paid',
+  `due_date` date NOT NULL,
+  `paid_at` int DEFAULT NULL,
+  `is_recurring` tinyint(1) NOT NULL DEFAULT 0,
+  `crm_customer_id` int DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_by` int NOT NULL,
+  `created_at` int NOT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_fin_tx_type_date` (`type`, `due_date`),
+  KEY `idx_fin_tx_status` (`status`),
+  KEY `idx_fin_tx_crm` (`crm_customer_id`),
+  KEY `idx_fin_tx_source_ext` (`source`, `external_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `finance_setting` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `key_name` varchar(64) NOT NULL,
+  `value_text` varchar(255) NOT NULL DEFAULT '0',
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `key_name` (`key_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `finance_setting` (`key_name`, `value_text`, `updated_at`)
+VALUES ('initial_cash_cents', '15000000', UNIX_TIMESTAMP());
+
+-- 6. Ativa módulos novos
+INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('nextcloud'), ('finance');
