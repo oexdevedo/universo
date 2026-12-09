@@ -23,99 +23,121 @@ $csrfToken = Yii::$app->request->getCsrfToken();
 $sendUrl = Url::to(['/notification/overview/send']);
 $clearAllUrl = Url::to(['/notification/overview/clear-all']);
 $deleteBaseUrl = Url::to(['/notification/overview/delete', 'id' => 0]);
+$isEmptyOverview = str_contains($overview, 'No notifications found') || str_contains($overview, 'Nenhuma notificação encontrada');
 ?>
-<div class="container">
-    <div class="row">
-        <div class="col-lg-9 layout-content-container">
-            <!-- Compose Notification Card (toggleable) -->
-            <div class="panel panel-default" id="notif-compose-panel" style="display:none;margin-bottom:16px;">
-                <div class="panel-heading">
-                    <strong><i class="fa fa-paper-plane"></i> Escrever Notificação</strong>
-                    <button type="button" class="btn btn-light btn-sm float-end" id="notif-compose-close" aria-label="Fechar">&times;</button>
-                </div>
-                <div class="panel-body">
-                    <form method="post" action="<?= Html::encode($sendUrl) ?>">
-                        <input type="hidden" name="<?= Html::encode($csrfParam) ?>" value="<?= Html::encode($csrfToken) ?>">
-                        <div class="row" style="margin-bottom:12px;">
-                            <div class="col-md-6" style="margin-bottom:10px;">
-                                <label class="control-label" for="notif-target"><strong>Destinatário</strong></label>
-                                <select id="notif-target" name="target" class="form-control">
-                                    <option value="all">👥 Todos os usuários</option>
-                                    <option value="self">👤 Somente para mim (lembrete/teste)</option>
-                                    <?php if (!empty($spaces)): ?>
-                                        <optgroup label="Espaços">
-                                            <?php foreach ($spaces as $sp): ?>
-                                                <option value="space:<?= (int)$sp->id ?>">Espaço: <?= Html::encode($sp->name) ?></option>
-                                            <?php endforeach; ?>
-                                        </optgroup>
-                                    <?php endif; ?>
-                                    <?php if (!empty($users)): ?>
-                                        <optgroup label="Usuários">
-                                            <?php foreach ($users as $u): ?>
-                                                <option value="user:<?= (int)$u->id ?>"><?= Html::encode($u->displayName) ?> (@<?= Html::encode($u->username) ?>)</option>
-                                            <?php endforeach; ?>
-                                        </optgroup>
-                                    <?php endif; ?>
-                                </select>
-                            </div>
-                            <div class="col-md-6" style="margin-bottom:10px;">
-                                <label class="control-label" for="notif-url"><strong>Link de destino (opcional)</strong></label>
-                                <input type="text" id="notif-url" name="url" class="form-control" placeholder="Ex.: /notas, /crm ou https://...">
-                            </div>
-                        </div>
-                        <div style="margin-bottom:12px;">
-                            <label class="control-label" for="notif-message"><strong>Mensagem da notificação</strong></label>
-                            <textarea id="notif-message" name="message" class="form-control" rows="3" maxlength="500" required placeholder="Escreva o aviso ou lembrete que aparecerá no sino de notificações..."></textarea>
-                        </div>
-                        <div class="text-end">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fa fa-paper-plane"></i> Enviar Notificação
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
 
-            <div class="panel panel-default">
-                <div class="panel-heading">
-                    <?= Yii::t('NotificationModule.base', '<strong>Notification</strong> Overview') ?>
-                    <div class="float-end" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <button type="button" class="btn btn-primary btn-sm" id="notif-compose-toggle">
-                            <i class="fa fa-plus"></i> Escrever
-                        </button>
-                        <?= Button::light()
-                            ->icon('check')
-                            ->action('notification.markAsSeen', ['/notification/list/mark-as-seen'])
-                            ->id('notification_overview_markseen')
-                            ->sm()
-                            ->tooltip(Yii::t('NotificationModule.base', 'Mark all as seen')) ?>
-                        <form method="post" action="<?= Html::encode($clearAllUrl) ?>" style="display:inline;margin:0;" onsubmit="return window.confirm('Excluir TODAS as suas notificações?');">
-                            <input type="hidden" name="<?= Html::encode($csrfParam) ?>" value="<?= Html::encode($csrfToken) ?>">
-                            <button type="submit" class="btn btn-light btn-sm" title="Excluir todas as notificações">
-                                <i class="fa fa-trash-o"></i> Limpar todas
-                            </button>
-                        </form>
-                        <?= Button::light()
-                            ->icon('cog')
-                            ->link(['/notification/user'])
-                            ->sm()
-                            ->tooltip(Yii::t('NotificationModule.base', 'Notification Settings')) ?>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <?= $overview ?>
-                </div>
+<div class="notif-page">
+    <!-- Hero Header -->
+    <header class="notif-header">
+        <div class="notif-header-left">
+            <div class="notif-brand-icon" aria-hidden="true">
+                <i class="fa fa-bell"></i>
+            </div>
+            <div>
+                <h1>Central de Notificações</h1>
+                <p>Acompanhe alertas do sistema, envie avisos para colegas ou Espaços e mantenha sua caixa limpa.</p>
             </div>
         </div>
-        <aside class="col-lg-3 layout-sidebar-container" aria-label="<?= Html::encode(Yii::t('base', 'Sidebar')) ?>">
-            <div class="panel panel-default">
-                <div class="panel-heading">
-                    <strong><?= Yii::t('NotificationModule.base', 'Filter') ?></strong>
-                    <hr style="margin-bottom:0">
+        <div class="notif-header-actions">
+            <button type="button" class="btn btn-primary notif-btn-compose" id="notif-compose-toggle">
+                <i class="fa fa-paper-plane"></i> Escrever Notificação
+            </button>
+            <?= Button::light('Marcar lidas')
+                ->icon('check')
+                ->action('notification.markAsSeen', ['/notification/list/mark-as-seen'])
+                ->id('notification_overview_markseen')
+                ->cssClass('notif-btn-action')
+                ->tooltip(Yii::t('NotificationModule.base', 'Mark all as seen')) ?>
+            <form method="post" action="<?= Html::encode($clearAllUrl) ?>" class="notif-inline-form" onsubmit="return window.confirm('Excluir TODAS as suas notificações?');">
+                <input type="hidden" name="<?= Html::encode($csrfParam) ?>" value="<?= Html::encode($csrfToken) ?>">
+                <button type="submit" class="btn btn-default notif-btn-action notif-btn-danger" title="Excluir todas as notificações">
+                    <i class="fa fa-trash-o"></i> Limpar todas
+                </button>
+            </form>
+            <a class="btn btn-default notif-btn-icon" href="<?= Url::to(['/notification/user']) ?>" title="<?= Html::encode(Yii::t('NotificationModule.base', 'Notification Settings')) ?>">
+                <i class="fa fa-cog"></i>
+            </a>
+        </div>
+    </header>
+
+    <!-- Compose Notification Card (toggleable) -->
+    <section class="notif-card notif-compose-card" id="notif-compose-panel" hidden>
+        <div class="notif-card-head">
+            <h2><i class="fa fa-paper-plane"></i> Nova Notificação</h2>
+            <button type="button" class="notif-close-btn" id="notif-compose-close" aria-label="Fechar">&times;</button>
+        </div>
+        <form method="post" action="<?= Html::encode($sendUrl) ?>" class="notif-compose-form">
+            <input type="hidden" name="<?= Html::encode($csrfParam) ?>" value="<?= Html::encode($csrfToken) ?>">
+            <div class="notif-form-grid">
+                <div class="notif-field">
+                    <label for="notif-target">Destinatário</label>
+                    <select id="notif-target" name="target" class="form-control">
+                        <option value="all">👥 Todos os usuários</option>
+                        <option value="self">👤 Somente para mim (lembrete / teste)</option>
+                        <?php if (!empty($spaces)): ?>
+                            <optgroup label="Espaços">
+                                <?php foreach ($spaces as $sp): ?>
+                                    <option value="space:<?= (int)$sp->id ?>">Espaço: <?= Html::encode($sp->name) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endif; ?>
+                        <?php if (!empty($users)): ?>
+                            <optgroup label="Usuários">
+                                <?php foreach ($users as $u): ?>
+                                    <option value="user:<?= (int)$u->id ?>"><?= Html::encode($u->displayName) ?> (@<?= Html::encode($u->username) ?>)</option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endif; ?>
+                    </select>
                 </div>
-                <div class="panel-body">
-                    <?= NotificationFilterForm::widget(['filterForm' => $filterForm]) ?>
+                <div class="notif-field">
+                    <label for="notif-url">Link de destino (opcional)</label>
+                    <input type="text" id="notif-url" name="url" class="form-control" placeholder="Ex.: /notas, /crm ou https://...">
                 </div>
+            </div>
+            <div class="notif-field">
+                <label for="notif-message">Mensagem</label>
+                <textarea id="notif-message" name="message" class="form-control" rows="3" maxlength="500" required placeholder="Escreva o aviso ou lembrete que aparecerá no sino de notificações..."></textarea>
+            </div>
+            <div class="notif-form-actions">
+                <button type="button" class="btn btn-default" id="notif-compose-cancel">Cancelar</button>
+                <button type="submit" class="btn btn-primary notif-btn-compose">
+                    <i class="fa fa-paper-plane"></i> Enviar Agora
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Main 2-column Grid -->
+    <div class="notif-grid">
+        <!-- Notifications Feed -->
+        <section class="notif-card notif-list-card">
+            <div class="notif-card-head">
+                <h2><i class="fa fa-inbox"></i> Suas Notificações</h2>
+            </div>
+            <div class="notif-list-body">
+                <?php if ($isEmptyOverview): ?>
+                    <div class="notif-empty-state">
+                        <div class="notif-empty-icon"><i class="fa fa-bell-slash-o"></i></div>
+                        <h3>Tudo em dia por aqui!</h3>
+                        <p>Você não tem nenhuma notificação para este filtro no momento.</p>
+                        <button type="button" class="btn btn-primary notif-btn-compose" id="notif-empty-compose-btn">
+                            <i class="fa fa-paper-plane"></i> Escrever Notificação
+                        </button>
+                    </div>
+                <?php else: ?>
+                    <?= $overview ?>
+                <?php endif; ?>
+            </div>
+        </section>
+
+        <!-- Filter Sidebar -->
+        <aside class="notif-card notif-filter-card" aria-label="Filtros de notificação">
+            <div class="notif-card-head">
+                <h2><i class="fa fa-sliders"></i> Filtros</h2>
+            </div>
+            <div class="notif-filter-body">
+                <?= NotificationFilterForm::widget(['filterForm' => $filterForm]) ?>
             </div>
         </aside>
     </div>
@@ -129,19 +151,25 @@ $notifJsCfg = Json::encode([
 $notifJs = "(function(){\nvar ncfg = " . $notifJsCfg . ";\n" . <<<'JS'
 var panel = document.getElementById('notif-compose-panel');
 var toggleBtn = document.getElementById('notif-compose-toggle');
+var emptyComposeBtn = document.getElementById('notif-empty-compose-btn');
 var closeBtn = document.getElementById('notif-compose-close');
-if (toggleBtn && panel) {
-    toggleBtn.addEventListener('click', function() {
-        panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'block' : 'none';
-        if (panel.style.display === 'block') {
-            var msg = document.getElementById('notif-message');
-            if (msg) msg.focus();
-        }
-    });
+var cancelBtn = document.getElementById('notif-compose-cancel');
+
+function openCompose(forceOpen) {
+    if (!panel) return;
+    var show = forceOpen ? true : panel.hidden;
+    panel.hidden = !show;
+    if (show) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        var msg = document.getElementById('notif-message');
+        if (msg) msg.focus();
+    }
 }
-if (closeBtn && panel) {
-    closeBtn.addEventListener('click', function() { panel.style.display = 'none'; });
-}
+
+if (toggleBtn) toggleBtn.addEventListener('click', function() { openCompose(false); });
+if (emptyComposeBtn) emptyComposeBtn.addEventListener('click', function() { openCompose(true); });
+if (closeBtn) closeBtn.addEventListener('click', function() { if (panel) panel.hidden = true; });
+if (cancelBtn) cancelBtn.addEventListener('click', function() { if (panel) panel.hidden = true; });
 
 document.addEventListener('click', function(e) {
     var btn = e.target.closest('[data-notif-delete]');

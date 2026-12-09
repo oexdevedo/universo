@@ -111,12 +111,50 @@ if (!$isGuest) {
                 return;
             }
 
+            var mobileToggle = evt.target.closest('#modern-rail-mobile-toggle');
+            if (mobileToggle) {
+                evt.preventDefault();
+                var isOpen = document.body.classList.toggle('modern-rail-open');
+                mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                mobileToggle.setAttribute('aria-label', isOpen ? 'Recolher menu' : 'Expandir menu');
+                var ico = mobileToggle.querySelector('i');
+                if (ico) ico.className = isOpen ? 'fa fa-times' : 'fa fa-bars';
+                var bd = document.getElementById('modern-rail-backdrop');
+                if (bd) bd.hidden = !isOpen;
+                return;
+            }
+
+            if (evt.target.closest('#modern-rail-backdrop')) {
+                document.body.classList.remove('modern-rail-open');
+                var mt = document.getElementById('modern-rail-mobile-toggle');
+                if (mt) {
+                    mt.setAttribute('aria-expanded', 'false');
+                    mt.setAttribute('aria-label', 'Expandir menu');
+                    var ic = mt.querySelector('i');
+                    if (ic) ic.className = 'fa fa-bars';
+                }
+                var bd2 = document.getElementById('modern-rail-backdrop');
+                if (bd2) bd2.hidden = true;
+                return;
+            }
+
             var railLink = evt.target.closest('.modern-rail-item[data-rail-prefixes]');
             if (railLink && railLink.getAttribute('href')) {
                 try {
                     var url = new URL(railLink.href, window.location.origin);
                     syncRailActive(url.pathname);
                 } catch (e) {}
+                if (window.innerWidth <= 768 && document.body.classList.contains('modern-rail-open')) {
+                    document.body.classList.remove('modern-rail-open');
+                    var mt2 = document.getElementById('modern-rail-mobile-toggle');
+                    if (mt2) {
+                        mt2.setAttribute('aria-expanded', 'false');
+                        var ic2 = mt2.querySelector('i');
+                        if (ic2) ic2.className = 'fa fa-bars';
+                    }
+                    var bd3 = document.getElementById('modern-rail-backdrop');
+                    if (bd3) bd3.hidden = true;
+                }
             }
         });
 
@@ -189,6 +227,17 @@ JS);
         <?php $this->beginBody() ?>
 
         <?php if (!$isGuest): ?>
+            <!-- start: mobile expand/collapse toggle & backdrop -->
+            <button type="button"
+                    class="modern-rail-mobile-toggle"
+                    id="modern-rail-mobile-toggle"
+                    aria-label="Expandir menu"
+                    aria-expanded="false"
+                    title="Menu">
+                <i class="fa fa-bars"></i>
+            </button>
+            <div class="modern-rail-backdrop" id="modern-rail-backdrop" hidden></div>
+
             <!-- start: floating side navigation (replaces the top bars) -->
             <nav class="modern-rail" aria-label="<?= Html::encode(Yii::t('base', 'Sidebar')) ?>">
                 <?php if ($identity !== null): ?>
@@ -380,6 +429,20 @@ JS);
         </main>
 
         <?php if (!$isGuest && $identity !== null) : ?>
+            <a class="modern-fab-brand"
+               id="modern-fab-brand"
+               href="<?= Url::to(['/dashboard/dashboard']) ?>"
+               title="<?= Html::encode($siteName) ?> — Início"
+               aria-label="<?= Html::encode($siteName) ?>">
+                <?php if (Yii::$app->img->icon->exists()): ?>
+                    <img class="modern-fab-brand-img"
+                         src="<?= Html::encode(Yii::$app->img->icon->getUrl(['width' => 96, 'height' => 96])) ?>"
+                         alt="<?= Html::encode($siteName) ?>">
+                <?php else: ?>
+                    <span aria-hidden="true"><?= Html::encode($brandInitial) ?></span>
+                <?php endif; ?>
+            </a>
+
             <?php
             $fabNotifUnread = class_exists(Notification::class)
                 ? (int) Notification::findUnseen($identity)->count()
