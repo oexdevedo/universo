@@ -52,6 +52,14 @@ $csrfToken = Yii::$app->request->csrfToken;
         </div>
 
         <div class="crm-hero-actions">
+            <button type="button"
+                    class="linkhub-hero-ghost"
+                    data-crm-share-open="1"
+                    data-customer-id=""
+                    data-share-label="Toda a base de clientes do CRM"
+                    title="Compartilhar base de clientes com colegas ou toda a equipe">
+                <i class="fa fa-share-alt"></i> Compartilhar Base
+            </button>
             <?php if (Yii::$app->hasModule('unne')): ?>
                 <a class="linkhub-hero-ghost"
                    href="<?= Url::to(['/unne/default/index', 'tab' => 'crm']) ?>"
@@ -236,19 +244,13 @@ $csrfToken = Yii::$app->request->csrfToken;
                                         <a class="crm-mini-btn" href="<?= Url::to(['/crm/default/view', 'id' => $c->id]) ?>" title="Abrir ficha">
                                             <i class="fa fa-eye"></i>
                                         </a>
-                                        <?php if ($c->chatwoot_conversation_id): ?>
-                                            <a class="crm-mini-btn is-wa"
-                                               href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwId' => (int)$c->chatwoot_conversation_id]) ?>"
-                                               title="Abrir conversa no Chat (WhatsApp)">
-                                                <i class="fa fa-whatsapp"></i>
-                                            </a>
-                                        <?php elseif ($waUrl): ?>
+                                        <?php if ($waUrl): ?>
                                             <a class="crm-mini-btn is-wa"
                                                href="<?= Html::encode($waUrl) ?>"
                                                target="_blank"
                                                rel="noopener noreferrer"
                                                data-pjax-prevent
-                                               title="Abrir no WhatsApp">
+                                               title="Abrir conversa direta no WhatsApp">
                                                 <i class="fa fa-whatsapp"></i>
                                             </a>
                                         <?php endif; ?>
@@ -362,3 +364,5 @@ $csrfToken = Yii::$app->request->csrfToken;
         </section>
     <?php endif; ?>
 </div>
+
+<?= $this->render('_share_modal') ?>

@@ -2,24 +2,34 @@
 
 namespace humhub\modules\finance\components;
 
+use humhub\modules\crm\models\Customer;
+use humhub\modules\crm\models\Interaction;
+use humhub\modules\crm\Module as CrmModule;
 use humhub\modules\finance\models\Transaction;
 use Yii;
 use yii\db\Query;
 
 /**
- * Pure-PHP cURL client & webhook importer for connecting the Finance module to Tutu API.
+ * Pure-PHP cURL client & webhook importer for connecting Universo (Finance, CRM & Executive)
+ * to the Tutu API (transactions, users -> CRM, and admin strategic metrics).
  */
 class TutuApiClient
 {
     private const SETTING_KEYS = [
         'tutu_api_url',
         'tutu_transactions_endpoint',
+        'tutu_users_endpoint',
+        'tutu_admin_metrics_endpoint',
         'tutu_auth_mode',
         'tutu_api_token_enc',
         'tutu_webhook_secret',
         'tutu_verify_ssl',
         'tutu_last_sync_at',
         'tutu_last_sync_status',
+        'tutu_users_sync_at',
+        'tutu_users_sync_status',
+        'tutu_admin_sync_at',
+        'tutu_admin_snapshot_json',
     ];
 
     public static function getEncryptionSecret(): string
@@ -59,14 +69,20 @@ class TutuApiClient
     {
         $cfg = [
             'api_url' => '',
-            'endpoint' => '/api/transactions',
-            'auth_mode' => 'bearer', // bearer | x-api-key
+            'endpoint' => '/finance',
+            'users_endpoint' => '/users',
+            'admin_endpoint' => '/ceo/overview',
+            'auth_mode' => 'x-api-key', // bearer | x-api-key
             'has_token' => false,
             'token' => '',
             'webhook_secret' => '',
             'verify_ssl' => true,
             'last_sync_at' => 0,
             'last_sync_status' => '',
+            'users_sync_at' => 0,
+            'users_sync_status' => '',
+            'admin_sync_at' => 0,
+            'admin_snapshot' => [],
             'is_configured' => false,
         ];
 
@@ -75,21 +91,27 @@ class TutuApiClient
         }
 
         $rows = (new Query())
-            ->select(['key_name', 'value_text'])
+            ->select(['value_text', 'key_name'])
             ->from('finance_setting')
             ->where(['in', 'key_name', self::SETTING_KEYS])
             ->indexBy('key_name')
             ->column();
 
         $cfg['api_url'] = rtrim(trim((string)($rows['tutu_api_url'] ?? '')), '/');
-        $cfg['endpoint'] = '/' . ltrim(trim((string)($rows['tutu_transactions_endpoint'] ?? '/api/transactions')), '/');
-        $cfg['auth_mode'] = ($rows['tutu_auth_mode'] ?? 'bearer') === 'x-api-key' ? 'x-api-key' : 'bearer';
+        $cfg['endpoint'] = '/' . ltrim(trim((string)($rows['tutu_transactions_endpoint'] ?? '/finance')), '/');
+        $cfg['users_endpoint'] = '/' . ltrim(trim((string)($rows['tutu_users_endpoint'] ?? '/users')), '/');
+        $cfg['admin_endpoint'] = '/' . ltrim(trim((string)($rows['tutu_admin_metrics_endpoint'] ?? '/ceo/overview')), '/');
+        $cfg['auth_mode'] = ($rows['tutu_auth_mode'] ?? 'x-api-key') === 'bearer' ? 'bearer' : 'x-api-key';
         $enc = (string)($rows['tutu_api_token_enc'] ?? '');
         $cfg['has_token'] = $enc !== '';
         $cfg['token'] = self::decryptToken($enc);
         $cfg['verify_ssl'] = ($rows['tutu_verify_ssl'] ?? '1') !== '0';
         $cfg['last_sync_at'] = (int)($rows['tutu_last_sync_at'] ?? 0);
         $cfg['last_sync_status'] = (string)($rows['tutu_last_sync_status'] ?? '');
+        $cfg['users_sync_at'] = (int)($rows['tutu_users_sync_at'] ?? 0);
+        $cfg['users_sync_status'] = (string)($rows['tutu_users_sync_status'] ?? '');
+        $cfg['admin_sync_at'] = (int)($rows['tutu_admin_sync_at'] ?? 0);
+        $cfg['admin_snapshot'] = self::loadAdminSnapshot();
 
         $secret = trim((string)($rows['tutu_webhook_secret'] ?? ''));
         if ($secret === '') {
@@ -149,13 +171,30 @@ class TutuApiClient
 
         $decoded = json_decode($resp['body'], true);
         if (!is_array($decoded)) {
-            return ['ok' => false, 'message' => 'A API respondeu HTTP ' . $resp['code'] . ', mas o corpo não é JSON válido.'];
+            return ['ok' => false, 'message' => 'A API respondeu HTTP ' . $resp['code'] . ', mas o corpo não é JSON válido. Verifique se a URL aponta para a Edge Function do Supabase (.../functions/v1/admin-ceo-api).'];
+        }
+
+        if (isset($decoded['receita']) && isset($decoded['usuarios'])) {
+            $mrr = (float)($decoded['receita']['mrr_brl'] ?? 0);
+            $tot = (int)($decoded['usuarios']['total_clientes'] ?? 0);
+            return [
+                'ok' => true,
+                'message' => sprintf('Conectado ao Tutu Admin CEO API! (%d cliente(s) · MRR R$ %s).', $tot, number_format($mrr, 2, ',', '.')),
+                'count' => $tot,
+            ];
+        }
+        if (($decoded['service'] ?? '') === 'tutu-admin-ceo-api' && !empty($decoded['ok'])) {
+            return [
+                'ok' => true,
+                'message' => 'Conectado ao Tutu Admin CEO API (health OK, modo: ' . ($decoded['auth_mode'] ?? 'api_key') . ').',
+                'count' => 1,
+            ];
         }
 
         $items = self::extractItems($decoded);
         return [
             'ok' => true,
-            'message' => 'Conectado à API do Tutu com sucesso! (' . count($items) . ' lançamento(s) encontrados).',
+            'message' => 'Conectado à API do Tutu com sucesso! (' . count($items) . ' registro(s) encontrados).',
             'count' => count($items),
         ];
     }
@@ -392,5 +431,359 @@ class TutuApiClient
             'body' => is_string($body) ? $body : '',
             'error' => $err,
         ];
+    }
+
+    /**
+     * Pulls users from Tutu API and upserts them into the CRM (crm_customer) table.
+     *
+     * @return array{ok: bool, message: string, imported?: int, updated?: int}
+     */
+    public static function syncUsersToCrm(int $actorUserId): array
+    {
+        $cfg = self::loadConfig();
+        if (!$cfg['is_configured']) {
+            return ['ok' => false, 'message' => 'Configure a URL e o Token da API do Tutu antes de sincronizar usuários.'];
+        }
+        if (!class_exists(Customer::class)) {
+            return ['ok' => false, 'message' => 'O módulo CRM não está ativo.'];
+        }
+
+        $url = $cfg['api_url'] . $cfg['users_endpoint'];
+        if (!str_contains($url, 'limit=')) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . 'limit=200';
+        }
+        $resp = self::httpGet($url, $cfg['auth_mode'], $cfg['token'], (bool)$cfg['verify_ssl']);
+        if ($resp['error'] !== '' || $resp['code'] < 200 || $resp['code'] >= 300) {
+            $msg = $resp['error'] !== ''
+                ? ('Erro ao conectar na API de usuários do Tutu: ' . $resp['error'])
+                : ('API de usuários do Tutu respondeu HTTP ' . $resp['code']);
+            self::saveSetting('tutu_users_sync_at', (string)time());
+            self::saveSetting('tutu_users_sync_status', 'Erro: ' . mb_substr($msg, 0, 200));
+            return ['ok' => false, 'message' => $msg];
+        }
+
+        $decoded = json_decode($resp['body'], true);
+        if (!is_array($decoded)) {
+            return ['ok' => false, 'message' => 'Resposta inválida (não JSON) da API de usuários do Tutu.'];
+        }
+
+        $users = self::extractUsers($decoded);
+        // Save full rich users payload snapshot for /tutu admin view
+        @file_put_contents(
+            Yii::getAlias('@runtime/tutu_users_snapshot.json'),
+            json_encode([
+                'synced_at' => time(),
+                'resumo' => $decoded['resumo'] ?? null,
+                'paginacao' => $decoded['paginacao'] ?? null,
+                'items' => $users,
+            ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+        );
+        $res = self::upsertUsersToCrm($users, $actorUserId);
+        $summary = sprintf('Usuários Tutu → CRM: %d novo(s), %d atualizado(s).', $res['imported'], $res['updated']);
+        self::saveSetting('tutu_users_sync_at', (string)time());
+        self::saveSetting('tutu_users_sync_status', $summary);
+
+        return [
+            'ok' => true,
+            'message' => $summary,
+            'imported' => $res['imported'],
+            'updated' => $res['updated'],
+        ];
+    }
+
+    /**
+     * Upserts normalized Tutu user objects into crm_customer (deduplicated by email or phone).
+     *
+     * @param array<int, array<string, mixed>> $users
+     * @return array{imported: int, updated: int}
+     */
+    public static function upsertUsersToCrm(array $users, int $actorUserId): array
+    {
+        if (!class_exists(Customer::class)) {
+            return ['imported' => 0, 'updated' => 0];
+        }
+
+        $imported = 0;
+        $updated = 0;
+        $uid = $actorUserId > 0 ? $actorUserId : 1;
+
+        foreach ($users as $raw) {
+            if (!is_array($raw)) {
+                continue;
+            }
+            $name = trim((string)($raw['name'] ?? $raw['full_name'] ?? $raw['nome'] ?? $raw['username'] ?? ''));
+            $email = strtolower(trim((string)($raw['email'] ?? $raw['mail'] ?? '')));
+            $phone = trim((string)($raw['whatsapp'] ?? $raw['phone'] ?? $raw['telefone'] ?? $raw['celular'] ?? ''));
+            if ($name === '' && $email !== '') {
+                $name = explode('@', $email)[0];
+            }
+            if ($name === '') {
+                continue;
+            }
+
+            $customer = null;
+            if ($email !== '') {
+                $customer = Customer::find()->where(['email' => $email])->one();
+            }
+            if ($customer === null && $phone !== '') {
+                $customer = Customer::find()->where(['or', ['whatsapp' => $phone], ['phone' => $phone]])->one();
+            }
+
+            $isNew = ($customer === null);
+            if ($isNew) {
+                $customer = new Customer();
+                $customer->source = 'tutu';
+                $customer->owner_id = $uid;
+                $customer->created_by = $uid;
+            }
+
+            $customer->name = mb_substr($name, 0, 180);
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $customer->email = mb_substr($email, 0, 180);
+            }
+            if ($phone !== '') {
+                $customer->phone = mb_substr($phone, 0, 40);
+                $customer->whatsapp = mb_substr($phone, 0, 40);
+            }
+
+            $company = trim((string)($raw['company'] ?? $raw['empresa'] ?? ''));
+            if ($company !== '') {
+                $customer->company = mb_substr($company, 0, 180);
+            }
+
+            $doc = trim((string)($raw['document'] ?? $raw['cpf'] ?? $raw['cnpj'] ?? ''));
+            if ($doc !== '') {
+                $customer->document = mb_substr($doc, 0, 40);
+                $digits = preg_replace('/\D+/', '', $doc);
+                if (strlen((string)$digits) >= 14) {
+                    $customer->account_type = 'business';
+                }
+            }
+
+            $rawAccType = strtolower(trim((string)($raw['account_type'] ?? $raw['tipo_conta'] ?? '')));
+            if (in_array($rawAccType, ['business', 'pj', 'mei', 'empresa'], true)) {
+                $customer->account_type = 'business';
+            }
+
+            $plan = trim((string)($raw['plan'] ?? $raw['plano'] ?? ''));
+            $rawStatus = strtolower(trim((string)($raw['status'] ?? '')));
+            $rawCat = strtolower(trim((string)($raw['categoria'] ?? '')));
+            $isPaying = !empty($raw['is_paying'])
+                || !empty($raw['paying'])
+                || $rawStatus === 'pago'
+                || $rawCat === 'paying'
+                || in_array(strtolower($plan), ['monthly', 'semiannually', 'annually', 'pro', 'premium', 'business', 'enterprise', 'pago', 'assinante'], true);
+            if ($isNew) {
+                $customer->stage = $isPaying ? CrmModule::STAGE_WON : CrmModule::STAGE_LEAD;
+            } elseif ($isPaying && $customer->stage === CrmModule::STAGE_LEAD) {
+                $customer->stage = CrmModule::STAGE_WON;
+            }
+
+            if (isset($raw['mrr']) && is_numeric($raw['mrr'])) {
+                $customer->deal_value = (float)$raw['mrr'];
+            } elseif (isset($raw['deal_value']) && is_numeric($raw['deal_value'])) {
+                $customer->deal_value = (float)$raw['deal_value'];
+            } elseif (isset($raw['ltv']) && is_numeric($raw['ltv'])) {
+                $customer->deal_value = (float)$raw['ltv'];
+            }
+
+            $tags = ['tutu'];
+            if ($plan !== '') {
+                $tags[] = mb_strtolower($plan);
+            }
+            if (!empty($raw['status'])) {
+                $tags[] = mb_strtolower((string)$raw['status']);
+            }
+            $existingTags = array_filter(array_map('trim', explode(',', (string)$customer->tags)));
+            $mergedTags = array_unique(array_merge($existingTags, $tags));
+            $customer->tags = mb_substr(implode(', ', $mergedTags), 0, 255);
+            $customer->updated_by = $uid;
+
+            if ($customer->save()) {
+                if ($isNew) {
+                    $imported++;
+                    if (class_exists(Interaction::class)) {
+                        $inter = new Interaction();
+                        $inter->customer_id = (int)$customer->id;
+                        $inter->type = 'note';
+                        $inter->summary = 'Usuário importado automaticamente via API do Tutu' . ($plan !== '' ? " (Plano: {$plan})" : '') . '.';
+                        $inter->created_by = $uid;
+                        $inter->save(false);
+                    }
+                } else {
+                    $updated++;
+                }
+            }
+        }
+
+        return ['imported' => $imported, 'updated' => $updated];
+    }
+
+    /**
+     * Pulls strategic Admin KPIs from the Tutu Admin API and saves a local snapshot.
+     *
+     * @return array{ok: bool, message: string, snapshot?: array<string, mixed>}
+     */
+    public static function syncAdminMetrics(): array
+    {
+        $cfg = self::loadConfig();
+        if (!$cfg['is_configured']) {
+            return ['ok' => false, 'message' => 'Configure a URL e o Token da API do Tutu primeiro.'];
+        }
+
+        $url = $cfg['api_url'] . $cfg['admin_endpoint'];
+        $resp = self::httpGet($url, $cfg['auth_mode'], $cfg['token'], (bool)$cfg['verify_ssl']);
+        if ($resp['error'] !== '' || $resp['code'] < 200 || $resp['code'] >= 300) {
+            $msg = $resp['error'] !== ''
+                ? ('Erro ao conectar nas métricas Admin do Tutu: ' . $resp['error'])
+                : ('API Admin do Tutu respondeu HTTP ' . $resp['code']);
+            return ['ok' => false, 'message' => $msg];
+        }
+
+        $decoded = json_decode($resp['body'], true);
+        if (!is_array($decoded)) {
+            return ['ok' => false, 'message' => 'Resposta inválida (não JSON) da API Admin do Tutu.'];
+        }
+
+        $snap = self::normalizeAdminMetrics($decoded);
+        self::saveAdminSnapshot($snap);
+        self::saveSetting('tutu_admin_sync_at', (string)time());
+
+        return [
+            'ok' => true,
+            'message' => 'Métricas do Admin do Tutu sincronizadas com sucesso!',
+            'snapshot' => $snap,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function normalizeAdminMetrics(array $payload): array
+    {
+        // Support native Tutu 2.0 Supabase Edge Function (admin-ceo-api /ceo/overview)
+        if (isset($payload['receita']) && is_array($payload['receita']) && isset($payload['usuarios']) && is_array($payload['usuarios'])) {
+            $rec = $payload['receita'];
+            $usr = $payload['usuarios'];
+            $abd = is_array($payload['abandono'] ?? null) ? $payload['abandono'] : [];
+            $eng = is_array($payload['engajamento'] ?? null) ? $payload['engajamento'] : [];
+            $err = is_array($payload['erros'] ?? null) ? $payload['erros'] : [];
+            $prd = is_array($payload['produto'] ?? null) ? $payload['produto'] : [];
+            $mnt = is_array($payload['mentorias'] ?? null) ? $payload['mentorias'] : [];
+
+            return [
+                'total_users' => (int)($usr['total_clientes'] ?? 0),
+                'active_users' => (int)($eng['mau'] ?? 0),
+                'new_users_month' => (int)($usr['novos_periodo'] ?? $usr['novos_7d'] ?? 0),
+                'paying_users' => (int)($usr['pagantes'] ?? 0),
+                'conversion_rate' => (float)($abd['taxa_conversao_trial_pct'] ?? 0),
+                'churn_rate' => (float)($abd['taxa_abandono_uso_30d_pct'] ?? 0),
+                'mrr' => (float)($rec['mrr_brl'] ?? 0),
+                'arr' => (float)($rec['arr_projetado_brl'] ?? 0),
+                'arpu' => (float)($rec['arpu_brl'] ?? 0),
+                'ltv' => 0.0,
+                'cac' => 0.0,
+                'nps' => null,
+                'periodo_dias' => (int)($payload['periodo_dias'] ?? 30),
+                'gerado_em' => (string)($payload['gerado_em'] ?? ''),
+                'receita' => $rec,
+                'usuarios' => $usr,
+                'abandono' => $abd,
+                'engajamento' => $eng,
+                'erros' => $err,
+                'produto' => $prd,
+                'mentorias' => $mnt,
+                'top_usuarios_em_risco' => is_array($payload['top_usuarios_em_risco'] ?? null) ? $payload['top_usuarios_em_risco'] : [],
+                'synced_at' => time(),
+            ];
+        }
+
+        $src = isset($payload['data']) && is_array($payload['data'])
+            ? $payload['data']
+            : (isset($payload['metrics']) && is_array($payload['metrics']) ? $payload['metrics'] : $payload);
+
+        $pick = static function (array $keys, $default = null) use ($src) {
+            foreach ($keys as $k) {
+                if (array_key_exists($k, $src) && $src[$k] !== null && $src[$k] !== '') {
+                    return $src[$k];
+                }
+            }
+            return $default;
+        };
+
+        return [
+            'total_users' => (int)$pick(['total_users', 'users_total', 'usuarios_totais', 'totalUsers'], 0),
+            'active_users' => (int)$pick(['active_users', 'mau', 'usuarios_ativos', 'activeUsers'], 0),
+            'new_users_month' => (int)$pick(['new_users_month', 'new_users', 'novos_usuarios', 'newUsersMonth'], 0),
+            'paying_users' => (int)$pick(['paying_users', 'subscribers', 'assinantes', 'pagantes', 'payingUsers'], 0),
+            'conversion_rate' => (float)$pick(['conversion_rate', 'taxa_conversao', 'conversionRate'], 0),
+            'churn_rate' => (float)$pick(['churn_rate', 'churn', 'taxa_churn', 'churnRate'], 0),
+            'mrr' => (float)$pick(['mrr', 'receita_recorrente'], 0),
+            'arr' => (float)$pick(['arr'], 0),
+            'arpu' => (float)$pick(['arpu', 'ticket_medio'], 0),
+            'ltv' => (float)$pick(['ltv'], 0),
+            'cac' => (float)$pick(['cac'], 0),
+            'nps' => $pick(['nps'], null),
+            'synced_at' => time(),
+        ];
+    }
+
+    public static function saveAdminSnapshot(array $snapshot): void
+    {
+        $path = Yii::getAlias('@runtime/tutu_admin_snapshot.json');
+        @file_put_contents($path, json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function loadAdminSnapshot(): array
+    {
+        $path = Yii::getAlias('@runtime/tutu_admin_snapshot.json');
+        if (!is_file($path)) {
+            return [];
+        }
+        $raw = @file_get_contents($path);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function loadUsersSnapshot(): array
+    {
+        $path = Yii::getAlias('@runtime/tutu_users_snapshot.json');
+        if (!is_file($path)) {
+            return [];
+        }
+        $raw = @file_get_contents($path);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function extractUsers(array $payload): array
+    {
+        foreach (['users', 'usuarios', 'customers', 'clientes', 'data', 'items', 'results'] as $key) {
+            if (isset($payload[$key]) && is_array($payload[$key])) {
+                $val = $payload[$key];
+                if (array_is_list($val)) {
+                    return $val;
+                }
+                if (isset($val['items']) && is_array($val['items'])) {
+                    return $val['items'];
+                }
+            }
+        }
+        if (array_is_list($payload)) {
+            return $payload;
+        }
+        if (isset($payload['email']) || isset($payload['name']) || isset($payload['nome'])) {
+            return [$payload];
+        }
+        return [];
     }
 }

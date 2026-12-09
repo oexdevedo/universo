@@ -232,6 +232,13 @@ JS);
                         <i class="fa fa-folder-open-o"></i>
                     </a>
                 <?php endif; ?>
+                <?php if (Yii::$app->hasModule('notes')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/notas') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/notas"
+                       href="<?= Url::to(['/notes/default/index']) ?>" title="Bloco de Notas (Markdown)" aria-label="Bloco de Notas">
+                        <i class="fa fa-sticky-note-o"></i>
+                    </a>
+                <?php endif; ?>
                 <?php if (Yii::$app->hasModule('crm')) : ?>
                     <a class="modern-rail-item<?= $isActive('/crm') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/crm"
@@ -273,6 +280,13 @@ JS);
                        aria-label="E-mail">
                         <i class="fa fa-envelope-o"></i>
                         <span class="modern-rail-badge"<?= $wmUnread > 0 ? '' : ' hidden' ?>><?= $wmUnread > 99 ? '99+' : (int)$wmUnread ?></span>
+                    </a>
+                <?php endif; ?>
+                <?php if ($identity !== null && $identity->isSystemAdmin() && Yii::$app->hasModule('tutu')): ?>
+                    <a class="modern-rail-item<?= $isActive('/tutu') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/tutu"
+                       href="<?= Url::to(['/tutu/default/index']) ?>" title="Tutu Admin (Somente Administradores)" aria-label="Tutu Admin">
+                        <i class="fa fa-shield"></i>
                     </a>
                 <?php endif; ?>
                 <?php if ($identity !== null && $identity->isSystemAdmin()): ?>

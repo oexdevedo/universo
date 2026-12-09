@@ -44,20 +44,24 @@ $csrfToken = Yii::$app->request->csrfToken;
         </div>
 
         <div class="linkhub-header-btns">
-            <?php if ($customer->chatwoot_conversation_id): ?>
-                <a class="btn btn-default crm-btn-wa"
-                   href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwId' => (int)$customer->chatwoot_conversation_id]) ?>">
-                    <i class="fa fa-whatsapp"></i> Chat (Chatwoot)
-                </a>
-            <?php elseif ($waUrl): ?>
+            <?php if ($waUrl): ?>
                 <a class="btn btn-default crm-btn-wa"
                    href="<?= Html::encode($waUrl) ?>"
                    target="_blank"
                    rel="noopener noreferrer"
-                   data-pjax-prevent>
+                   data-pjax-prevent
+                   title="Abrir conversa direta no WhatsApp">
                     <i class="fa fa-whatsapp"></i> WhatsApp
                 </a>
             <?php endif; ?>
+            <button type="button"
+                    class="btn btn-default"
+                    data-crm-share-open="1"
+                    data-customer-id="<?= (int)$customer->id ?>"
+                    data-share-label="Cliente: <?= Html::encode($customer->name) ?>"
+                    title="Compartilhar este cliente com colegas">
+                <i class="fa fa-share-alt"></i> Compartilhar
+            </button>
             <a class="btn btn-primary" href="<?= Url::to(['/crm/default/update', 'id' => $customer->id]) ?>">
                 <i class="fa fa-pencil"></i> Editar dados
             </a>
@@ -183,3 +187,5 @@ $csrfToken = Yii::$app->request->csrfToken;
         </section>
     </div>
 </div>
+
+<?= $this->render('_share_modal') ?>

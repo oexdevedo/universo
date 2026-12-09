@@ -1,0 +1,10 @@
+{
+  "id": "tutu",
+  "name": "Tutu Admin",
+  "description": "Painel administrativo integrado do Tutu, disponível exclusivamente para contas Administradoras do HumHub.",
+  "keywords": ["tutu", "admin", "painel", "gestao", "administracao"],
+  "version": "1.0.0",
+  "humhub": {
+    "minVersion": "1.15"
+  }
+}

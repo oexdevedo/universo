@@ -1,0 +1,10 @@
+{
+  "id": "executive",
+  "name": "Painel Estratégico",
+  "description": "Dashboard executivo para tomada de decisão: unifica dados do Admin do Tutu, CRM (com importação de usuários do Tutu), Financeiro, Tarefas, Suporte e Administração.",
+  "keywords": ["dashboard", "estrategico", "kpi", "tutu", "admin", "crm", "startup"],
+  "version": "1.0.0",
+  "humhub": {
+    "minVersion": "1.15"
+  }
+}

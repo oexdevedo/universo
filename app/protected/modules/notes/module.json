@@ -1,0 +1,10 @@
+{
+  "id": "notes",
+  "name": "Bloco de Notas",
+  "description": "Bloco de notas em Markdown com visualização ao vivo, exportação .md e uso dentro e fora dos Espaços.",
+  "keywords": ["notes", "markdown", "notas", "docs", "spaces"],
+  "version": "1.0.0",
+  "humhub": {
+    "minVersion": "1.15"
+  }
+}

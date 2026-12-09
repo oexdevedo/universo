@@ -16,5 +16,8 @@ return [
         'crm/interaction/<id:\d+>' => 'crm/default/add-interaction',
         'crm/interaction-delete/<id:\d+>' => 'crm/default/delete-interaction',
         'crm/export' => 'crm/default/export',
+        'crm/share/list' => 'crm/default/share-list',
+        'crm/share/add' => 'crm/default/share-add',
+        'crm/share/remove' => 'crm/default/share-remove',
     ],
 ];

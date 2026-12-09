@@ -4,6 +4,7 @@ namespace humhub\modules\crm\controllers;
 
 use humhub\components\access\ControllerAccess;
 use humhub\components\Controller;
+use humhub\modules\crm\models\CrmShare;
 use humhub\modules\crm\models\Customer;
 use humhub\modules\crm\models\Interaction;
 use humhub\modules\crm\Module;
@@ -32,7 +33,17 @@ class DefaultController extends Controller
         $accountType = array_key_exists((string)$accountType, Module::getAccountTypes()) ? (string)$accountType : '';
         $source = array_key_exists((string)$source, Module::getSources()) ? (string)$source : '';
 
-        $allCustomers = Customer::find()->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_DESC])->all();
+        $vis = CrmShare::resolveVisibilityForUser(Yii::$app->user->identity);
+        $baseQuery = Customer::find()->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_DESC]);
+        if (!$vis['allVisible']) {
+            $cond = ['or', ['in', 'owner_id', $vis['ownerIds']], ['in', 'created_by', $vis['ownerIds']]];
+            if (!empty($vis['customerIds'])) {
+                $cond[] = ['in', 'id', $vis['customerIds']];
+            }
+            $baseQuery->andWhere($cond);
+        }
+
+        $allCustomers = (clone $baseQuery)->all();
         $totalCount = count($allCustomers);
         $openCount = 0;
         $pipelineValue = 0.0;
@@ -53,7 +64,7 @@ class DefaultController extends Controller
             }
         }
 
-        $query = Customer::find()->with('owner')->orderBy(['updated_at' => SORT_DESC, 'id' => SORT_DESC]);
+        $query = (clone $baseQuery)->with('owner');
         if ($q !== '') {
             $query->andWhere([
                 'or',
@@ -345,5 +356,87 @@ class DefaultController extends Controller
             throw new NotFoundHttpException('Cliente não encontrado.');
         }
         return $customer;
+    }
+
+    public function actionShareList($customerId = '')
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!CrmShare::tableExists()) {
+            return ['ok' => true, 'shares' => []];
+        }
+        $user = Yii::$app->user->identity;
+        $q = CrmShare::find()->with(['owner', 'recipient', 'customer'])->orderBy(['created_at' => SORT_DESC]);
+        if ($customerId !== '' && (int)$customerId > 0) {
+            $q->andWhere(['customer_id' => (int)$customerId]);
+        } else {
+            $q->andWhere(['customer_id' => null]);
+        }
+        if (!$user->isSystemAdmin()) {
+            $q->andWhere(['or', ['owner_id' => (int)$user->id], ['shared_with_user_id' => (int)$user->id], ['shared_with_user_id' => 0]]);
+        }
+
+        $items = [];
+        foreach ($q->all() as $s) {
+            $items[] = $s->toArrayPayload();
+        }
+        return ['ok' => true, 'shares' => $items];
+    }
+
+    public function actionShareAdd()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!Yii::$app->request->isPost) {
+            return ['ok' => false, 'error' => 'Método inválido.'];
+        }
+        if (!CrmShare::tableExists()) {
+            return ['ok' => false, 'error' => 'Tabela crm_share ainda não foi migrada.'];
+        }
+        $me = (int)Yii::$app->user->id;
+        $sharedWith = (int)Yii::$app->request->post('sharedWithUserId', -1);
+        $rawCid = trim((string)Yii::$app->request->post('customerId', ''));
+        $customerId = ($rawCid !== '' && (int)$rawCid > 0) ? (int)$rawCid : null;
+        $perm = (string)Yii::$app->request->post('permission', CrmShare::PERM_VIEW) === CrmShare::PERM_EDIT
+            ? CrmShare::PERM_EDIT
+            : CrmShare::PERM_VIEW;
+
+        if ($sharedWith < 0 || $sharedWith === $me) {
+            return ['ok' => false, 'error' => 'Selecione um colega ou Toda a equipe.'];
+        }
+
+        $existing = CrmShare::findOne([
+            'owner_id' => $me,
+            'shared_with_user_id' => $sharedWith,
+            'customer_id' => $customerId,
+        ]);
+        if ($existing !== null) {
+            $existing->permission = $perm;
+            $existing->save(false);
+            return ['ok' => true, 'message' => 'Permissão atualizada!', 'share' => $existing->toArrayPayload()];
+        }
+
+        $s = new CrmShare();
+        $s->owner_id = $me;
+        $s->shared_with_user_id = $sharedWith;
+        $s->customer_id = $customerId;
+        $s->permission = $perm;
+        if (!$s->save()) {
+            return ['ok' => false, 'error' => 'Não foi possível salvar o compartilhamento.'];
+        }
+        return ['ok' => true, 'message' => 'Base de clientes compartilhada com sucesso!', 'share' => $s->toArrayPayload()];
+    }
+
+    public function actionShareRemove()
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        if (!Yii::$app->request->isPost) {
+            return ['ok' => false, 'error' => 'Método inválido.'];
+        }
+        $id = (int)Yii::$app->request->post('id', 0);
+        $s = CrmShare::findOne($id);
+        if ($s === null || !$s->canManage()) {
+            return ['ok' => false, 'error' => 'Compartilhamento não encontrado ou sem permissão.'];
+        }
+        $s->delete();
+        return ['ok' => true];
     }
 }

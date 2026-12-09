@@ -214,3 +214,99 @@ CREATE TABLE IF NOT EXISTS `unne_connection` (
 
 -- 8. Ativa módulos novos
 INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('nextcloud'), ('finance'), ('unne');
+
+
+-- 7. CRM: Compartilhamento da Base de Clientes
+CREATE TABLE IF NOT EXISTS `crm_share` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `owner_id` int NOT NULL,
+  `shared_with_user_id` int NOT NULL DEFAULT 0,
+  `customer_id` int DEFAULT NULL,
+  `permission` varchar(16) NOT NULL DEFAULT 'view',
+  `created_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_crm_share_owner` (`owner_id`),
+  KEY `idx_crm_share_recipient` (`shared_with_user_id`),
+  KEY `idx_crm_share_customer` (`customer_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Tutu Admin (somente administradores HumHub)
+CREATE TABLE IF NOT EXISTS `tutu_admin_config` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `admin_url` varchar(500) NOT NULL DEFAULT '',
+  `api_url` varchar(500) NOT NULL DEFAULT '',
+  `api_token_enc` text DEFAULT NULL,
+  `embed_mode` varchar(16) NOT NULL DEFAULT 'iframe',
+  `updated_by` int DEFAULT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('tutu');
+
+-- 7. CRM: Compartilhamento de base de clientes
+CREATE TABLE IF NOT EXISTS `crm_share` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `owner_id` int NOT NULL,
+  `shared_with_user_id` int NOT NULL DEFAULT 0,
+  `customer_id` int DEFAULT NULL,
+  `permission` varchar(16) NOT NULL DEFAULT 'view',
+  `created_at` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_crm_share_owner` (`owner_id`),
+  KEY `idx_crm_share_recipient` (`shared_with_user_id`),
+  KEY `idx_crm_share_customer` (`customer_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Tutu Admin (Exclusivo Administradores HumHub)
+CREATE TABLE IF NOT EXISTS `tutu_admin_config` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `admin_url` varchar(500) NOT NULL DEFAULT '',
+  `api_url` varchar(500) NOT NULL DEFAULT '',
+  `api_token_enc` text DEFAULT NULL,
+  `embed_mode` varchar(16) NOT NULL DEFAULT 'iframe',
+  `updated_by` int DEFAULT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('tutu');
+
+-- ============================================================
+-- Módulo Bloco de Notas em Markdown (global /notas + Spaces)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `note_entry` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `space_id` INT NULL,
+    `owner_id` INT NOT NULL,
+    `updated_by` INT NULL,
+    `title` VARCHAR(190) NOT NULL,
+    `folder` VARCHAR(80) NOT NULL DEFAULT 'Geral',
+    `tags` VARCHAR(255) NULL,
+    `color` VARCHAR(20) NOT NULL DEFAULT 'blue',
+    `content_md` MEDIUMTEXT NOT NULL,
+    `is_pinned` TINYINT(1) NOT NULL DEFAULT 0,
+    `is_archived` TINYINT(1) NOT NULL DEFAULT 0,
+    `created_at` INT NOT NULL,
+    `updated_at` INT NOT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_note_entry_space` (`space_id`, `is_archived`),
+    KEY `idx_note_entry_owner` (`owner_id`, `is_archived`),
+    KEY `idx_note_entry_updated` (`is_pinned`, `updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('notes');
+
+CREATE TABLE IF NOT EXISTS `note_share` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `note_id` INT NOT NULL,
+    `owner_id` INT NOT NULL,
+    `shared_with_user_id` INT NULL,
+    `shared_with_space_id` INT NULL,
+    `permission` VARCHAR(16) NOT NULL DEFAULT 'view',
+    `created_at` INT NOT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_note_share_note` (`note_id`),
+    KEY `idx_note_share_user` (`shared_with_user_id`),
+    KEY `idx_note_share_space` (`shared_with_space_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

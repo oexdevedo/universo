@@ -77,6 +77,7 @@ class Module extends \humhub\components\Module
     public static function getSources(): array
     {
         return [
+            'tutu' => ['label' => 'App Tutu (API)', 'icon' => 'fa-plug'],
             'whatsapp' => ['label' => 'WhatsApp / Chatwoot', 'icon' => 'fa-whatsapp'],
             'landing' => ['label' => 'Landing Page', 'icon' => 'fa-rocket'],
             'instagram' => ['label' => 'Instagram', 'icon' => 'fa-instagram'],
