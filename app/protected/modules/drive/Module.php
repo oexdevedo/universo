@@ -21,7 +21,8 @@ class Module extends \humhub\components\Module
     public const VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'm4v'];
     public const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'aac', 'flac', 'oga'];
     public const PDF_EXTENSIONS = ['pdf'];
-    public const DOCUMENT_EXTENSIONS = ['doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'ppt', 'pptx', 'odp'];
+    public const DOCUMENT_EXTENSIONS = ['doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'markdown', 'json', 'yml', 'yaml', 'xml', 'log', 'ini', 'sql', 'ppt', 'pptx', 'odp'];
+    public const TEXT_PREVIEW_EXTENSIONS = ['md', 'markdown', 'txt', 'json', 'csv', 'yml', 'yaml', 'xml', 'log', 'ini', 'sql'];
     public const SPREADSHEET_EXTENSIONS = ['xls', 'xlsx', 'ods', 'csv'];
     public const ARCHIVE_EXTENSIONS = ['zip', 'rar', '7z', 'tar', 'gz'];
 

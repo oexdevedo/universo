@@ -10,6 +10,7 @@ humhub.module('drive', function (module, require, $) {
 
         var folderId = root.getAttribute('data-folder-id') || '';
         var uploadUrl = root.getAttribute('data-upload-url') || '';
+        var contentUrlTemplate = root.getAttribute('data-content-url-template') || '';
         var folderCreateUrl = root.getAttribute('data-folder-create-url') || '';
         var shareInfoUrl = root.getAttribute('data-share-info-url') || '';
         var shareSaveUrl = root.getAttribute('data-share-save-url') || '';
@@ -125,24 +126,96 @@ humhub.module('drive', function (module, require, $) {
         var upQueue = root.querySelector('[data-drv-upload-queue]');
         var upDoneBtn = root.querySelector('[data-drv-upload-done]');
         var filePicker = root.querySelector('[data-drv-file-picker]');
+        var folderPicker = root.querySelector('[data-drv-folder-picker]');
         var modalDropzone = root.querySelector('[data-drv-modal-dropzone]');
         var dropOverlay = root.querySelector('[data-drv-drop-overlay]');
         var uploadedCount = 0;
 
+        function extractDroppedFiles(dataTransfer) {
+            return new Promise(function (resolve) {
+                var items = dataTransfer && dataTransfer.items ? Array.prototype.slice.call(dataTransfer.items) : [];
+                var hasEntryApi = items.length > 0 && typeof items[0].webkitGetAsEntry === 'function';
+                if (!hasEntryApi) {
+                    resolve(Array.prototype.slice.call((dataTransfer && dataTransfer.files) || []));
+                    return;
+                }
+                var collected = [];
+                var pending = 0;
+                function doneCheck() {
+                    if (pending === 0) {
+                        resolve(collected);
+                    }
+                }
+                function walkEntry(entry, prefix) {
+                    if (!entry) return;
+                    if (entry.isFile) {
+                        pending++;
+                        entry.file(function (file) {
+                            file._drvRelativePath = prefix ? (prefix + '/' + file.name) : file.name;
+                            collected.push(file);
+                            pending--;
+                            doneCheck();
+                        }, function () {
+                            pending--;
+                            doneCheck();
+                        });
+                    } else if (entry.isDirectory) {
+                        var dirReader = entry.createReader();
+                        var nextPrefix = prefix ? (prefix + '/' + entry.name) : entry.name;
+                        pending++;
+                        function readBatch() {
+                            dirReader.readEntries(function (entries) {
+                                if (!entries || !entries.length) {
+                                    pending--;
+                                    doneCheck();
+                                    return;
+                                }
+                                entries.forEach(function (child) {
+                                    walkEntry(child, nextPrefix);
+                                });
+                                readBatch();
+                            }, function () {
+                                pending--;
+                                doneCheck();
+                            });
+                        }
+                        readBatch();
+                    }
+                }
+                items.forEach(function (item) {
+                    var entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+                    if (entry) {
+                        walkEntry(entry, '');
+                    }
+                });
+                doneCheck();
+            });
+        }
+
         function uploadFilesList(fileList) {
-            if (!fileList || !fileList.length || !uploadUrl) {
+            var arr = Array.prototype.slice.call(fileList || []).filter(function (f) {
+                return f && f.name !== '.DS_Store' && f.name !== 'Thumbs.db';
+            });
+            if (!arr.length || !uploadUrl) {
                 return;
             }
             openModal('upload');
 
-            Array.prototype.forEach.call(fileList, function (file) {
+            // Upload sequentially so nested directories are created cleanly without race conditions
+            var idx = 0;
+            function next() {
+                if (idx >= arr.length) {
+                    return;
+                }
+                var file = arr[idx++];
+                var relPath = file._drvRelativePath || file.webkitRelativePath || '';
                 var row = document.createElement('div');
                 row.className = 'drv-queue-item';
                 row.innerHTML =
                     '<div class="drv-queue-top"><strong class="drv-queue-name"></strong><span class="drv-queue-pct">0%</span></div>' +
                     '<div class="drv-queue-bar"><span style="width: 0%"></span></div>' +
                     '<div class="drv-queue-msg"></div>';
-                row.querySelector('.drv-queue-name').textContent = file.name;
+                row.querySelector('.drv-queue-name').textContent = relPath || file.name;
                 var pctEl = row.querySelector('.drv-queue-pct');
                 var barEl = row.querySelector('.drv-queue-bar > span');
                 var msgEl = row.querySelector('.drv-queue-msg');
@@ -155,6 +228,7 @@ humhub.module('drive', function (module, require, $) {
                     row.classList.add('is-error');
                     pctEl.textContent = 'Erro';
                     msgEl.textContent = 'Arquivo excede o limite de 250 MB.';
+                    next();
                     return;
                 }
 
@@ -163,6 +237,9 @@ humhub.module('drive', function (module, require, $) {
                 fd.append(csrfParam, csrfToken);
                 if (folderId) {
                     fd.append('folder_id', folderId);
+                }
+                if (relPath) {
+                    fd.append('relative_path', relPath);
                 }
                 if (upCourses && upCourses.checked) {
                     fd.append('use_in_courses', '1');
@@ -198,7 +275,8 @@ humhub.module('drive', function (module, require, $) {
                         row.classList.add('is-done');
                         pctEl.textContent = 'Enviado';
                         barEl.style.width = '100%';
-                        msgEl.textContent = res.file ? (res.file.size_label + ' · pronto para uso') : 'Concluído';
+                        var destNote = res.folder_path ? (' → ' + res.folder_path) : '';
+                        msgEl.textContent = (res.file ? res.file.size_label : 'Concluído') + destNote;
                         if (upDoneBtn) {
                             upDoneBtn.classList.remove('is-hidden');
                         }
@@ -207,16 +285,19 @@ humhub.module('drive', function (module, require, $) {
                         pctEl.textContent = 'Erro';
                         msgEl.textContent = (res && res.error) ? res.error : 'Não foi possível enviar este arquivo.';
                     }
+                    next();
                 };
 
                 xhr.onerror = function () {
                     row.classList.add('is-error');
                     pctEl.textContent = 'Erro';
                     msgEl.textContent = 'Falha de conexão durante o envio.';
+                    next();
                 };
 
                 xhr.send(fd);
-            });
+            }
+            next();
         }
 
         if (filePicker) {
@@ -224,6 +305,15 @@ humhub.module('drive', function (module, require, $) {
                 if (filePicker.files && filePicker.files.length) {
                     uploadFilesList(filePicker.files);
                     filePicker.value = '';
+                }
+            });
+        }
+
+        if (folderPicker) {
+            folderPicker.addEventListener('change', function () {
+                if (folderPicker.files && folderPicker.files.length) {
+                    uploadFilesList(folderPicker.files);
+                    folderPicker.value = '';
                 }
             });
         }
@@ -244,8 +334,12 @@ humhub.module('drive', function (module, require, $) {
                 });
             });
             modalDropzone.addEventListener('drop', function (e) {
-                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-                    uploadFilesList(e.dataTransfer.files);
+                if (e.dataTransfer) {
+                    extractDroppedFiles(e.dataTransfer).then(function (files) {
+                        if (files && files.length) {
+                            uploadFilesList(files);
+                        }
+                    });
                 }
             });
         }
@@ -274,8 +368,12 @@ humhub.module('drive', function (module, require, $) {
                     e.preventDefault();
                     dragDepth = 0;
                     dropOverlay.classList.remove('is-visible');
-                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-                        uploadFilesList(e.dataTransfer.files);
+                    if (e.dataTransfer) {
+                        extractDroppedFiles(e.dataTransfer).then(function (files) {
+                            if (files && files.length) {
+                                uploadFilesList(files);
+                            }
+                        });
                     }
                 }
             });
@@ -463,6 +561,175 @@ humhub.module('drive', function (module, require, $) {
         var previewDescEl = root.querySelector('[data-drv-preview-desc]');
         var previewDownloadEl = root.querySelector('[data-drv-preview-download]');
 
+        var TEXT_PREVIEW_EXTS = ['md', 'markdown', 'txt', 'json', 'csv', 'yml', 'yaml', 'xml', 'log', 'ini', 'sql'];
+
+        function isTextPreviewExt(ext) {
+            return TEXT_PREVIEW_EXTS.indexOf(String(ext || '').toLowerCase()) !== -1;
+        }
+
+        function escHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function mdInline(line) {
+            var s = escHtml(line);
+            s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+            s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+            s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+            s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            return s;
+        }
+
+        function renderSimpleMarkdown(md) {
+            var text = String(md || '').replace(/\r\n/g, '\n');
+            var blocks = [];
+            text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function (_, lang, code) {
+                var idx = blocks.length;
+                blocks.push('<pre><code>' + escHtml(code.replace(/\n$/, '')) + '</code></pre>');
+                return '@@DRV_CODE_' + idx + '@@';
+            });
+            var lines = text.split('\n');
+            var out = [];
+            var inUl = false;
+            var inOl = false;
+            var inTable = false;
+            function closeAll() {
+                if (inUl) { out.push('</ul>'); inUl = false; }
+                if (inOl) { out.push('</ol>'); inOl = false; }
+                if (inTable) { out.push('</tbody></table>'); inTable = false; }
+            }
+            for (var i = 0; i < lines.length; i++) {
+                var raw = lines[i];
+                var trim = raw.trim();
+                if (/^@@DRV_CODE_(\d+)@@$/.test(trim)) {
+                    closeAll();
+                    out.push(blocks[parseInt(trim.match(/\d+/)[0], 10)] || '');
+                    continue;
+                }
+                if (trim === '') { closeAll(); continue; }
+                if (/^---+$/.test(trim) || /^\*\*\*+$/.test(trim)) { closeAll(); out.push('<hr>'); continue; }
+                if (trim.indexOf('|') !== -1 && i + 1 < lines.length && /^\|?[\s:-]+\|[\s|:-]+$/.test(lines[i + 1].trim())) {
+                    closeAll();
+                    var ths = trim.replace(/^\||\|$/g, '').split('|').map(function (c) { return '<th>' + mdInline(c.trim()) + '</th>'; }).join('');
+                    out.push('<table><thead><tr>' + ths + '</tr></thead><tbody>');
+                    inTable = true;
+                    i++;
+                    continue;
+                }
+                if (inTable) {
+                    if (trim.indexOf('|') !== -1) {
+                        var tds = trim.replace(/^\||\|$/g, '').split('|').map(function (c) { return '<td>' + mdInline(c.trim()) + '</td>'; }).join('');
+                        out.push('<tr>' + tds + '</tr>');
+                        continue;
+                    }
+                    out.push('</tbody></table>');
+                    inTable = false;
+                }
+                var hm = raw.match(/^(#{1,6})\s+(.+)$/);
+                if (hm) { closeAll(); out.push('<h' + hm[1].length + '>' + mdInline(hm[2]) + '</h' + hm[1].length + '>'); continue; }
+                if (/^>\s?/.test(raw)) { closeAll(); out.push('<blockquote>' + mdInline(raw.replace(/^>\s?/, '')) + '</blockquote>'); continue; }
+                var ulm = raw.match(/^\s*[-*+]\s+(.+)$/);
+                if (ulm) {
+                    if (inOl) { out.push('</ol>'); inOl = false; }
+                    if (!inUl) { out.push('<ul>'); inUl = true; }
+                    out.push('<li>' + mdInline(ulm[1]) + '</li>');
+                    continue;
+                }
+                var olm = raw.match(/^\s*\d+\.\s+(.+)$/);
+                if (olm) {
+                    if (inUl) { out.push('</ul>'); inUl = false; }
+                    if (!inOl) { out.push('<ol>'); inOl = true; }
+                    out.push('<li>' + mdInline(olm[1]) + '</li>');
+                    continue;
+                }
+                closeAll();
+                out.push('<p>' + mdInline(raw) + '</p>');
+            }
+            closeAll();
+            return out.join('\n');
+        }
+
+        function renderTextOrMarkdownPreview(container, fileData) {
+            var viewer = document.createElement('div');
+            viewer.className = 'drv-md-viewer';
+            viewer.innerHTML = '<div class="drv-md-loading"><i class="fa fa-spinner fa-spin"></i> Carregando conteúdo...</div>';
+            container.appendChild(viewer);
+
+            var url = contentUrlTemplate.replace(/([=\/])0($|[&#?\/])/, '$1' + String(fileData.id) + '$2');
+            fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d || !d.ok) {
+                        viewer.innerHTML = '<div class="drv-md-loading">' + escHtml((d && d.error) || 'Não foi possível ler o arquivo.') + '</div>';
+                        return;
+                    }
+                    var isMd = !!d.is_markdown;
+                    var rawText = String(d.content || '');
+                    var bar = document.createElement('div');
+                    bar.className = 'drv-md-bar';
+
+                    var left = document.createElement('div');
+                    if (isMd) {
+                        left.className = 'drv-md-tabs';
+                        left.innerHTML = '<button type="button" class="is-active" data-md-tab="rendered">Visualizar Markdown</button><button type="button" data-md-tab="raw">Código .md</button>';
+                    } else {
+                        left.innerHTML = '<strong style="font-size:12px;">.' + escHtml(d.extension || 'txt').toUpperCase() + '</strong>';
+                    }
+
+                    var copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.className = 'btn btn-light btn-xs';
+                    copyBtn.innerHTML = '<i class="fa fa-copy"></i> Copiar conteúdo';
+                    copyBtn.addEventListener('click', function () {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(rawText).then(function () {
+                                showToast('Conteúdo copiado!');
+                            });
+                        }
+                    });
+
+                    bar.appendChild(left);
+                    bar.appendChild(copyBtn);
+
+                    var renderedEl = document.createElement('div');
+                    renderedEl.className = 'drv-md-body';
+                    if (isMd) {
+                        renderedEl.innerHTML = renderSimpleMarkdown(rawText);
+                    }
+
+                    var rawEl = document.createElement('pre');
+                    rawEl.className = 'drv-md-raw';
+                    rawEl.textContent = rawText;
+
+                    viewer.innerHTML = '';
+                    viewer.appendChild(bar);
+                    if (isMd) {
+                        rawEl.style.display = 'none';
+                        viewer.appendChild(renderedEl);
+                        viewer.appendChild(rawEl);
+                        left.querySelectorAll('[data-md-tab]').forEach(function (tBtn) {
+                            tBtn.addEventListener('click', function () {
+                                var mode = tBtn.getAttribute('data-md-tab');
+                                left.querySelectorAll('[data-md-tab]').forEach(function (b) { b.classList.toggle('is-active', b === tBtn); });
+                                renderedEl.style.display = mode === 'rendered' ? '' : 'none';
+                                rawEl.style.display = mode === 'raw' ? '' : 'none';
+                            });
+                        });
+                    } else {
+                        viewer.appendChild(rawEl);
+                    }
+                })
+                .catch(function () {
+                    viewer.innerHTML = '<div class="drv-md-loading">Erro de rede ao carregar o arquivo.</div>';
+                });
+        }
+
         function openPreviewModal(fileData) {
             previewFile = fileData;
             if (previewNameEl) {
@@ -509,6 +776,8 @@ humhub.module('drive', function (module, require, $) {
                     iframe.className = 'drv-preview-pdf';
                     iframe.title = fileData.name;
                     previewStageEl.appendChild(iframe);
+                } else if (isTextPreviewExt(fileData.extension)) {
+                    renderTextOrMarkdownPreview(previewStageEl, fileData);
                 } else {
                     var box = document.createElement('div');
                     box.className = 'drv-preview-fallback';
@@ -583,6 +852,23 @@ humhub.module('drive', function (module, require, $) {
                     upDoneBtn.classList.add('is-hidden');
                 }
                 openModal('upload');
+                return;
+            }
+
+            // Open Folder upload picker directly
+            if (evt.target.closest('[data-drv-open-folder-upload]')) {
+                if (upQueue) {
+                    upQueue.innerHTML = '';
+                }
+                uploadedCount = 0;
+                if (upDoneBtn) {
+                    upDoneBtn.classList.add('is-hidden');
+                }
+                if (folderPicker) {
+                    folderPicker.click();
+                } else {
+                    openModal('upload');
+                }
                 return;
             }
 

@@ -23,6 +23,7 @@ return [
         'drive/file/<id:\d+>/restore' => 'drive/default/file-restore',
         'drive/file/<id:\d+>/delete' => 'drive/default/file-delete',
         'drive/file/<id:\d+>/download' => 'drive/default/download',
+        'drive/file/<id:\d+>/content' => 'drive/default/file-content',
         'drive/trash/empty' => 'drive/default/empty-trash',
         'drive/share' => 'drive/default/share-info',
         'drive/share/save' => 'drive/default/share-save',

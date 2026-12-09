@@ -540,6 +540,27 @@ class DefaultController extends Controller
             $visibility = DriveFile::VISIBILITY_TEAM;
         }
 
+        // Support folder/directory uploads via relative_path (e.g. "Projeto/docs/manual.md")
+        $relativePath = trim((string)$req->post('relative_path', ''));
+        $resolvedFolderPath = '';
+        if ($relativePath !== '') {
+            $relativePath = str_replace('\\', '/', $relativePath);
+            $segments = array_values(array_filter(explode('/', $relativePath), static fn($s) => $s !== '' && $s !== '.' && $s !== '..'));
+            // Drop the trailing filename segment; keep directory segments
+            if (count($segments) > 1) {
+                array_pop($segments);
+                $folderVisibility = ($visibility === DriveFile::VISIBILITY_TEAM)
+                    ? DriveFolder::VISIBILITY_TEAM
+                    : DriveFolder::VISIBILITY_PRIVATE;
+                $resolved = $this->resolveOrCreateSubfolderPath($user, $folder, $segments, $folderVisibility);
+                if ($resolved !== null) {
+                    $folder = $resolved;
+                    $folderId = (int)$resolved->id;
+                    $resolvedFolderPath = implode(' / ', $segments);
+                }
+            }
+        }
+
         $file = new DriveFile();
         $file->folder_id = $folderId;
         $file->owner_id = (int)$user->id;
@@ -564,6 +585,97 @@ class DefaultController extends Controller
         return [
             'ok' => true,
             'file' => $file->toApiArray($user),
+            'folder_path' => $resolvedFolderPath,
+        ];
+    }
+
+    /**
+     * Walks or creates nested DriveFolder records matching a directory upload path.
+     *
+     * @param string[] $segments
+     */
+    private function resolveOrCreateSubfolderPath(User $user, ?DriveFolder $baseFolder, array $segments, string $visibility): ?DriveFolder
+    {
+        $current = $baseFolder;
+        $depth = 0;
+
+        foreach ($segments as $rawName) {
+            if ($depth >= 12) {
+                break;
+            }
+            $name = trim(mb_substr((string)$rawName, 0, 180, 'UTF-8'));
+            if ($name === '' || $name === '.' || $name === '..') {
+                continue;
+            }
+            $parentId = $current !== null ? (int)$current->id : null;
+            $existing = DriveFolder::find()
+                ->where([
+                    'parent_id' => $parentId,
+                    'name' => $name,
+                    'is_trashed' => 0,
+                ])
+                ->andFilterWhere($user->isSystemAdmin() ? [] : ['owner_id' => (int)$user->id])
+                ->one();
+
+            if ($existing !== null && $existing->canEdit($user)) {
+                $current = $existing;
+            } else {
+                $newFolder = new DriveFolder();
+                $newFolder->parent_id = $parentId;
+                $newFolder->owner_id = (int)$user->id;
+                $newFolder->name = $name;
+                $newFolder->color = '#3d5aff';
+                $newFolder->visibility = $visibility;
+                if (!$newFolder->save()) {
+                    return $current;
+                }
+                $current = $newFolder;
+            }
+            $depth++;
+        }
+
+        return $current;
+    }
+
+    /**
+     * Returns UTF-8 text content for Markdown (.md) and plain-text files in the preview modal.
+     */
+    public function actionFileContent($id)
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        /** @var User $user */
+        $user = Yii::$app->user->identity;
+        $file = $this->findFile((int)$id);
+
+        if (!$file->canView($user)) {
+            return ['ok' => false, 'error' => 'Sem permissão para visualizar este arquivo.'];
+        }
+
+        $ext = strtolower((string)$file->extension);
+        if (!in_array($ext, Module::TEXT_PREVIEW_EXTENSIONS, true)) {
+            return ['ok' => false, 'error' => 'Visualização de texto indisponível para o formato .' . $ext];
+        }
+
+        $path = $file->getDiskPath();
+        if (!is_file($path) || !is_readable($path)) {
+            return ['ok' => false, 'error' => 'Arquivo não encontrado no servidor.'];
+        }
+
+        $maxBytes = 1048576; // 1 MB
+        $raw = @file_get_contents($path, false, null, 0, $maxBytes);
+        if ($raw === false) {
+            return ['ok' => false, 'error' => 'Não foi possível ler o arquivo.'];
+        }
+        $truncated = filesize($path) > $maxBytes;
+
+        return [
+            'ok' => true,
+            'name' => (string)$file->name,
+            'original_name' => (string)$file->original_name,
+            'extension' => $ext,
+            'is_markdown' => in_array($ext, ['md', 'markdown'], true),
+            'truncated' => $truncated,
+            'content' => $raw,
         ];
     }
 

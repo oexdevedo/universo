@@ -103,6 +103,7 @@ $gdCount = ($user->isSystemAdmin()
      data-folder-id="<?= $currentFolderId !== null ? $currentFolderId : '' ?>"
      data-current-view="<?= Html::encode($view) ?>"
      data-upload-url="<?= Html::encode(Url::to(['/drive/default/upload'])) ?>"
+     data-content-url-template="<?= Html::encode(Url::to(['/drive/default/file-content', 'id' => 0])) ?>"
      data-folder-create-url="<?= Html::encode(Url::to(['/drive/default/folder-create'])) ?>"
      data-share-info-url="<?= Html::encode(Url::to(['/drive/default/share-info'])) ?>"
      data-share-save-url="<?= Html::encode(Url::to(['/drive/default/share-save'])) ?>"
@@ -117,8 +118,8 @@ $gdCount = ($user->isSystemAdmin()
         <div class="drv-drop-overlay" data-drv-drop-overlay="1" aria-hidden="true">
             <div class="drv-drop-overlay-box">
                 <i class="fa fa-cloud-upload"></i>
-                <strong>Solte os arquivos aqui para enviar</strong>
-                <span><?= $currentFolder !== null ? 'Destino: ' . Html::encode($currentFolder->name) : 'Destino: Meu Drive' ?> · até 250 MB por arquivo</span>
+                <strong>Solte arquivos ou pastas aqui para enviar</strong>
+                <span><?= $currentFolder !== null ? 'Destino: ' . Html::encode($currentFolder->name) : 'Destino: Meu Drive' ?> · mantém subpastas automaticamente · até 250 MB por arquivo</span>
             </div>
         </div>
     <?php endif; ?>
@@ -130,6 +131,9 @@ $gdCount = ($user->isSystemAdmin()
                 <?php if ($canUploadHere): ?>
                     <button type="button" class="btn btn-primary drv-new-btn" data-drv-open-upload="1">
                         <i class="fa fa-cloud-upload"></i> Enviar arquivos
+                    </button>
+                    <button type="button" class="btn btn-light drv-new-folder-btn" data-drv-open-folder-upload="1">
+                        <i class="fa fa-upload"></i> Enviar pasta
                     </button>
                     <button type="button" class="btn btn-light drv-new-folder-btn" data-drv-open-folder="1">
                         <i class="fa fa-folder-o"></i> <?= $currentFolder !== null ? 'Nova subpasta' : 'Nova pasta' ?>
@@ -830,12 +834,18 @@ $gdCount = ($user->isSystemAdmin()
 
                 <div class="drv-modal-dropzone" data-drv-modal-dropzone="1">
                     <input type="file" id="drv-multi-file-input" class="drv-hidden-input" multiple data-drv-file-picker="1">
+                    <input type="file" id="drv-folder-input" class="drv-hidden-input" webkitdirectory directory multiple data-drv-folder-picker="1">
                     <i class="fa fa-cloud-upload"></i>
-                    <strong>Arraste arquivos aqui ou clique para escolher</strong>
-                    <span>Imagens, vídeos (MP4, WebM, MOV), PDFs, documentos, planilhas e ZIP · até 250 MB por arquivo</span>
-                    <label class="btn btn-primary btn-sm" for="drv-multi-file-input">
-                        <i class="fa fa-folder-open-o"></i> Selecionar arquivos
-                    </label>
+                    <strong>Arraste arquivos ou pastas aqui, ou clique para escolher</strong>
+                    <span>Imagens, vídeos, PDFs, Markdown (.md), textos, planilhas e ZIP · subpastas são recriadas automaticamente</span>
+                    <div class="drv-upload-btn-row">
+                        <label class="btn btn-primary btn-sm" for="drv-multi-file-input">
+                            <i class="fa fa-file-o"></i> Selecionar arquivos
+                        </label>
+                        <label class="btn btn-light btn-sm" for="drv-folder-input">
+                            <i class="fa fa-folder-open-o"></i> Selecionar pasta
+                        </label>
+                    </div>
                 </div>
 
                 <div class="drv-upload-queue" data-drv-upload-queue="1"></div>
