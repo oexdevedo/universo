@@ -190,25 +190,47 @@ class IcsSync
             return [[], 'Informe a Chave de API do Cal.com (cal_live_...).'];
         }
 
-        // Try Cal.com API v2 first
-        [$body, $code, $err] = self::fetchWithHeaders('https://api.cal.com/v2/bookings?take=100', [
+        // Query Cal.com API v2 for upcoming, unconfirmed and recent past bookings
+        $headersV2 = [
             'Authorization: Bearer ' . $apiKey,
             'cal-api-version: 2024-08-13',
             'Accept: application/json',
-        ]);
+        ];
 
-        $rawBookings = null;
-        if ($err === null && $code >= 200 && $code < 300) {
-            $json = json_decode($body, true);
-            if (is_array($json) && isset($json['data']) && is_array($json['data'])) {
-                $rawBookings = $json['data'];
-            } elseif (is_array($json) && isset($json['bookings']) && is_array($json['bookings'])) {
-                $rawBookings = $json['bookings'];
+        $rawBookings = [];
+        $v2Worked = false;
+        $lastCode = 0;
+        $lastErr = null;
+        $lastBody = '';
+
+        foreach ([
+            'https://api.cal.com/v2/bookings?status=upcoming&take=100',
+            'https://api.cal.com/v2/bookings?status=unconfirmed&take=50',
+            'https://api.cal.com/v2/bookings?status=past&take=50&sortStart=desc',
+        ] as $ep) {
+            [$body, $code, $err] = self::fetchWithHeaders($ep, $headersV2);
+            $lastCode = $code;
+            $lastErr = $err;
+            $lastBody = $body;
+            if ($err === null && $code >= 200 && $code < 300) {
+                $json = json_decode($body, true);
+                $batch = null;
+                if (is_array($json) && isset($json['data']) && is_array($json['data'])) {
+                    $batch = $json['data'];
+                } elseif (is_array($json) && isset($json['bookings']) && is_array($json['bookings'])) {
+                    $batch = $json['bookings'];
+                }
+                if ($batch !== null) {
+                    $v2Worked = true;
+                    foreach ($batch as $row) {
+                        $rawBookings[] = $row;
+                    }
+                }
             }
         }
 
-        // Fallback to Cal.com API v1 if v2 did not return bookings
-        if ($rawBookings === null) {
+        // Fallback to Cal.com API v1 if v2 did not succeed
+        if (!$v2Worked) {
             [$body1, $code1, $err1] = self::fetchWithHeaders(
                 'https://api.cal.com/v1/bookings?apiKey=' . rawurlencode($apiKey),
                 ['Accept: application/json']
@@ -219,12 +241,21 @@ class IcsSync
                     $rawBookings = $json1['bookings'];
                 }
             } else {
-                $detail = $err ?: ($code > 0 ? "HTTP {$code}" : ($err1 ?: "HTTP {$code1}"));
+                $apiMsg = '';
+                $jErr = json_decode($lastBody, true);
+                if (is_array($jErr)) {
+                    $apiMsg = (string)($jErr['error']['message'] ?? $jErr['message'] ?? '');
+                }
+                $detail = $lastErr ?: ($lastCode > 0 ? "HTTP {$lastCode}" : ($err1 ?: "HTTP {$code1}"));
+                if ($apiMsg !== '') {
+                    $detail .= ' — ' . mb_substr($apiMsg, 0, 140);
+                }
                 return [[], 'Não foi possível autenticar na API do Cal.com (' . $detail . '). Verifique se a Chave de API (cal_live_...) está ativa.'];
             }
         }
 
         $items = [];
+        $seenUids = [];
         foreach ($rawBookings as $b) {
             if (!is_array($b)) {
                 continue;
@@ -246,6 +277,10 @@ class IcsSync
             }
 
             $uid = (string)($b['uid'] ?? $b['id'] ?? ('cal_' . md5($startStr . ($b['title'] ?? ''))));
+            if (isset($seenUids[$uid])) {
+                continue;
+            }
+            $seenUids[$uid] = true;
             $title = trim((string)($b['title'] ?? 'Agendamento Cal.com'));
 
             $attendeeParts = [];
