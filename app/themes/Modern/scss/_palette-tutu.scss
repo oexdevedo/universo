@@ -1385,3 +1385,100 @@
         padding-bottom: 24px !important;
     }
 }
+
+// =============================================================
+//  Sidebar & Floating Controls Responsiveness (all desktop & laptop viewports)
+// =============================================================
+@media (min-width: 768px) {
+    // Reserve symmetric horizontal breathing room so top-right logo & bottom-right FABs
+    // NEVER overlap page header buttons (e.g. "+ Criar novo espaço")
+    body:has(.modern-fab-brand) #main-content {
+        padding-right: 84px;
+    }
+
+    .modern-rail {
+        height: 100vh;
+        height: 100dvh;
+        padding: 12px 10px !important;
+        gap: 10px !important;
+        box-sizing: border-box;
+    }
+
+    .modern-rail-account--top .modern-rail-account-toggle {
+        width: clamp(42px, 5.6vh, 50px);
+        height: clamp(42px, 5.6vh, 50px);
+
+        img,
+        .modern-rail-avatar-img {
+            width: clamp(34px, 4.6vh, 42px) !important;
+            height: clamp(34px, 4.6vh, 42px) !important;
+        }
+    }
+
+    .modern-rail-pill {
+        width: 58px;
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: clamp(8px, 1.4vh, 14px) 0 !important;
+        gap: clamp(1px, 0.35vh, 4px) !important;
+        justify-content: flex-start;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .modern-rail-pill .modern-rail-item {
+        width: clamp(32px, 4.4vh, 40px);
+        height: clamp(32px, 4.4vh, 40px);
+        font-size: clamp(0.85rem, 1.8vh, 1rem);
+        flex-shrink: 0;
+
+        &.is-active,
+        &.is-active:hover,
+        &.is-active:focus-visible {
+            width: clamp(34px, 4.6vh, 42px);
+            height: clamp(34px, 4.6vh, 42px);
+            margin: 2px 0;
+            transform: none !important;
+            background: #d0ff00 !important;
+            color: #05001a !important;
+            box-shadow:
+                0 0 0 4px rgba(255, 255, 255, 0.92),
+                0 8px 18px rgba(5, 0, 26, 0.25) !important;
+        }
+    }
+
+    .modern-rail-pill .modern-rail-bottom {
+        margin-top: auto;
+        padding-top: 6px;
+        flex-shrink: 0;
+    }
+
+    .modern-rail-pill .modern-rail-theme-toggle {
+        width: clamp(32px, 4.2vh, 36px);
+        height: clamp(32px, 4.2vh, 36px);
+    }
+
+    .modern-rail-logout {
+        width: clamp(40px, 5.2vh, 46px);
+        height: clamp(40px, 5.2vh, 46px);
+        font-size: clamp(0.9rem, 1.8vh, 1.05rem);
+        flex-shrink: 0;
+    }
+}
+
+[data-theme="dark"] {
+    @media (min-width: 768px) {
+        .modern-rail-pill .modern-rail-item.is-active,
+        .modern-rail-pill .modern-rail-item.is-active:hover,
+        .modern-rail-pill .modern-rail-item.is-active:focus-visible {
+            box-shadow:
+                0 0 0 4px #1e2a66,
+                0 8px 18px rgba(0, 0, 0, 0.45) !important;
+        }
+    }
+}

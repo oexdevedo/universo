@@ -39008,6 +39008,128 @@ body:has(.chat-page--ref) main#main-content {
     padding: 1.05rem;
   }
 }
+@keyframes lmsLivePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+.lms-badge--live {
+  background: #d0ff00;
+  color: #05001a;
+  font-weight: 800;
+}
+
+.lms-studio-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lms-studio-add-live-btn {
+  background: #d0ff00 !important;
+  color: #05001a !important;
+  border-color: #d0ff00 !important;
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+}
+.lms-studio-add-live-btn:hover {
+  background: #c2ef00 !important;
+  color: #05001a !important;
+}
+
+.lms-live-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #05001a 0%, #1c2463 60%, #3248c7 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 32px -12px rgba(5, 0, 26, 0.45);
+  border: 1px solid rgba(208, 255, 0, 0.35);
+}
+.lms-live-card h3, .lms-live-card .h3 {
+  margin: 8px 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.lms-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #d0ff00;
+  color: #05001a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lms-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: lmsLivePulse 1.8s infinite;
+}
+
+.lms-live-schedule {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.lms-live-schedule strong {
+  color: #d0ff00;
+}
+
+.lms-live-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lms-live-join-btn {
+  background: #d0ff00 !important;
+  border-color: #d0ff00 !important;
+  color: #05001a !important;
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  padding: 10px 18px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.lms-live-join-btn:hover {
+  background: #c2ef00 !important;
+  color: #05001a !important;
+}
+
+.lms-live-edit-btn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+}
+.lms-live-edit-btn:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
 .drv-layout {
   padding-top: 1.15rem;
   padding-bottom: 2.2rem;
@@ -56255,5 +56377,77 @@ body.login-container .modern-auth-split h1.modern-auth-heading,
     padding-left: 0 !important;
     padding-top: 64px !important;
     padding-bottom: 24px !important;
+  }
+}
+@media (min-width: 768px) {
+  body:has(.modern-fab-brand) #main-content {
+    padding-right: 84px;
+  }
+  .modern-rail {
+    height: 100vh;
+    height: 100dvh;
+    padding: 12px 10px !important;
+    gap: 10px !important;
+    box-sizing: border-box;
+  }
+  .modern-rail-account--top .modern-rail-account-toggle {
+    width: clamp(42px, 5.6vh, 50px);
+    height: clamp(42px, 5.6vh, 50px);
+  }
+  .modern-rail-account--top .modern-rail-account-toggle img,
+  .modern-rail-account--top .modern-rail-account-toggle .modern-rail-avatar-img {
+    width: clamp(34px, 4.6vh, 42px) !important;
+    height: clamp(34px, 4.6vh, 42px) !important;
+  }
+  .modern-rail-pill {
+    width: 58px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: clamp(8px, 1.4vh, 14px) 0 !important;
+    gap: clamp(1px, 0.35vh, 4px) !important;
+    justify-content: flex-start;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none;
+  }
+  .modern-rail-pill::-webkit-scrollbar {
+    display: none;
+  }
+  .modern-rail-pill .modern-rail-item {
+    width: clamp(32px, 4.4vh, 40px);
+    height: clamp(32px, 4.4vh, 40px);
+    font-size: clamp(0.85rem, 1.8vh, 1rem);
+    flex-shrink: 0;
+  }
+  .modern-rail-pill .modern-rail-item.is-active, .modern-rail-pill .modern-rail-item.is-active:hover, .modern-rail-pill .modern-rail-item.is-active:focus-visible {
+    width: clamp(34px, 4.6vh, 42px);
+    height: clamp(34px, 4.6vh, 42px);
+    margin: 2px 0;
+    transform: none !important;
+    background: #d0ff00 !important;
+    color: #05001a !important;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.92), 0 8px 18px rgba(5, 0, 26, 0.25) !important;
+  }
+  .modern-rail-pill .modern-rail-bottom {
+    margin-top: auto;
+    padding-top: 6px;
+    flex-shrink: 0;
+  }
+  .modern-rail-pill .modern-rail-theme-toggle {
+    width: clamp(32px, 4.2vh, 36px);
+    height: clamp(32px, 4.2vh, 36px);
+  }
+  .modern-rail-logout {
+    width: clamp(40px, 5.2vh, 46px);
+    height: clamp(40px, 5.2vh, 46px);
+    font-size: clamp(0.9rem, 1.8vh, 1.05rem);
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 768px) {
+  [data-theme=dark] .modern-rail-pill .modern-rail-item.is-active,
+  [data-theme=dark] .modern-rail-pill .modern-rail-item.is-active:hover,
+  [data-theme=dark] .modern-rail-pill .modern-rail-item.is-active:focus-visible {
+    box-shadow: 0 0 0 4px #1e2a66, 0 8px 18px rgba(0, 0, 0, 0.45) !important;
   }
 }

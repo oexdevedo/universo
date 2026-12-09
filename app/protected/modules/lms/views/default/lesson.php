@@ -187,6 +187,9 @@ if (count($distinctModules) >= 2) {
                     <?php if ($videoSpec !== null): ?>
                         <span class="lms-badge lms-badge--video"><i class="fa fa-play-circle"></i> Vídeo</span>
                     <?php endif; ?>
+                    <?php if ($lesson->hasLiveLink()): ?>
+                        <span class="lms-badge lms-badge--live"><i class="fa fa-podcast"></i> Ao vivo</span>
+                    <?php endif; ?>
                     <?php if ($alreadyCompleted): ?>
                         <span class="lms-badge lms-badge--done"><i class="fa fa-check"></i> Concluída</span>
                     <?php endif; ?>
@@ -300,8 +303,50 @@ if (count($distinctModules) >= 2) {
                                 <?php endif; ?>
                             </div>
                             <?php if ($canManage): ?>
-                                <a class="btn btn-primary btn-sm lms-studio-add-video-btn" href="<?= Url::to(['/lms/manage/lesson-update', 'lessonId' => $lesson->id]) ?>">
-                                    <i class="fa fa-video-camera"></i> Adicionar vídeo
+                                <div class="lms-studio-cover-actions">
+                                    <a class="btn btn-primary btn-sm lms-studio-add-video-btn" href="<?= Url::to(['/lms/manage/lesson-update', 'lessonId' => $lesson->id]) ?>">
+                                        <i class="fa fa-video-camera"></i> Adicionar vídeo
+                                    </a>
+                                    <?php if (!$lesson->hasLiveLink()): ?>
+                                        <a class="btn btn-default btn-sm lms-studio-add-live-btn" href="<?= Url::to(['/lms/manage/lesson-update', 'lessonId' => $lesson->id, '#' => 'lms-live-section']) ?>">
+                                            <i class="fa fa-podcast"></i> Link ao vivo
+                                        </a>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </section>
+                <?php endif; ?>
+
+                <?php if ($lesson->hasLiveLink()): ?>
+                    <section class="lms-live-card" id="lms-stage-live" aria-label="Aula ao vivo">
+                        <div class="lms-live-card-left">
+                            <span class="lms-live-pill">
+                                <span class="lms-live-dot" aria-hidden="true"></span> AO VIVO · <?= Html::encode($lesson->getLivePlatformLabel()) ?>
+                            </span>
+                            <h3>Transmissão / Sala ao vivo desta aula</h3>
+                            <?php if ($lesson->getLiveScheduledLabel() !== null): ?>
+                                <p class="lms-live-schedule">
+                                    <i class="fa fa-calendar"></i> Agendada para <strong><?= Html::encode($lesson->getLiveScheduledLabel()) ?></strong>
+                                </p>
+                            <?php else: ?>
+                                <p class="lms-live-schedule">
+                                    <i class="fa fa-link"></i> Acesse diretamente pelo botão ao lado para participar em tempo real.
+                                </p>
+                            <?php endif; ?>
+                        </div>
+                        <div class="lms-live-card-actions">
+                            <a class="btn btn-primary lms-live-join-btn"
+                               href="<?= Html::encode($lesson->live_url) ?>"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               data-pjax-prevent>
+                                <i class="fa fa-external-link"></i> Entrar na Aula ao Vivo
+                            </a>
+                            <?php if ($canManage): ?>
+                                <a class="btn btn-default btn-sm lms-live-edit-btn"
+                                   href="<?= Url::to(['/lms/manage/lesson-update', 'lessonId' => $lesson->id, '#' => 'lms-live-section']) ?>">
+                                    <i class="fa fa-pencil"></i> Editar link
                                 </a>
                             <?php endif; ?>
                         </div>

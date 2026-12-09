@@ -194,6 +194,23 @@ $hasDrive = Yii::$app->hasModule('drive');
             </div>
         </section>
 
+        <section class="lms-form-card" id="lms-live-section">
+            <h2 class="lms-form-section-title"><i class="fa fa-podcast"></i> Aula ao vivo (link de transmissão / sala)</h2>
+            <p class="lms-form-section-hint">
+                Opcional. Inclua um link de aula ao vivo (Google Meet, Zoom, Nextcloud Talk, YouTube Live, Microsoft Teams ou Jitsi). Os alunos verão um card em destaque com botão direto para entrar na sala.
+            </p>
+
+            <?= $form->field($lesson, 'live_url')->textInput([
+                'maxlength' => true,
+                'placeholder' => 'https://meet.google.com/xxx-xxxx-xxx ou https://zoom.us/j/...',
+                'autocomplete' => 'off',
+            ]) ?>
+
+            <?= $form->field($lesson, 'live_scheduled_at')->input('datetime-local', [
+                'class' => 'form-control',
+            ])->hint('Opcional: informe data e horário para exibir na Sala de Aula.') ?>
+        </section>
+
         <section class="lms-form-card">
             <h2 class="lms-form-section-title"><i class="fa fa-align-left"></i> Conteúdo em texto / material de apoio</h2>
 

@@ -310,3 +310,9 @@ CREATE TABLE IF NOT EXISTS `note_share` (
     KEY `idx_note_share_user` (`shared_with_user_id`),
     KEY `idx_note_share_space` (`shared_with_space_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- LMS: Links de Aulas ao Vivo (lms_lesson.live_url / live_scheduled_at)
+-- ============================================================
+ALTER TABLE `lms_lesson` ADD COLUMN IF NOT EXISTS `live_url` VARCHAR(500) NULL AFTER `video_poster`;
+ALTER TABLE `lms_lesson` ADD COLUMN IF NOT EXISTS `live_scheduled_at` VARCHAR(40) NULL AFTER `live_url`;

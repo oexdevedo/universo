@@ -61,11 +61,13 @@ class Lesson extends ActiveRecord
             [['module_title'], 'default', 'value' => null],
             [['module_title'], 'string', 'max' => 140],
             [['summary'], 'string', 'max' => 300],
-            [['video_url', 'video_poster'], 'trim'],
-            [['video_url', 'video_poster'], 'default', 'value' => null],
-            [['video_url', 'video_poster'], 'string', 'max' => 500],
+            [['video_url', 'video_poster', 'live_url'], 'trim'],
+            [['video_url', 'video_poster', 'live_url', 'live_scheduled_at'], 'default', 'value' => null],
+            [['video_url', 'video_poster', 'live_url'], 'string', 'max' => 500],
+            [['live_scheduled_at'], 'string', 'max' => 40],
             [['video_url'], 'validateVideoUrl'],
             [['video_poster'], 'validatePosterUrl'],
+            [['live_url'], 'validateLiveUrl'],
             [['content'], 'string', 'max' => 20000],
             [['check_question'], 'string', 'max' => 300],
             [['duration_minutes', 'position'], 'integer', 'min' => 0, 'max' => 10000],
@@ -85,6 +87,8 @@ class Lesson extends ActiveRecord
             'summary' => 'Resumo',
             'video_url' => 'Vídeo da aula (link ou arquivo)',
             'video_poster' => 'Capa do vídeo (opcional)',
+            'live_url' => 'Link da aula ao vivo (Meet, Zoom, Talk, YouTube Live...)',
+            'live_scheduled_at' => 'Data e horário da aula ao vivo (opcional)',
             'content' => 'Conteúdo',
             'duration_minutes' => 'Duração (minutos)',
             'check_question' => 'Pergunta de verificação',
@@ -106,6 +110,15 @@ class Lesson extends ActiveRecord
 
         $rawPoster = trim((string)$this->video_poster);
         $this->video_poster = $rawPoster !== '' ? $rawPoster : null;
+
+        $rawLive = trim((string)$this->live_url);
+        if ($rawLive !== '' && !preg_match('#^https?://#i', $rawLive)) {
+            $rawLive = 'https://' . $rawLive;
+        }
+        $this->live_url = $rawLive !== '' ? $rawLive : null;
+
+        $rawSched = trim((string)$this->live_scheduled_at);
+        $this->live_scheduled_at = $rawSched !== '' ? $rawSched : null;
 
         $this->check_options_text = trim((string)$this->check_options_text);
 
@@ -306,6 +319,60 @@ class Lesson extends ActiveRecord
         }
 
         $this->addError($attribute, 'Informe uma URL de imagem válida ou envie uma capa.');
+    }
+
+    public function validateLiveUrl($attribute): void
+    {
+        $value = trim((string)$this->$attribute);
+        if ($value === '') {
+            return;
+        }
+        if (filter_var($value, FILTER_VALIDATE_URL)) {
+            $scheme = strtolower((string)parse_url($value, PHP_URL_SCHEME));
+            if (in_array($scheme, ['http', 'https'], true)) {
+                return;
+            }
+        }
+        $this->addError($attribute, 'Informe um link válido para a aula ao vivo (Google Meet, Zoom, Nextcloud Talk, YouTube Live, etc.).');
+    }
+
+    public function hasLiveLink(): bool
+    {
+        return trim((string)$this->live_url) !== '' && filter_var($this->live_url, FILTER_VALIDATE_URL) !== false;
+    }
+
+    public function getLivePlatformLabel(): string
+    {
+        $host = strtolower((string)parse_url((string)$this->live_url, PHP_URL_HOST));
+        if (str_contains($host, 'meet.google.com')) {
+            return 'Google Meet';
+        }
+        if (str_contains($host, 'zoom.us')) {
+            return 'Zoom';
+        }
+        if (str_contains($host, 'teams.microsoft.com') || str_contains($host, 'teams.live.com')) {
+            return 'Microsoft Teams';
+        }
+        if (str_contains($host, 'youtube.com') || str_contains($host, 'youtu.be')) {
+            return 'YouTube Live';
+        }
+        if (str_contains($host, 'meet.jit.si') || str_contains($host, 'jitsi')) {
+            return 'Jitsi Meet';
+        }
+        if (str_contains($host, 'nextcloud') || str_contains((string)$this->live_url, '/call/')) {
+            return 'Nextcloud Talk';
+        }
+        return 'Sala ao vivo';
+    }
+
+    public function getLiveScheduledLabel(): ?string
+    {
+        $raw = trim((string)$this->live_scheduled_at);
+        if ($raw === '') {
+            return null;
+        }
+        $ts = strtotime($raw);
+        return $ts !== false ? date('d/m/Y \à\s H:i', $ts) : $raw;
     }
 
     public function hasVideo(): bool

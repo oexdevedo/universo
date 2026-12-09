@@ -4428,3 +4428,128 @@
         padding: 1.05rem;
     }
 }
+
+// =============================================================
+//  LMS Live Class (Aula ao Vivo) badge & banner card
+// =============================================================
+@keyframes lmsLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.lms-badge--live {
+    background: #d0ff00;
+    color: #05001a;
+    font-weight: 800;
+}
+
+.lms-studio-cover-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.lms-studio-add-live-btn {
+    background: #d0ff00 !important;
+    color: #05001a !important;
+    border-color: #d0ff00 !important;
+    font-weight: 800 !important;
+    border-radius: 999px !important;
+
+    &:hover {
+        background: #c2ef00 !important;
+        color: #05001a !important;
+    }
+}
+
+.lms-live-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 18px 22px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #05001a 0%, #1c2463 60%, #3248c7 100%);
+    color: #ffffff;
+    box-shadow: 0 14px 32px -12px rgba(5, 0, 26, 0.45);
+    border: 1px solid rgba(208, 255, 0, 0.35);
+
+    h3 {
+        margin: 8px 0 4px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #ffffff;
+    }
+}
+
+.lms-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #d0ff00;
+    color: #05001a;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.lms-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: lmsLivePulse 1.8s infinite;
+}
+
+.lms-live-schedule {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+
+    strong {
+        color: #d0ff00;
+    }
+}
+
+.lms-live-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.lms-live-join-btn {
+    background: #d0ff00 !important;
+    border-color: #d0ff00 !important;
+    color: #05001a !important;
+    font-weight: 800 !important;
+    border-radius: 999px !important;
+    padding: 10px 18px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    &:hover {
+        background: #c2ef00 !important;
+        color: #05001a !important;
+    }
+}
+
+.lms-live-edit-btn {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.24) !important;
+        color: #ffffff !important;
+    }
+}
