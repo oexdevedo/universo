@@ -52,6 +52,13 @@ $csrfToken = Yii::$app->request->csrfToken;
         </div>
 
         <div class="crm-hero-actions">
+            <?php if (Yii::$app->hasModule('unne')): ?>
+                <a class="linkhub-hero-ghost"
+                   href="<?= Url::to(['/unne/default/index', 'tab' => 'crm']) ?>"
+                   title="Enviar clientes do CRM para campanhas de disparo no Unne">
+                    <i class="fa fa-bullhorn"></i> Disparos (Unne)
+                </a>
+            <?php endif; ?>
             <a class="linkhub-hero-ghost"
                href="<?= Url::to(['/crm/default/export', 'stage' => $stage, 'accountType' => $accountType]) ?>"
                data-pjax-prevent>

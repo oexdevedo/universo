@@ -24,5 +24,7 @@ return [
         'chat/share/list' => 'chat/default/share-list',
         'chat/share/add' => 'chat/default/share-add',
         'chat/share/remove' => 'chat/default/share-remove',
+        'chat/unne/send' => 'chat/default/unne-send',
+        'chat/unne/messages' => 'chat/default/unne-messages',
     ],
 ];

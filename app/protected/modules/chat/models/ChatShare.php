@@ -23,6 +23,8 @@ class ChatShare extends ActiveRecord
 {
     public const TYPE_INBOX_WHATSAPP = 'inbox_whatsapp';
     public const TYPE_INBOX_SUPPORT = 'inbox_support';
+    public const TYPE_INBOX_CRM = 'inbox_crm';
+    public const TYPE_INBOX_UNNE = 'inbox_unne';
     public const TYPE_THREAD_WHATSAPP = 'thread_whatsapp';
     public const TYPE_THREAD_INTERNAL = 'thread_internal';
 
@@ -47,6 +49,8 @@ class ChatShare extends ActiveRecord
             [['target_type'], 'in', 'range' => [
                 self::TYPE_INBOX_WHATSAPP,
                 self::TYPE_INBOX_SUPPORT,
+                self::TYPE_INBOX_CRM,
+                self::TYPE_INBOX_UNNE,
                 self::TYPE_THREAD_WHATSAPP,
                 self::TYPE_THREAD_INTERNAL,
             ]],
@@ -201,10 +205,74 @@ class ChatShare extends ActiveRecord
         return match ($type) {
             self::TYPE_INBOX_WHATSAPP => 'Caixa WhatsApp',
             self::TYPE_INBOX_SUPPORT => 'Caixa Suporte Humano',
+            self::TYPE_INBOX_CRM => 'Caixa CRM',
+            self::TYPE_INBOX_UNNE => 'Caixa WhatsApp (Unne)',
             self::TYPE_THREAD_WHATSAPP => 'Conversa WhatsApp',
             self::TYPE_THREAD_INTERNAL => 'Conversa Interna',
             default => 'Compartilhamento',
         };
+    }
+
+    /**
+     * Checks whether $user has access to the CRM inbox (as admin or via inbox_crm share).
+     *
+     * @return array{allowed: bool, canEdit: bool, viaShare: bool}
+     */
+    public static function resolveCrmAccess(?User $user): array
+    {
+        if ($user === null) {
+            return ['allowed' => false, 'canEdit' => false, 'viaShare' => false];
+        }
+        if ($user->isSystemAdmin() || !self::tableExists()) {
+            return ['allowed' => true, 'canEdit' => true, 'viaShare' => false];
+        }
+        $uid = (int)$user->id;
+        $rows = self::find()
+            ->where(['in', 'shared_with_user_id', [0, $uid]])
+            ->andWhere(['target_type' => self::TYPE_INBOX_CRM])
+            ->all();
+        if (empty($rows)) {
+            return ['allowed' => false, 'canEdit' => false, 'viaShare' => false];
+        }
+        $canEdit = false;
+        foreach ($rows as $row) {
+            if ($row->permission === self::PERM_REPLY) {
+                $canEdit = true;
+                break;
+            }
+        }
+        return ['allowed' => true, 'canEdit' => $canEdit, 'viaShare' => true];
+    }
+
+    /**
+     * Checks whether $user has access to the Unne WhatsApp inbox (as admin or via inbox_unne share).
+     *
+     * @return array{allowed: bool, canReply: bool, viaShare: bool}
+     */
+    public static function resolveUnneAccess(?User $user): array
+    {
+        if ($user === null) {
+            return ['allowed' => false, 'canReply' => false, 'viaShare' => false];
+        }
+        if ($user->isSystemAdmin() || !self::tableExists()) {
+            return ['allowed' => true, 'canReply' => true, 'viaShare' => false];
+        }
+        $uid = (int)$user->id;
+        $rows = self::find()
+            ->where(['in', 'shared_with_user_id', [0, $uid]])
+            ->andWhere(['target_type' => self::TYPE_INBOX_UNNE])
+            ->all();
+        if (empty($rows)) {
+            return ['allowed' => false, 'canReply' => false, 'viaShare' => false];
+        }
+        $canReply = false;
+        foreach ($rows as $row) {
+            if ($row->permission === self::PERM_REPLY) {
+                $canReply = true;
+                break;
+            }
+        }
+        return ['allowed' => true, 'canReply' => $canReply, 'viaShare' => true];
     }
 
     public function toArrayPayload(): array

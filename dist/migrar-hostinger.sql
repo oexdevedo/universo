@@ -195,5 +195,22 @@ CREATE TABLE IF NOT EXISTS `drive_google_connection` (
   KEY `idx_drive_google_scope` (`scope`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 7. Ativa módulos novos
-INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('nextcloud'), ('finance');
+-- 7. Unne: Conexão VPS (WhatsApp QR Code, CRM & Disparo em Massa)
+CREATE TABLE IF NOT EXISTS `unne_connection` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `base_url` varchar(255) NOT NULL,
+  `identifier` varchar(190) NOT NULL,
+  `password_enc` text NOT NULL,
+  `jwt_token_enc` text DEFAULT NULL,
+  `workspace_id` int NOT NULL DEFAULT 1,
+  `verify_ssl` tinyint(1) NOT NULL DEFAULT 1,
+  `status` varchar(24) NOT NULL DEFAULT 'disconnected',
+  `last_error` varchar(500) DEFAULT NULL,
+  `updated_by` int DEFAULT NULL,
+  `created_at` int NOT NULL,
+  `updated_at` int NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Ativa módulos novos
+INSERT IGNORE INTO `module_enabled` (`module_id`) VALUES ('nextcloud'), ('finance'), ('unne');

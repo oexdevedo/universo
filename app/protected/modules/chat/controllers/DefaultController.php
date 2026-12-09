@@ -99,6 +99,8 @@ class DefaultController extends Controller
                     'share-list',
                     'share-add',
                     'share-remove',
+                    'unne-send',
+                    'unne-messages',
                 ],
             ],
         ];
@@ -115,7 +117,7 @@ class DefaultController extends Controller
     /**
      * Conversation list (Internal + Chatwoot WhatsApp + Human Support) plus the selected thread.
      */
-    public function actionIndex($userId = null, $tab = null, $cwId = null, $cwStatus = 'open', $supportId = null, $ncId = null, $shareId = null)
+    public function actionIndex($userId = null, $tab = null, $cwId = null, $cwStatus = 'open', $cwInbox = null, $unneJid = null, $supportId = null, $ncId = null, $shareId = null)
     {
         $me = (int)Yii::$app->user->id;
         $identity = Yii::$app->user->identity;
@@ -123,14 +125,18 @@ class DefaultController extends Controller
 
         $cwConfig = ChatwootConfig::loadCurrent();
         $cwClient = new ChatwootClient($cwConfig);
+        $cwInboxes = $cwConfig->isActive() ? $cwClient->listInboxes() : [];
+        $reqCwInboxId = ($cwInbox !== null && $cwInbox !== '' && (int)$cwInbox > 0) ? (int)$cwInbox : null;
 
         if ($tab === 'calls') {
             $activeTab = 'calls';
         } elseif ($tab === 'shared' || ($shareId !== null && $shareId !== '')) {
             $activeTab = 'shared';
+        } elseif ($tab === 'unne' || ($unneJid !== null && $unneJid !== '')) {
+            $activeTab = 'unne';
         } elseif ($tab === 'support' || ($supportId !== null && $supportId !== '')) {
             $activeTab = 'support';
-        } elseif ($cwId !== null && $cwId !== '') {
+        } elseif (($cwId !== null && $cwId !== '') || $reqCwInboxId !== null) {
             $activeTab = 'whatsapp';
         } elseif ($userId !== null && $userId !== '') {
             $activeTab = 'internal';
@@ -138,6 +144,30 @@ class DefaultController extends Controller
             $activeTab = $tab;
         } else {
             $activeTab = 'internal';
+        }
+
+        $activeCwInboxId = $reqCwInboxId;
+        if ($activeTab === 'whatsapp' && $activeCwInboxId === null && !empty($cwInboxes)) {
+            if ($cwConfig->inboxId > 0) {
+                foreach ($cwInboxes as $ib) {
+                    if ((int)$ib['id'] === (int)$cwConfig->inboxId) {
+                        $activeCwInboxId = (int)$ib['id'];
+                        break;
+                    }
+                }
+            }
+            if ($activeCwInboxId === null) {
+                $activeCwInboxId = (int)$cwInboxes[0]['id'];
+            }
+        }
+        $activeCwInbox = null;
+        if ($activeCwInboxId !== null) {
+            foreach ($cwInboxes as $ib) {
+                if ((int)$ib['id'] === $activeCwInboxId) {
+                    $activeCwInbox = $ib;
+                    break;
+                }
+            }
         }
 
         $cwStatus = in_array($cwStatus, ['open', 'pending', 'resolved', 'all'], true) ? $cwStatus : 'open';
@@ -221,7 +251,7 @@ class DefaultController extends Controller
                 if (!$cwCanAccess) {
                     $cwAccessDenied = true;
                 } else {
-                    $listRes = $cwClient->listConversations($cwStatus);
+                    $listRes = $cwClient->listConversations($cwStatus, 1, $activeCwInboxId);
                     if ($listRes['ok']) {
                         $rawConvs = $listRes['conversations'];
                         if (!$waAccess['fullAccess']) {
@@ -251,6 +281,15 @@ class DefaultController extends Controller
                                 $cwMessages = $threadRes['messages'];
                                 $cwLastId = (int)$threadRes['last_id'];
                                 if ($cwActive !== null) {
+                                    if (!empty($cwActive['inbox_id'])) {
+                                        $activeCwInboxId = (int)$cwActive['inbox_id'];
+                                        foreach ($cwInboxes as $ib) {
+                                            if ((int)$ib['id'] === $activeCwInboxId) {
+                                                $activeCwInbox = $ib;
+                                                break;
+                                            }
+                                        }
+                                    }
                                     $this->scanWhatsappThreadForSupport($cwActive, $cwMessages);
                                 }
                             } else {
@@ -265,11 +304,46 @@ class DefaultController extends Controller
             }
         }
 
+        // Unne WhatsApp/Telegram native inbox inside /chat
+        $unneAccess = ChatShare::resolveUnneAccess($identity);
+        $unneAccessDenied = false;
+        $unneConfigured = false;
+        $unneThreads = [];
+        $unneActive = null;
+        $unneError = null;
+        if ($activeTab === 'unne' && class_exists(\humhub\modules\unne\components\UnneApiClient::class)) {
+            if (!$unneAccess['allowed']) {
+                $unneAccessDenied = true;
+            } else {
+                $unneClient = new \humhub\modules\unne\components\UnneApiClient();
+                $unneConfigured = $unneClient->isConfigured();
+                if ($unneConfigured) {
+                    $uRes = $unneClient->getGroupedThreads();
+                    if ($uRes['ok']) {
+                        $unneThreads = $uRes['threads'];
+                        if ($unneJid !== null && $unneJid !== '') {
+                            foreach ($unneThreads as $ut) {
+                                if ((string)$ut['jid'] === (string)$unneJid) {
+                                    $unneActive = $ut;
+                                    break;
+                                }
+                            }
+                        }
+                        if ($unneActive === null && !empty($unneThreads)) {
+                            $unneActive = $unneThreads[0];
+                        }
+                    } else {
+                        $unneError = $uRes['error'] ?? 'Erro ao carregar conversas do Unne.';
+                    }
+                }
+            }
+        }
+
         // Human Support Tickets
         $supportTickets = SupportTicket::findOpen();
         $supportCount = count($supportTickets);
         $activeSupport = null;
-        $threadChannel = $activeTab === 'whatsapp' ? 'whatsapp' : 'internal';
+        $threadChannel = $activeTab === 'whatsapp' ? 'whatsapp' : ($activeTab === 'unne' ? 'unne' : 'internal');
 
         if ($activeTab === 'support') {
             if ($supportId !== null && $supportId !== '') {
@@ -415,6 +489,9 @@ class DefaultController extends Controller
             'activeSupport' => $activeSupport,
             'sharedStats' => $sharedStats,
             'cwConfig' => $cwConfig,
+            'cwInboxes' => $cwInboxes,
+            'activeCwInboxId' => $activeCwInboxId,
+            'activeCwInbox' => $activeCwInbox,
             'cwIsDemo' => $cwClient->isDemo(),
             'cwStatus' => $cwStatus,
             'cwConversations' => $cwConversations,
@@ -438,7 +515,109 @@ class DefaultController extends Controller
             'talkRooms' => $talkRooms,
             'talkError' => $talkError,
             'meetRooms' => $meetRooms,
+            'unneConfigured' => $unneConfigured,
+            'unneThreads' => $unneThreads,
+            'unneActive' => $unneActive,
+            'unneError' => $unneError,
+            'unneAccess' => $unneAccess,
+            'unneAccessDenied' => $unneAccessDenied,
         ]);
+    }
+
+    /**
+     * Sends a text, image, audio or file message via Unne directly from /chat.
+     */
+    public function actionUnneSend()
+    {
+        if (!Yii::$app->request->isPost) {
+            throw new \yii\web\MethodNotAllowedHttpException('Método não permitido.');
+        }
+        $req = Yii::$app->request;
+        $to = trim((string)$req->post('to', ''));
+        $text = trim((string)$req->post('text', ''));
+        $channel = trim((string)$req->post('channel', 'whatsapp')) ?: 'whatsapp';
+        $contactName = trim((string)$req->post('contact_name', ''));
+        $uploaded = UploadedFile::getInstanceByName('file');
+
+        if ($to === '' || ($text === '' && $uploaded === null)) {
+            if ($req->isAjax) {
+                return $this->asJson(['ok' => false, 'error' => 'Digite uma mensagem ou anexe uma imagem/áudio/arquivo.']);
+            }
+            return $this->redirect(['index', 'tab' => 'unne', 'unneJid' => $to]);
+        }
+
+        $unneAccess = ChatShare::resolveUnneAccess(Yii::$app->user->identity);
+        if (!$unneAccess['allowed'] || !$unneAccess['canReply']) {
+            if ($req->isAjax) {
+                return $this->asJson(['ok' => false, 'error' => 'Você tem acesso somente leitura (ou sem permissão) na caixa Unne.']);
+            }
+            Yii::$app->session->setFlash('error', 'Sem permissão para responder na caixa Unne.');
+            return $this->redirect(['index', 'tab' => 'unne', 'unneJid' => $to]);
+        }
+
+        if (!class_exists(\humhub\modules\unne\components\UnneApiClient::class)) {
+            return $this->asJson(['ok' => false, 'error' => 'Módulo Unne não está ativo.']);
+        }
+
+        $client = new \humhub\modules\unne\components\UnneApiClient();
+        $res = $client->sendMessage(
+            $to,
+            $text,
+            $channel,
+            $contactName,
+            $uploaded ? $uploaded->tempName : null,
+            $uploaded ? $uploaded->name : null,
+            $uploaded ? ($uploaded->type ?: 'application/octet-stream') : null
+        );
+
+        if ($req->isAjax) {
+            $labelText = $text;
+            if ($uploaded !== null && $labelText === '') {
+                $isAudio = strpos((string)$uploaded->type, 'audio/') === 0;
+                $isImage = strpos((string)$uploaded->type, 'image/') === 0;
+                $labelText = $isAudio ? '🎤 Áudio enviado' : ($isImage ? '🖼️ Imagem enviada: ' . $uploaded->name : '📎 Arquivo enviado: ' . $uploaded->name);
+            }
+            return $this->asJson([
+                'ok' => $res['ok'],
+                'error' => $res['error'] ?? '',
+                'message' => [
+                    'from_me' => true,
+                    'text' => $labelText,
+                    'timestamp' => time(),
+                    'time_label' => date('H:i'),
+                ],
+            ]);
+        }
+
+        if (!$res['ok']) {
+            Yii::$app->session->setFlash('error', 'Erro ao enviar via Unne: ' . ($res['error'] ?: 'Falha desconhecida.'));
+        }
+        return $this->redirect(['index', 'tab' => 'unne', 'unneJid' => $to]);
+    }
+
+    /**
+     * Returns latest messages for an active Unne thread inside /chat.
+     */
+    public function actionUnneMessages($jid = '')
+    {
+        $unneAccess = ChatShare::resolveUnneAccess(Yii::$app->user->identity);
+        if (!$unneAccess['allowed']) {
+            return $this->asJson(['ok' => false, 'messages' => [], 'error' => 'Sem permissão na caixa Unne.']);
+        }
+        if (!class_exists(\humhub\modules\unne\components\UnneApiClient::class)) {
+            return $this->asJson(['ok' => false, 'messages' => [], 'error' => 'Módulo Unne não está ativo.']);
+        }
+        $client = new \humhub\modules\unne\components\UnneApiClient();
+        $res = $client->getGroupedThreads();
+        if (!$res['ok']) {
+            return $this->asJson(['ok' => false, 'messages' => [], 'error' => $res['error'] ?? 'Erro.']);
+        }
+        foreach ($res['threads'] as $t) {
+            if ((string)$t['jid'] === (string)$jid) {
+                return $this->asJson(['ok' => true, 'messages' => $t['messages']]);
+            }
+        }
+        return $this->asJson(['ok' => true, 'messages' => []]);
     }
 
     /**
@@ -470,7 +649,9 @@ class DefaultController extends Controller
         }
 
         if ($config->isConfigured()) {
-            $res = (new ChatwootClient($config))->testConnection();
+            $cwRefresher = new ChatwootClient($config);
+            $cwRefresher->clearInboxCache();
+            $res = $cwRefresher->testConnection();
             $testOk = $res['ok'];
             $inboxes = $res['inboxes'];
             $testMessage = $res['ok']
@@ -513,10 +694,11 @@ class DefaultController extends Controller
     /**
      * JSON endpoint returning Chatwoot WhatsApp conversations.
      */
-    public function actionChatwootConversations($status = 'open', $page = 1)
+    public function actionChatwootConversations($status = 'open', $page = 1, $inboxId = null)
     {
         $client = new ChatwootClient();
-        return $this->asJson($client->listConversations((string)$status, (int)$page));
+        $ib = ($inboxId !== null && (int)$inboxId > 0) ? (int)$inboxId : null;
+        return $this->asJson($client->listConversations((string)$status, (int)$page, $ib));
     }
 
     /**
@@ -1650,6 +1832,8 @@ class DefaultController extends Controller
         if (!in_array($targetType, [
             ChatShare::TYPE_INBOX_WHATSAPP,
             ChatShare::TYPE_INBOX_SUPPORT,
+            ChatShare::TYPE_INBOX_CRM,
+            ChatShare::TYPE_INBOX_UNNE,
             ChatShare::TYPE_THREAD_WHATSAPP,
             ChatShare::TYPE_THREAD_INTERNAL,
         ], true)) {
@@ -1674,11 +1858,14 @@ class DefaultController extends Controller
                     return $this->asJson(['ok' => false, 'error' => 'Você só pode compartilhar conversas das quais participa.']);
                 }
             }
-        } elseif ($targetType === ChatShare::TYPE_INBOX_WHATSAPP || $targetType === ChatShare::TYPE_INBOX_SUPPORT) {
+        } elseif (in_array($targetType, [ChatShare::TYPE_INBOX_WHATSAPP, ChatShare::TYPE_INBOX_SUPPORT, ChatShare::TYPE_INBOX_CRM, ChatShare::TYPE_INBOX_UNNE], true)) {
             $targetId = '';
             $waAccess = ChatShare::resolveWhatsappAccess($user);
             if ($targetType === ChatShare::TYPE_INBOX_WHATSAPP && !$waAccess['fullAccess']) {
                 return $this->asJson(['ok' => false, 'error' => 'Você não tem acesso completo à caixa WhatsApp para compartilhá-la.']);
+            }
+            if ($targetType === ChatShare::TYPE_INBOX_UNNE && !ChatShare::resolveUnneAccess($user)['allowed']) {
+                return $this->asJson(['ok' => false, 'error' => 'Você não tem acesso à caixa WhatsApp (Unne) para compartilhá-la.']);
             }
         }
 

@@ -13,7 +13,8 @@ use yii\web\UploadedFile;
 class ChatwootClient
 {
     private const TIMEOUT_SECONDS = 12;
-    private const DEMO_CACHE_KEY = 'chat.chatwoot.demo_conversations.v1';
+    private const DEMO_CACHE_KEY = 'chat.chatwoot.demo_conversations.v2';
+    private const INBOX_CACHE_TTL = 120;
 
     private ChatwootConfig $config;
 
@@ -79,23 +80,136 @@ class ChatwootClient
     }
 
     /**
-     * Lists WhatsApp conversations from Chatwoot (or demo store when demo mode is active).
+     * Maps a Chatwoot channel_type string to a FontAwesome icon class.
+     */
+    public static function iconForChannel(string $channelType, string $name = ''): string
+    {
+        $haystack = strtolower($channelType . ' ' . $name);
+        if (strpos($haystack, 'whatsapp') !== false || strpos($haystack, 'whatssap') !== false || strpos($haystack, 'whats') !== false || strpos($haystack, 'wpp') !== false) {
+            return 'fa-whatsapp';
+        }
+        if (strpos($haystack, 'instagram') !== false) {
+            return 'fa-instagram';
+        }
+        if (strpos($haystack, 'email') !== false || strpos($haystack, 'mail') !== false) {
+            return 'fa-envelope-o';
+        }
+        if (strpos($haystack, 'telegram') !== false) {
+            return 'fa-telegram';
+        }
+        if (strpos($haystack, 'facebook') !== false || strpos($haystack, 'messenger') !== false) {
+            return 'fa-facebook-square';
+        }
+        if (strpos($haystack, 'webwidget') !== false || strpos($haystack, 'site') !== false || strpos($haystack, 'web') !== false) {
+            return 'fa-globe';
+        }
+        if (strpos($haystack, 'twilio') !== false || strpos($haystack, 'sms') !== false) {
+            return 'fa-mobile';
+        }
+        if (strpos($haystack, 'api') !== false) {
+            return 'fa-plug';
+        }
+        return 'fa-inbox';
+    }
+
+    private function inboxCacheKey(): string
+    {
+        return 'chat.chatwoot.inboxes.' . md5($this->config->baseUrl . '|' . $this->config->accountId);
+    }
+
+    public function clearInboxCache(): void
+    {
+        Yii::$app->cache->delete($this->inboxCacheKey());
+    }
+
+    /**
+     * Returns all inboxes from the connected Chatwoot account (cached briefly for speed),
+     * or 3 realistic demo inboxes when demo mode is active.
+     *
+     * @return array<int, array{id: int, name: string, channel_type: string, icon: string, is_whatsapp: bool}>
+     */
+    public function listInboxes(bool $forceRefresh = false): array
+    {
+        if ($this->isDemo()) {
+            return [
+                [
+                    'id' => 1,
+                    'name' => 'WhatsApp Comercial',
+                    'channel_type' => 'Channel::Whatsapp',
+                    'icon' => 'fa-whatsapp',
+                    'is_whatsapp' => true,
+                ],
+                [
+                    'id' => 2,
+                    'name' => 'Suporte Site',
+                    'channel_type' => 'Channel::WebWidget',
+                    'icon' => 'fa-globe',
+                    'is_whatsapp' => false,
+                ],
+                [
+                    'id' => 3,
+                    'name' => 'Instagram Direct',
+                    'channel_type' => 'Channel::Instagram',
+                    'icon' => 'fa-instagram',
+                    'is_whatsapp' => false,
+                ],
+            ];
+        }
+
+        if (!$this->config->isConfigured()) {
+            return [];
+        }
+
+        $cacheKey = $this->inboxCacheKey();
+        if (!$forceRefresh) {
+            $cached = Yii::$app->cache->get($cacheKey);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
+        $res = $this->testConnection();
+        if (!$res['ok']) {
+            return [];
+        }
+
+        $inboxes = [];
+        foreach ($res['inboxes'] as $row) {
+            $inboxes[] = [
+                'id' => (int)$row['id'],
+                'name' => (string)$row['name'],
+                'channel_type' => (string)$row['channel_type'],
+                'icon' => self::iconForChannel((string)$row['channel_type'], (string)$row['name']),
+                'is_whatsapp' => (bool)$row['is_whatsapp'],
+            ];
+        }
+
+        Yii::$app->cache->set($cacheKey, $inboxes, self::INBOX_CACHE_TTL);
+        return $inboxes;
+    }
+
+    /**
+     * Lists conversations from Chatwoot (optionally filtered to a specific inbox).
      *
      * @return array{ok: bool, demo: bool, conversations: array<int, array<string, mixed>>, unread_total: int, error?: string}
      */
-    public function listConversations(string $status = 'open', int $page = 1): array
+    public function listConversations(string $status = 'open', int $page = 1, ?int $inboxId = null): array
     {
         $allowedStatus = ['open', 'resolved', 'pending', 'all'];
         if (!in_array($status, $allowedStatus, true)) {
             $status = 'open';
         }
         $page = max(1, $page);
+        $effectiveInboxId = ($inboxId !== null && $inboxId > 0) ? $inboxId : ($this->config->inboxId > 0 ? $this->config->inboxId : 0);
 
         if ($this->isDemo()) {
             $all = $this->getDemoStore();
             $filtered = [];
             $unreadTotal = 0;
             foreach ($all as $conv) {
+                if ($effectiveInboxId > 0 && (int)($conv['inbox_id'] ?? 1) !== $effectiveInboxId) {
+                    continue;
+                }
                 if ($status === 'all' || $conv['status'] === $status) {
                     $filtered[] = $this->formatDemoSummary($conv);
                     $unreadTotal += (int)$conv['unread_count'];
@@ -125,8 +239,8 @@ class ChatwootClient
                 'status' => $status,
                 'page' => $page,
             ];
-            if ($this->config->inboxId > 0) {
-                $query['inbox_id'] = $this->config->inboxId;
+            if ($effectiveInboxId > 0) {
+                $query['inbox_id'] = $effectiveInboxId;
             }
 
             $endpoint = '/api/v1/accounts/' . $this->config->accountId . '/conversations?' . http_build_query($query);
@@ -144,7 +258,7 @@ class ChatwootClient
                 }
                 $normalized = $this->normalizeConversation($row);
                 if (
-                    $this->config->inboxId === 0
+                    $effectiveInboxId === 0
                     && $this->config->onlyWhatsapp
                     && !$normalized['is_whatsapp']
                 ) {
@@ -658,10 +772,10 @@ class ChatwootClient
             ],
             9002 => [
                 'id' => 9002,
-                'inbox_id' => 1,
+                'inbox_id' => 2,
                 'status' => 'open',
-                'channel' => 'Channel::Whatsapp',
-                'is_whatsapp' => true,
+                'channel' => 'Channel::WebWidget',
+                'is_whatsapp' => false,
                 'unread_count' => 1,
                 'last_activity_at' => $now - 1900,
                 'contact' => [
@@ -686,10 +800,10 @@ class ChatwootClient
             ],
             9003 => [
                 'id' => 9003,
-                'inbox_id' => 1,
-                'status' => 'resolved',
-                'channel' => 'Channel::Whatsapp',
-                'is_whatsapp' => true,
+                'inbox_id' => 3,
+                'status' => 'open',
+                'channel' => 'Channel::Instagram',
+                'is_whatsapp' => false,
                 'unread_count' => 0,
                 'last_activity_at' => $now - 86400,
                 'contact' => [

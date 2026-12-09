@@ -239,6 +239,13 @@ JS);
                         <i class="fa fa-address-book-o"></i>
                     </a>
                 <?php endif; ?>
+                <?php if (Yii::$app->hasModule('unne')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/unne') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/unne"
+                       href="<?= Url::to(['/unne/default/index']) ?>" title="Unne — WhatsApp QR &amp; Disparos" aria-label="Unne Marketing e WhatsApp">
+                        <i class="fa fa-bullhorn"></i>
+                    </a>
+                <?php endif; ?>
                 <?php if (Yii::$app->hasModule('finance')) : ?>
                     <a class="modern-rail-item<?= $isActive('/financeiro') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/financeiro"

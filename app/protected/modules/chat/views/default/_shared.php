@@ -23,6 +23,12 @@ $openShareUrl = static function (ChatShare $s): string {
     if ($s->target_type === ChatShare::TYPE_INBOX_SUPPORT) {
         return Url::to(['/chat/default/index', 'tab' => 'support']);
     }
+    if ($s->target_type === ChatShare::TYPE_INBOX_CRM) {
+        return Url::to(['/crm/default/index']);
+    }
+    if ($s->target_type === ChatShare::TYPE_INBOX_UNNE) {
+        return Url::to(['/chat/default/index', 'tab' => 'unne']);
+    }
     if ($s->target_type === ChatShare::TYPE_THREAD_WHATSAPP && $s->target_id !== '') {
         return Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwId' => (int)$s->target_id]);
     }
@@ -58,6 +64,26 @@ $openShareUrl = static function (ChatShare $s): string {
                     data-share-label="Caixa Suporte Humano">
                 <i class="fa fa-life-ring" aria-hidden="true"></i> Compartilhar Suporte
             </button>
+            <?php if (Yii::$app->hasModule('unne') && $isAdmin): ?>
+                <button type="button"
+                        class="chat-call-btn chat-call-btn--meet"
+                        data-chat-share-open="1"
+                        data-share-type="<?= ChatShare::TYPE_INBOX_UNNE ?>"
+                        data-share-id=""
+                        data-share-label="Caixa WhatsApp (Unne)">
+                    <i class="fa fa-whatsapp" aria-hidden="true"></i> Compartilhar Caixa Unne
+                </button>
+            <?php endif; ?>
+            <?php if (Yii::$app->hasModule('crm')): ?>
+                <button type="button"
+                        class="chat-call-btn chat-call-btn--talk"
+                        data-chat-share-open="1"
+                        data-share-type="<?= ChatShare::TYPE_INBOX_CRM ?>"
+                        data-share-id=""
+                        data-share-label="Caixa CRM (base de clientes)">
+                    <i class="fa fa-address-book-o" aria-hidden="true"></i> Compartilhar Caixa CRM
+                </button>
+            <?php endif; ?>
         </div>
     </header>
 

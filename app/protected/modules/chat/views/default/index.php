@@ -95,9 +95,15 @@ $cwMessagesUrl = Url::to(['/chat/default/chatwoot-messages']);
 $cwConfigUrl = Url::to(['/chat/default/chatwoot-config']);
 $supportResolveUrl = Url::to(['/chat/default/support-resolve']);
 
+$unneConfigured = !empty($unneConfigured);
+$unneThreads = $unneThreads ?? [];
+$unneActive = $unneActive ?? null;
+$unneError = $unneError ?? null;
+
 $isWhatsappThread = $threadChannel === 'whatsapp' && $cwActive !== null;
 $isInternalThread = $threadChannel === 'internal' && $partner !== null;
-$hasThread = $isWhatsappThread || $isInternalThread;
+$isUnneThread = $threadChannel === 'unne' && $unneActive !== null;
+$hasThread = $isWhatsappThread || $isInternalThread || $isUnneThread;
 
 $cwStatusLabels = [
     'open' => 'Abertas',
@@ -106,15 +112,25 @@ $cwStatusLabels = [
     'all' => 'Todas',
 ];
 
+$cwInboxes = $cwInboxes ?? [];
+$activeCwInboxId = $activeCwInboxId ?? null;
+$activeCwInbox = $activeCwInbox ?? null;
+$activeInboxName = $activeCwInbox !== null ? (string)$activeCwInbox['name'] : 'WhatsApp';
+$activeInboxIcon = $activeCwInbox !== null ? (string)$activeCwInbox['icon'] : 'fa-whatsapp';
+
 // Right-panel hero info
 $infoTitle = $activeTab === 'support'
     ? 'Suporte Humano'
-    : ($activeTab === 'whatsapp' ? 'WhatsApp' : 'Chat Interno');
+    : ($activeTab === 'unne'
+        ? ($isUnneThread ? (string)$unneActive['name'] : 'WhatsApp (Unne)')
+        : ($activeTab === 'whatsapp' ? $activeInboxName : 'Chat Interno'));
 $infoSubtitle = $activeTab === 'support'
     ? ($supportCount . ' usuário(s) aguardando')
-    : ($activeTab === 'whatsapp'
-        ? (count($cwConversations) . ' conversa(s) ativa(s)')
-        : (count($conversations) . ' conversa(s) · equipe'));
+    : ($activeTab === 'unne'
+        ? ($isUnneThread ? (string)$unneActive['phone'] : (count($unneThreads) . ' conversa(s) Unne'))
+        : ($activeTab === 'whatsapp'
+            ? (count($cwConversations) . ' conversa(s) ativa(s)')
+            : (count($conversations) . ' conversa(s) · equipe')));
 
 $cwContactName = '';
 $cwContactPhone = '';
@@ -159,16 +175,51 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                 <span class="chat-tab-badge"><?= $internalUnreadTotal > 99 ? '99+' : $internalUnreadTotal ?></span>
             <?php endif; ?>
         </a>
-        <a class="chat-top-tab chat-top-tab--wa<?= $activeTab === 'whatsapp' ? ' is-active' : '' ?>"
-           href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwStatus' => $cwStatus]) ?>"
-           role="tab"
-           aria-selected="<?= $activeTab === 'whatsapp' ? 'true' : 'false' ?>">
-            <i class="fa fa-whatsapp" aria-hidden="true"></i>
-            <span>WhatsApp</span>
-            <?php if ($cwUnreadTotal > 0): ?>
-                <span class="chat-tab-badge chat-tab-badge--wa"><?= $cwUnreadTotal > 99 ? '99+' : $cwUnreadTotal ?></span>
-            <?php endif; ?>
-        </a>
+        <?php if (!empty($cwInboxes)): ?>
+            <?php foreach ($cwInboxes as $ib): ?>
+                <?php
+                $ibId = (int)$ib['id'];
+                $ibName = (string)$ib['name'];
+                $ibIcon = (string)($ib['icon'] ?? 'fa-inbox');
+                $isActiveInbox = $activeTab === 'whatsapp' && (int)$activeCwInboxId === $ibId;
+                ?>
+                <a class="chat-top-tab chat-top-tab--wa<?= $isActiveInbox ? ' is-active' : '' ?>"
+                   href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwInbox' => $ibId, 'cwStatus' => $cwStatus]) ?>"
+                   role="tab"
+                   data-chat-inbox-tab="<?= $ibId ?>"
+                   aria-selected="<?= $isActiveInbox ? 'true' : 'false' ?>">
+                    <i class="fa <?= Html::encode($ibIcon) ?>" aria-hidden="true"></i>
+                    <span><?= Html::encode($ibName) ?></span>
+                    <?php if ($isActiveInbox && $cwUnreadTotal > 0): ?>
+                        <span class="chat-tab-badge chat-tab-badge--wa"><?= $cwUnreadTotal > 99 ? '99+' : $cwUnreadTotal ?></span>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <a class="chat-top-tab chat-top-tab--wa<?= $activeTab === 'whatsapp' ? ' is-active' : '' ?>"
+               href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwStatus' => $cwStatus]) ?>"
+               role="tab"
+               aria-selected="<?= $activeTab === 'whatsapp' ? 'true' : 'false' ?>">
+                <i class="fa fa-whatsapp" aria-hidden="true"></i>
+                <span>WhatsApp</span>
+                <?php if ($cwUnreadTotal > 0): ?>
+                    <span class="chat-tab-badge chat-tab-badge--wa"><?= $cwUnreadTotal > 99 ? '99+' : $cwUnreadTotal ?></span>
+                <?php endif; ?>
+            </a>
+        <?php endif; ?>
+        <?php if (Yii::$app->hasModule('unne')): ?>
+            <a class="chat-top-tab chat-top-tab--wa<?= $activeTab === 'unne' ? ' is-active' : '' ?>"
+               href="<?= Url::to(['/chat/default/index', 'tab' => 'unne']) ?>"
+               role="tab"
+               aria-selected="<?= $activeTab === 'unne' ? 'true' : 'false' ?>"
+               title="Caixa de Mensagens WhatsApp via QR Code (Unne)">
+                <i class="fa fa-whatsapp" aria-hidden="true"></i>
+                <span>WhatsApp (Unne)</span>
+                <?php if ($activeTab === 'unne' && !empty($unneThreads)): ?>
+                    <span class="chat-tab-badge chat-tab-badge--wa"><?= count($unneThreads) > 99 ? '99+' : count($unneThreads) ?></span>
+                <?php endif; ?>
+            </a>
+        <?php endif; ?>
         <a class="chat-top-tab chat-top-tab--support<?= $activeTab === 'support' ? ' is-active' : '' ?>"
            href="<?= Url::to(['/chat/default/index', 'tab' => 'support']) ?>"
            role="tab"
@@ -205,8 +256,19 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                         data-chat-share-open="1"
                         data-share-type="<?= ChatShare::TYPE_INBOX_WHATSAPP ?>"
                         data-share-id=""
-                        data-share-label="Caixa WhatsApp (todas as conversas)"
-                        title="Compartilhar a caixa do WhatsApp com outros usuários">
+                        data-share-label="Caixa <?= Html::encode($activeInboxName) ?> (todas as conversas)"
+                        title="Compartilhar a caixa <?= Html::encode($activeInboxName) ?> com outros usuários">
+                    <i class="fa fa-share-alt" aria-hidden="true"></i>
+                    <span>Compartilhar Caixa</span>
+                </button>
+            <?php elseif ($activeTab === 'unne' && ($isAdmin || !empty($unneAccess['allowed']))): ?>
+                <button type="button"
+                        class="chat-top-action chat-top-action--share"
+                        data-chat-share-open="1"
+                        data-share-type="<?= ChatShare::TYPE_INBOX_UNNE ?>"
+                        data-share-id=""
+                        data-share-label="Caixa WhatsApp (Unne)"
+                        title="Compartilhar a caixa do WhatsApp (Unne) com outros usuários">
                     <i class="fa fa-share-alt" aria-hidden="true"></i>
                     <span>Compartilhar Caixa</span>
                 </button>
@@ -229,9 +291,9 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                 </a>
             <?php endif; ?>
             <?php if ($isAdmin): ?>
-                <a class="chat-top-action" href="<?= Html::encode($cwConfigUrl) ?>" title="Configurar integração WhatsApp / Chatwoot">
+                <a class="chat-top-action" href="<?= Html::encode($cwConfigUrl) ?>" title="Configurar integração Chatwoot (caixas de entrada)">
                     <i class="fa fa-cog" aria-hidden="true"></i>
-                    <span>Configurar WhatsApp</span>
+                    <span>Configurar Chatwoot</span>
                 </a>
             <?php endif; ?>
         </div>
@@ -241,7 +303,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
         <!-- Column 0: Slim Channel Rail inside Card -->
         <nav class="chat-mini-rail" aria-label="Canais do Chat">
             <span class="chat-mini-brand" title="Central de Conversas">
-                <i class="fa <?= $activeTab === 'calls' ? 'fa-video-camera' : ($activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'whatsapp' ? 'fa-whatsapp' : 'fa-comments')) ?>"></i>
+                <i class="fa <?= $activeTab === 'calls' ? 'fa-video-camera' : ($activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'whatsapp' ? Html::encode($activeInboxIcon) : 'fa-comments')) ?>"></i>
             </span>
 
             <div class="chat-mini-nav">
@@ -254,15 +316,43 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                         <span class="chat-mini-dot"></span>
                     <?php endif; ?>
                 </a>
-                <a class="chat-mini-btn chat-mini-btn--wa<?= $activeTab === 'whatsapp' ? ' is-active' : '' ?>"
-                   href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwStatus' => $cwStatus]) ?>"
-                   title="WhatsApp"
-                   aria-label="WhatsApp">
-                    <i class="fa fa-whatsapp" aria-hidden="true"></i>
-                    <?php if ($cwUnreadTotal > 0): ?>
-                        <span class="chat-mini-dot chat-mini-dot--wa"></span>
-                    <?php endif; ?>
-                </a>
+                <?php if (!empty($cwInboxes)): ?>
+                    <?php foreach ($cwInboxes as $ib): ?>
+                        <?php
+                        $ibId = (int)$ib['id'];
+                        $ibName = (string)$ib['name'];
+                        $ibIcon = (string)($ib['icon'] ?? 'fa-inbox');
+                        $isActiveInbox = $activeTab === 'whatsapp' && (int)$activeCwInboxId === $ibId;
+                        ?>
+                        <a class="chat-mini-btn chat-mini-btn--wa<?= $isActiveInbox ? ' is-active' : '' ?>"
+                           href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwInbox' => $ibId, 'cwStatus' => $cwStatus]) ?>"
+                           title="<?= Html::encode($ibName) ?>"
+                           aria-label="<?= Html::encode($ibName) ?>">
+                            <i class="fa <?= Html::encode($ibIcon) ?>" aria-hidden="true"></i>
+                            <?php if ($isActiveInbox && $cwUnreadTotal > 0): ?>
+                                <span class="chat-mini-dot chat-mini-dot--wa"></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <a class="chat-mini-btn chat-mini-btn--wa<?= $activeTab === 'whatsapp' ? ' is-active' : '' ?>"
+                       href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwStatus' => $cwStatus]) ?>"
+                       title="WhatsApp"
+                       aria-label="WhatsApp">
+                        <i class="fa fa-whatsapp" aria-hidden="true"></i>
+                        <?php if ($cwUnreadTotal > 0): ?>
+                            <span class="chat-mini-dot chat-mini-dot--wa"></span>
+                        <?php endif; ?>
+                    </a>
+                <?php endif; ?>
+                <?php if (Yii::$app->hasModule('unne')): ?>
+                    <a class="chat-mini-btn chat-mini-btn--wa<?= $activeTab === 'unne' ? ' is-active' : '' ?>"
+                       href="<?= Url::to(['/chat/default/index', 'tab' => 'unne']) ?>"
+                       title="WhatsApp (Unne)"
+                       aria-label="WhatsApp Unne">
+                        <i class="fa fa-whatsapp" aria-hidden="true"></i>
+                    </a>
+                <?php endif; ?>
                 <a class="chat-mini-btn chat-mini-btn--support<?= $activeTab === 'support' ? ' is-active' : '' ?>"
                    href="<?= Url::to(['/chat/default/index', 'tab' => 'support']) ?>"
                    title="Suporte Humano"
@@ -339,11 +429,11 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
             <div class="chat-sidebar-header">
                 <div class="chat-sidebar-title-row">
                     <span class="chat-sidebar-title">
-                        <i class="fa <?= $activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'whatsapp' ? 'fa-whatsapp' : 'fa-comments-o') ?>" aria-hidden="true"></i>
-                        <?= $activeTab === 'support' ? 'Suporte Humano' : ($activeTab === 'whatsapp' ? 'WhatsApp' : 'Chat Interno') ?>
+                        <i class="fa <?= $activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'unne' ? 'fa-whatsapp' : ($activeTab === 'whatsapp' ? Html::encode($activeInboxIcon) : 'fa-comments-o')) ?>" aria-hidden="true"></i>
+                        <?= $activeTab === 'support' ? 'Suporte Humano' : ($activeTab === 'unne' ? 'WhatsApp (Unne)' : ($activeTab === 'whatsapp' ? Html::encode($activeInboxName) : 'Chat Interno')) ?>
                     </span>
                     <span class="chat-sidebar-count">
-                        <?= $activeTab === 'support' ? $supportCount : ($activeTab === 'whatsapp' ? count($cwConversations) : count($conversations)) ?>
+                        <?= $activeTab === 'support' ? $supportCount : ($activeTab === 'unne' ? count($unneThreads) : ($activeTab === 'whatsapp' ? count($cwConversations) : count($conversations))) ?>
                     </span>
                 </div>
 
@@ -364,10 +454,15 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                             <span class="dot"></span>
                             Fila de suporte humano
                         </span>
+                    <?php elseif ($activeTab === 'unne'): ?>
+                        <span class="chat-me-status<?= $unneConfigured ? ' is-wa' : ' is-warn' ?>">
+                            <span class="dot"></span>
+                            <?= $unneConfigured ? 'Unne conectado' : 'Unne não configurado' ?>
+                        </span>
                     <?php elseif ($activeTab === 'whatsapp'): ?>
                         <span class="chat-me-status<?= $cwConfig->isActive() ? ' is-wa' : ' is-warn' ?>">
                             <span class="dot"></span>
-                            <?= $cwIsDemo ? 'WhatsApp · Demo' : ($cwConfig->isActive() ? 'WhatsApp ativo' : 'Não conectado') ?>
+                            <?= $cwIsDemo ? Html::encode($activeInboxName) . ' · Demo' : ($cwConfig->isActive() ? Html::encode($activeInboxName) . ' ativo' : 'Não conectado') ?>
                         </span>
                     <?php else: ?>
                         <span class="chat-me-status is-online">
@@ -391,7 +486,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                     <div class="chat-cw-status-pills">
                         <?php foreach ($cwStatusLabels as $stKey => $stLabel): ?>
                             <a class="chat-cw-pill<?= $cwStatus === $stKey ? ' is-active' : '' ?>"
-                               href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwStatus' => $stKey]) ?>">
+                               href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwInbox' => $activeCwInboxId, 'cwStatus' => $stKey]) ?>">
                                 <?= Html::encode($stLabel) ?>
                             </a>
                         <?php endforeach; ?>
@@ -456,6 +551,74 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                         <p class="chat-list-empty" data-chat-no-results hidden>Nenhuma solicitação encontrada.</p>
                     </div>
 
+                <?php elseif ($activeTab === 'unne'): ?>
+                    <?php if (!empty($unneAccessDenied)): ?>
+                        <div class="chat-cw-setup-card">
+                            <span class="chat-cw-setup-icon"><i class="fa fa-lock"></i></span>
+                            <h3>Caixa Unne Restrita</h3>
+                            <p>Esta caixa de WhatsApp (Unne) ainda não foi compartilhada com você. Peça a um administrador para liberar acesso em <strong>Compartilhadas</strong>.</p>
+                        </div>
+                    <?php elseif (!$unneConfigured): ?>
+                        <div class="chat-cw-setup-card">
+                            <span class="chat-cw-setup-icon"><i class="fa fa-whatsapp"></i></span>
+                            <h3>Conectar Unne (WhatsApp QR)</h3>
+                            <p>Configure a URL e o login da sua VPS Unne para receber e responder WhatsApp direto aqui no Chat.</p>
+                            <a class="btn btn-primary btn-sm" href="<?= Url::to(['/unne/default/index', 'tab' => 'config']) ?>">
+                                <i class="fa fa-plug"></i> Configurar Unne
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <?php if ($unneError !== null): ?>
+                            <div class="chat-cw-error-box">
+                                <i class="fa fa-exclamation-triangle"></i>
+                                <span><?= Html::encode($unneError) ?></span>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="chat-list-head chat-list-head--ref">
+                            <span class="chat-list-label">Conversas · Unne</span>
+                            <a href="<?= Url::to(['/unne/default/index', 'tab' => 'whatsapp']) ?>" class="btn btn-light btn-xs" title="Gerenciar QR Code e Disparos">
+                                <i class="fa fa-qrcode"></i> QR / Disparos
+                            </a>
+                        </div>
+
+                        <div class="chat-lists">
+                            <div class="chat-list-block" data-chat-block="unne">
+                                <?php if (empty($unneThreads)): ?>
+                                    <p class="chat-list-empty">Nenhuma conversa no Unne ainda.</p>
+                                <?php else: ?>
+                                    <?php foreach ($unneThreads as $ut): ?>
+                                        <?php
+                                        $uJid = (string)$ut['jid'];
+                                        $uName = (string)$ut['name'];
+                                        $uPhone = (string)$ut['phone'];
+                                        $isActU = $unneActive !== null && (string)$unneActive['jid'] === $uJid;
+                                        ?>
+                                        <a class="chat-person-row<?= $isActU ? ' is-active' : '' ?>"
+                                           data-chat-row
+                                           data-chat-name="<?= Html::encode(trim($uName . ' ' . $uPhone)) ?>"
+                                           href="<?= Url::to(['/chat/default/index', 'tab' => 'unne', 'unneJid' => $uJid]) ?>">
+                                            <span class="chat-person-avatar chat-cw-avatar">
+                                                <span><?= Html::encode(mb_strtoupper(mb_substr($uName, 0, 1))) ?></span>
+                                                <span class="chat-cw-badge-icon" aria-hidden="true">
+                                                    <i class="fa <?= $ut['channel'] === 'telegram' ? 'fa-telegram' : 'fa-whatsapp' ?>"></i>
+                                                </span>
+                                            </span>
+                                            <span class="chat-person-main">
+                                                <strong><?= Html::encode($uName) ?></strong>
+                                                <span class="chat-person-preview"><?= Html::encode(mb_strimwidth((string)$ut['last_text'], 0, 48, '…')) ?></span>
+                                            </span>
+                                            <span class="chat-person-meta">
+                                                <span class="chat-person-time"><?= !empty($ut['last_at']) ? Html::encode($chatTime((int)$ut['last_at'])) : '' ?></span>
+                                            </span>
+                                        </a>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                            <p class="chat-list-empty" data-chat-no-results hidden>Nenhuma conversa encontrada.</p>
+                        </div>
+                    <?php endif; ?>
+
                 <?php elseif ($activeTab === 'whatsapp'): ?>
                     <?php if ($cwIsDemo): ?>
                         <div class="chat-cw-demo-banner">
@@ -489,14 +652,14 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                         <?php endif; ?>
 
                         <div class="chat-list-head chat-list-head--ref">
-                            <span class="chat-list-label">Conversas WhatsApp</span>
+                            <span class="chat-list-label">Conversas · <?= Html::encode($activeInboxName) ?></span>
                             <span class="chat-list-subcount"><?= count($cwConversations) ?></span>
                         </div>
 
                         <div class="chat-lists">
                             <div class="chat-list-block" data-chat-block="whatsapp">
                                 <?php if (empty($cwConversations)): ?>
-                                    <p class="chat-list-empty">Nenhuma conversa <?= Html::encode(mb_strtolower($cwStatusLabels[$cwStatus] ?? '')) ?> no WhatsApp.</p>
+                                    <p class="chat-list-empty">Nenhuma conversa <?= Html::encode(mb_strtolower($cwStatusLabels[$cwStatus] ?? '')) ?> em <?= Html::encode($activeInboxName) ?>.</p>
                                 <?php else: ?>
                                     <?php foreach ($cwConversations as $conv): ?>
                                         <?php
@@ -512,7 +675,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                                            data-chat-row
                                            data-chat-name="<?= Html::encode($searchIndex) ?>"
                                            data-chat-cw-row="<?= $cId ?>"
-                                           href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwId' => $cId, 'cwStatus' => $cwStatus]) ?>">
+                                           href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwInbox' => $activeCwInboxId, 'cwId' => $cId, 'cwStatus' => $cwStatus]) ?>">
                                             <span class="chat-person-avatar chat-cw-avatar">
                                                 <?php if ($cAvatar !== ''): ?>
                                                     <img src="<?= Html::encode($cAvatar) ?>" alt="<?= Html::encode($cName) ?>">
@@ -679,6 +842,305 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                         <p>Selecione uma conversa ou colega à esquerda para conversar, ou clique na aba <strong>WhatsApp</strong> no topo para atender clientes.</p>
                     </div>
                 <?php endif; ?>
+
+            <?php elseif ($isUnneThread): ?>
+                <header class="chat-thread-head chat-thread-head--ref">
+                    <div class="chat-thread-head-left">
+                        <a class="chat-back" href="<?= Url::to(['/chat/default/index', 'tab' => 'unne']) ?>" aria-label="Voltar">
+                            <i class="fa fa-chevron-left"></i>
+                        </a>
+                        <div class="chat-thread-identity">
+                            <span class="chat-thread-name"><?= Html::encode((string)$unneActive['name']) ?></span>
+                            <span class="chat-cw-thread-meta">
+                                <span><?= Html::encode((string)$unneActive['phone']) ?></span>
+                                <span>·</span>
+                                <span class="chat-cw-state-tag is-open">Unne <?= Html::encode(strtoupper((string)$unneActive['channel'])) ?></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="chat-thread-head-right">
+                        <a class="chat-cw-action-btn" href="<?= Url::to(['/unne/default/index', 'tab' => 'dispatch']) ?>" title="Disparo em massa no Unne">
+                            <i class="fa fa-bullhorn"></i>
+                            <span>Disparos</span>
+                        </a>
+                        <a class="chat-cw-action-btn" href="<?= Url::to(['/chat/default/index', 'tab' => 'unne', 'unneJid' => $unneActive['jid']]) ?>" title="Atualizar conversa">
+                            <i class="fa fa-refresh"></i>
+                        </a>
+                    </div>
+                </header>
+
+                <div class="chat-center-panel is-active" data-chat-center-panel="messages">
+                    <div class="chat-thread-messages" id="chat-unne-messages">
+                        <?php if (empty($unneActive['messages'])): ?>
+                            <p class="chat-thread-empty-text">Nenhuma mensagem nesta conversa ainda.</p>
+                        <?php else: ?>
+                            <?php foreach ($unneActive['messages'] as $um): ?>
+                                <?php
+                                $uAttachments = [];
+                                if (!empty($um['media_url'])) {
+                                    $uAttachments[] = [
+                                        'file_type' => (string)($um['media_type'] ?? 'file'),
+                                        'data_url' => (string)$um['media_url'],
+                                        'thumb_url' => (string)$um['media_url'],
+                                    ];
+                                }
+                                echo $this->render('_chatwoot_message', [
+                                    'msg' => [
+                                        'id' => (int)($um['id'] ?? 0),
+                                        'content' => (string)($um['text'] ?? ''),
+                                        'is_outgoing' => !empty($um['from_me']),
+                                        'is_activity' => false,
+                                        'private' => false,
+                                        'sender_name' => !empty($um['from_me']) ? 'Você' : (string)($um['sender_name'] ?? $unneActive['name']),
+                                        'created_at' => (int)($um['timestamp'] ?? time()),
+                                        'attachments' => $uAttachments,
+                                    ],
+                                ]);
+                                ?>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="chat-composer-shell">
+                        <?php if (empty($unneAccess['canReply']) && !$isAdmin): ?>
+                            <div class="chat-share-readonly-bar">
+                                <i class="fa fa-eye" aria-hidden="true"></i>
+                                <span>Caixa Unne compartilhada em modo <strong>somente leitura</strong>.</span>
+                            </div>
+                        <?php else: ?>
+                        <div id="chat-unne-send-err" style="display:none; padding:8px 14px; margin-bottom:6px; border-radius:10px; background:rgba(239,68,68,0.12); color:#b91c1c; font-size:13px; font-weight:600;"></div>
+
+                        <div id="chat-unne-file-bar" style="display:none; align-items:center; gap:8px; padding:6px 12px; margin-bottom:6px; border-radius:10px; background:rgba(61,90,255,0.09); color:#3d5aff; font-size:12.5px; font-weight:600;">
+                            <i class="fa fa-paperclip"></i>
+                            <span id="chat-unne-file-name" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                            <button type="button" id="chat-unne-file-clear" style="border:none; background:transparent; color:inherit; cursor:pointer; font-weight:700;" title="Remover anexo">&times;</button>
+                        </div>
+
+                        <div id="chat-unne-rec-bar" style="display:none; align-items:center; gap:10px; padding:8px 14px; margin-bottom:6px; border-radius:10px; background:rgba(239,68,68,0.12); color:#b91c1c; font-size:13px; font-weight:700;">
+                            <i class="fa fa-circle" style="font-size:10px;"></i>
+                            <span>Gravando áudio… <strong id="chat-unne-rec-timer">00:00</strong></span>
+                            <button type="button" id="chat-unne-rec-cancel" class="btn btn-light btn-xs" style="margin-left:auto;">Cancelar</button>
+                            <button type="button" id="chat-unne-rec-send" class="btn btn-primary btn-xs"><i class="fa fa-paper-plane"></i> Enviar áudio</button>
+                        </div>
+
+                        <form method="post"
+                              action="<?= Url::to(['/chat/default/unne-send']) ?>"
+                              enctype="multipart/form-data"
+                              class="chat-composer chat-composer--ref"
+                              id="chat-unne-composer"
+                              data-pjax="0">
+                            <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
+                            <input type="hidden" name="to" value="<?= Html::encode((string)$unneActive['jid']) ?>">
+                            <input type="hidden" name="channel" value="<?= Html::encode((string)$unneActive['channel']) ?>">
+                            <input type="hidden" name="contact_name" value="<?= Html::encode((string)$unneActive['name']) ?>">
+                            <input type="file" name="file" id="chat-unne-file-input" accept="<?= Html::encode($fileAcceptAttr) ?>" hidden>
+
+                            <textarea name="text"
+                                      id="chat-unne-input"
+                                      rows="1"
+                                      placeholder="Escreva uma mensagem, anexe imagem/arquivo ou grave áudio..."
+                                      aria-label="Mensagem WhatsApp Unne"></textarea>
+
+                            <button type="button" class="chat-composer-btn chat-attach" id="chat-unne-attach-btn" title="Anexar imagem, vídeo, áudio ou documento" aria-label="Anexar arquivo">
+                                <i class="fa fa-paperclip"></i>
+                            </button>
+                            <button type="button" class="chat-composer-btn chat-record" id="chat-unne-mic-btn" title="Gravar áudio de voz" aria-label="Gravar áudio">
+                                <i class="fa fa-microphone"></i>
+                            </button>
+                            <button type="submit" class="chat-composer-btn chat-send" id="chat-unne-send-btn" title="Enviar mensagem via Unne" aria-label="Enviar">
+                                <i class="fa fa-paper-plane" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <?php
+                $unneChatJs = <<<'JS'
+                (function () {
+                    var box = document.getElementById('chat-unne-messages');
+                    if (box) { box.scrollTop = box.scrollHeight; }
+                    var form = document.getElementById('chat-unne-composer');
+                    if (!form || form.dataset.unneBound === '1') return;
+                    form.dataset.unneBound = '1';
+
+                    var inp = document.getElementById('chat-unne-input');
+                    var btn = document.getElementById('chat-unne-send-btn');
+                    var errBox = document.getElementById('chat-unne-send-err');
+                    var fileInp = document.getElementById('chat-unne-file-input');
+                    var attachBtn = document.getElementById('chat-unne-attach-btn');
+                    var fileBar = document.getElementById('chat-unne-file-bar');
+                    var fileNameEl = document.getElementById('chat-unne-file-name');
+                    var fileClearBtn = document.getElementById('chat-unne-file-clear');
+                    var micBtn = document.getElementById('chat-unne-mic-btn');
+                    var recBar = document.getElementById('chat-unne-rec-bar');
+                    var recTimerEl = document.getElementById('chat-unne-rec-timer');
+                    var recCancelBtn = document.getElementById('chat-unne-rec-cancel');
+                    var recSendBtn = document.getElementById('chat-unne-rec-send');
+
+                    var mediaRecorder = null;
+                    var recChunks = [];
+                    var recStream = null;
+                    var recInterval = null;
+                    var recSeconds = 0;
+                    var recShouldSend = false;
+
+                    function showErr(msg) {
+                        if (!errBox) return;
+                        if (!msg) { errBox.style.display = 'none'; errBox.textContent = ''; return; }
+                        errBox.textContent = msg;
+                        errBox.style.display = 'block';
+                    }
+
+                    function appendBubble(text, timeLabel) {
+                        if (!box) return;
+                        var wrap = document.createElement('div');
+                        wrap.className = 'chat-message is-own';
+                        var safe = document.createElement('div');
+                        safe.textContent = text;
+                        wrap.innerHTML =
+                            '<div class="chat-message-content">' +
+                            '<span class="chat-message-time">Você · ' + (timeLabel || 'agora') + '</span>' +
+                            '<div class="chat-bubble"><div class="chat-bubble-body">' + safe.innerHTML.replace(/\n/g, '<br>') + '</div></div>' +
+                            '</div>';
+                        box.appendChild(wrap);
+                        box.scrollTop = box.scrollHeight;
+                    }
+
+                    function sendFormData(fd, fallbackLabel) {
+                        showErr('');
+                        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>'; }
+                        fetch(form.getAttribute('action'), {
+                            method: 'POST',
+                            body: fd,
+                            credentials: 'same-origin',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (res && res.ok) {
+                                if (inp) inp.value = '';
+                                if (fileInp) fileInp.value = '';
+                                if (fileBar) fileBar.style.display = 'none';
+                                appendBubble((res.message && res.message.text) || fallbackLabel, res.message && res.message.time_label);
+                            } else {
+                                showErr((res && res.error) ? ('Erro ao enviar: ' + res.error) : 'Não foi possível enviar pelo Unne.');
+                            }
+                        })
+                        .catch(function () {
+                            showErr('Falha de rede ao enviar mensagem.');
+                        })
+                        .finally(function () {
+                            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa fa-paper-plane"></i>'; }
+                            if (inp) inp.focus();
+                        });
+                    }
+
+                    if (attachBtn && fileInp) {
+                        attachBtn.addEventListener('click', function () { fileInp.click(); });
+                        fileInp.addEventListener('change', function () {
+                            if (fileInp.files && fileInp.files.length > 0) {
+                                if (fileNameEl) fileNameEl.textContent = fileInp.files[0].name;
+                                if (fileBar) fileBar.style.display = 'flex';
+                            } else if (fileBar) {
+                                fileBar.style.display = 'none';
+                            }
+                        });
+                    }
+                    if (fileClearBtn && fileInp) {
+                        fileClearBtn.addEventListener('click', function () {
+                            fileInp.value = '';
+                            if (fileBar) fileBar.style.display = 'none';
+                        });
+                    }
+
+                    if (inp) {
+                        inp.addEventListener('keydown', function (e) {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                form.dispatchEvent(new Event('submit', { cancelable: true }));
+                            }
+                        });
+                    }
+
+                    form.addEventListener('submit', function (evt) {
+                        evt.preventDefault();
+                        var text = inp ? inp.value.trim() : '';
+                        var hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
+                        if (!text && !hasFile) return;
+                        var fd = new FormData(form);
+                        sendFormData(fd, text || (hasFile ? ('📎 ' + fileInp.files[0].name) : 'Mensagem'));
+                    });
+
+                    function stopRecUi() {
+                        clearInterval(recInterval);
+                        if (recBar) recBar.style.display = 'none';
+                        if (recStream) {
+                            recStream.getTracks().forEach(function (t) { t.stop(); });
+                            recStream = null;
+                        }
+                    }
+
+                    if (micBtn) {
+                        micBtn.addEventListener('click', function () {
+                            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                                showErr('Seu navegador não permite gravação de áudio neste endereço.');
+                                return;
+                            }
+                            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                                recShouldSend = true;
+                                mediaRecorder.stop();
+                                return;
+                            }
+                            showErr('');
+                            navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                                recStream = stream;
+                                recChunks = [];
+                                recSeconds = 0;
+                                recShouldSend = false;
+                                var mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+                                mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+                                mediaRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+                                mediaRecorder.onstop = function () {
+                                    stopRecUi();
+                                    if (!recShouldSend || !recChunks.length) return;
+                                    var blob = new Blob(recChunks, { type: 'audio/webm' });
+                                    var fd = new FormData(form);
+                                    fd.set('text', '');
+                                    fd.set('file', blob, 'audio-' + Date.now() + '.webm');
+                                    sendFormData(fd, '🎤 Áudio enviado');
+                                };
+                                mediaRecorder.start();
+                                if (recTimerEl) recTimerEl.textContent = '00:00';
+                                if (recBar) recBar.style.display = 'flex';
+                                recInterval = setInterval(function () {
+                                    recSeconds++;
+                                    var m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+                                    var s = String(recSeconds % 60).padStart(2, '0');
+                                    if (recTimerEl) recTimerEl.textContent = m + ':' + s;
+                                }, 1000);
+                            }).catch(function () {
+                                showErr('Permissão de microfone negada.');
+                            });
+                        });
+                    }
+                    if (recCancelBtn) {
+                        recCancelBtn.addEventListener('click', function () {
+                            recShouldSend = false;
+                            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+                            else stopRecUi();
+                        });
+                    }
+                    if (recSendBtn) {
+                        recSendBtn.addEventListener('click', function () {
+                            recShouldSend = true;
+                            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+                        });
+                    }
+                })();
+                JS;
+                $this->registerJs($unneChatJs);
+                ?>
 
             <?php elseif ($isWhatsappThread): ?>
                 <?php $nextStatus = $cwContactStatus === 'resolved' ? 'open' : 'resolved'; ?>
@@ -1178,6 +1640,8 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                             ]) ?>
                         <?php elseif ($isWhatsappThread && $cwContactAvatar !== ''): ?>
                             <img src="<?= Html::encode($cwContactAvatar) ?>" alt="<?= Html::encode($cwContactName) ?>">
+                        <?php elseif ($isUnneThread): ?>
+                            <span class="chat-info-initial"><?= Html::encode(mb_strtoupper(mb_substr((string)$unneActive['name'], 0, 1))) ?></span>
                         <?php elseif ($isWhatsappThread): ?>
                             <span class="chat-info-initial"><?= Html::encode(mb_strtoupper(mb_substr($cwContactName, 0, 1))) ?></span>
                         <?php else: ?>

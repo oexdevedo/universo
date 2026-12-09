@@ -1,0 +1,10 @@
+{
+    "id": "unne",
+    "name": "Unne — WhatsApp, CRM & Disparos",
+    "description": "Integração completa com o servidor Unne: WhatsApp via QR Code (3 linhas), sincronização com CRM e motor de disparo em massa anti-ban.",
+    "keywords": ["unne", "whatsapp", "qr", "crm", "marketing", "disparo"],
+    "version": "1.0.0",
+    "humhub": {
+        "minVersion": "1.15"
+    }
+}
