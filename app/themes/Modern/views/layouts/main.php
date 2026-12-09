@@ -191,20 +191,58 @@ JS);
         <?php if (!$isGuest): ?>
             <!-- start: floating side navigation (replaces the top bars) -->
             <nav class="modern-rail" aria-label="<?= Html::encode(Yii::t('base', 'Sidebar')) ?>">
-                <a class="modern-rail-brand"
-                   href="<?= Url::to(['/dashboard/dashboard']) ?>"
-                   title="<?= Html::encode($siteName) ?>"
-                   aria-label="<?= Html::encode($siteName) ?>">
-                    <?php if (Yii::$app->img->icon->exists()): ?>
-                        <img class="modern-rail-brand-img"
-                             src="<?= Html::encode(Yii::$app->img->icon->getUrl(['width' => 96, 'height' => 96])) ?>"
-                             alt="<?= Html::encode($siteName) ?>">
-                    <?php else: ?>
-                        <span aria-hidden="true"><?= Html::encode($brandInitial) ?></span>
-                    <?php endif; ?>
-                </a>
-
-                <span class="modern-rail-sep modern-rail-sep-top" aria-hidden="true"></span>
+                <?php if ($identity !== null): ?>
+                    <div class="modern-rail-account modern-rail-account--top dropdown">
+                        <a href="#"
+                           id="modern-rail-account-toggle"
+                           class="modern-rail-account-toggle dropdown-toggle"
+                           data-bs-toggle="dropdown"
+                           data-bs-display="static"
+                           aria-expanded="false"
+                           title="<?= Html::encode($identity->displayName) ?>"
+                           aria-label="<?= Html::encode($identity->displayName) ?>">
+                            <?= UserImage::widget([
+                                'user' => $identity,
+                                'width' => 48,
+                                'height' => 48,
+                                'link' => false,
+                                'htmlOptions' => ['class' => 'modern-rail-avatar-img'],
+                                'hideOnlineStatus' => true,
+                            ]) ?>
+                        </a>
+                        <ul class="dropdown-menu modern-rail-menu modern-rail-menu--top" aria-labelledby="modern-rail-account-toggle">
+                            <li class="modern-rail-menu-header">
+                                <strong><?= Html::encode($identity->displayName) ?></strong>
+                                <?php if ($identity->displayNameSub !== ''): ?>
+                                    <span><?= Html::encode($identity->displayNameSub) ?></span>
+                                <?php endif; ?>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="<?= $identity->createUrl('/user/profile/home') ?>">
+                                    <i class="fa fa-user"></i> Meu perfil
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="<?= Url::to(['/user/account/edit']) ?>">
+                                    <i class="fa fa-sliders"></i> Configurações
+                                </a>
+                            </li>
+                            <?php if ($identity->isSystemAdmin()): ?>
+                                <li>
+                                    <a class="dropdown-item" href="<?= Url::to(['/admin']) ?>">
+                                        <i class="fa fa-cog"></i> Administração
+                                    </a>
+                                </li>
+                            <?php endif; ?>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="<?= Url::to(['/user/auth/logout']) ?>" data-method="POST">
+                                    <i class="fa fa-sign-out"></i> Sair
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                <?php endif; ?>
 
                 <div class="modern-rail-pill">
                 <a class="modern-rail-item<?= $isActive('/dashboard') || $currentUrl === '/' ? ' is-active' : '' ?>"
@@ -322,68 +360,17 @@ JS);
                             aria-pressed="false">
                         <i class="fa fa-moon-o"></i>
                     </button>
-
-                    <?php if ($identity !== null): ?>
-                        <div class="modern-rail-account dropdown">
-                            <a href="#"
-                               id="modern-rail-account-toggle"
-                               class="modern-rail-item modern-rail-account-toggle dropdown-toggle"
-                               data-bs-toggle="dropdown"
-                               data-bs-display="static"
-                               aria-expanded="false"
-                               title="<?= Html::encode($identity->displayName) ?>"
-                               aria-label="<?= Html::encode($identity->displayName) ?>">
-                                <?= UserImage::widget([
-                                    'user' => $identity,
-                                    'width' => 38,
-                                    'height' => 38,
-                                    'link' => false,
-                                    'htmlOptions' => ['class' => 'modern-rail-avatar-img'],
-                                    'hideOnlineStatus' => true,
-                                ]) ?>
-                            </a>
-                            <ul class="dropdown-menu modern-rail-menu" aria-labelledby="modern-rail-account-toggle">
-                                <li class="modern-rail-menu-header">
-                                    <strong><?= Html::encode($identity->displayName) ?></strong>
-                                    <?php if ($identity->displayNameSub !== ''): ?>
-                                        <span><?= Html::encode($identity->displayNameSub) ?></span>
-                                    <?php endif; ?>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" href="<?= $identity->createUrl('/user/profile/home') ?>">
-                                        <i class="fa fa-user"></i> Meu perfil
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" href="<?= Url::to(['/user/account/edit']) ?>">
-                                        <i class="fa fa-sliders"></i> Configurações
-                                    </a>
-                                </li>
-                                <?php if ($identity->isSystemAdmin()): ?>
-                                    <li>
-                                        <a class="dropdown-item" href="<?= Url::to(['/admin']) ?>">
-                                            <i class="fa fa-cog"></i> Administração
-                                        </a>
-                                    </li>
-                                <?php endif; ?>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                    <a class="dropdown-item" href="<?= Url::to(['/user/auth/logout']) ?>" data-method="POST">
-                                        <i class="fa fa-sign-out"></i> Sair
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                        <a class="modern-rail-item modern-rail-logout"
-                           href="<?= Url::to(['/user/auth/logout']) ?>"
-                           data-method="POST"
-                           title="Sair"
-                           aria-label="Sair">
-                            <i class="fa fa-sign-out"></i>
-                        </a>
-                    <?php endif; ?>
                 </div>
                 </div><!-- /.modern-rail-pill -->
+                <?php if ($identity !== null): ?>
+                    <a class="modern-rail-logout"
+                       href="<?= Url::to(['/user/auth/logout']) ?>"
+                       data-method="POST"
+                       title="Sair"
+                       aria-label="Sair">
+                        <i class="fa fa-sign-out"></i>
+                    </a>
+                <?php endif; ?>
             </nav>
             <!-- end: floating side navigation -->
         <?php endif; ?>

@@ -790,19 +790,37 @@
     }
 }
 
-.modern-rail-pill .modern-rail-logout {
-    width: 36px;
-    height: 36px;
-    font-size: 0.95rem;
-    color: rgba(255, 255, 255, 0.65) !important;
+.modern-rail-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #05001a;
+    color: rgba(255, 255, 255, 0.84) !important;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 12px 26px -10px rgba(5, 0, 26, 0.5);
+    font-size: 1.05rem;
+    text-decoration: none !important;
+    flex-shrink: 0;
+    transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
 
-    &:hover {
-        color: #d0ff00 !important;
-        background: rgba(255, 255, 255, 0.1) !important;
+    &:hover,
+    &:focus-visible {
+        transform: translateY(-2px);
+        background: #d0ff00;
+        color: #05001a !important;
+        border-color: #05001a;
+        text-decoration: none !important;
     }
 }
 
 [data-theme="dark"] {
+    .modern-rail-logout {
+        background: #0b0824;
+        border-color: rgba(255, 250, 245, 0.18);
+    }
     .modern-rail-brand {
         background: #0b0824 !important;
         border-color: rgba(208, 255, 0, 0.45) !important;
@@ -823,4 +841,59 @@
             0 0 0 7px #1e2a66,
             0 10px 22px rgba(0, 0, 0, 0.45) !important;
     }
+}
+
+// Top-left user avatar circle above the dark capsule
+.modern-rail-account--top {
+    margin-top: 0 !important;
+    flex-shrink: 0;
+    position: relative;
+
+    .modern-rail-account-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        padding: 2px;
+        border-radius: 50%;
+        background: #05001a;
+        border: 2px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 12px 26px -10px rgba(5, 0, 26, 0.5);
+        transition: transform 0.18s ease, border-color 0.18s ease;
+
+        &::after {
+            display: none !important;
+        }
+
+        &:hover {
+            transform: scale(1.05);
+            border-color: #d0ff00;
+        }
+
+        img,
+        .modern-rail-avatar-img {
+            width: 44px !important;
+            height: 44px !important;
+            border-radius: 50% !important;
+            object-fit: cover;
+            display: block;
+        }
+    }
+
+    .modern-rail-menu--top {
+        top: 0 !important;
+        bottom: auto !important;
+        left: 64px !important;
+        right: auto !important;
+        margin: 0 !important;
+    }
+}
+
+.modern-rail-pill .modern-rail-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 6px;
 }
