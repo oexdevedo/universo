@@ -206,6 +206,7 @@ JS);
 
                 <span class="modern-rail-sep modern-rail-sep-top" aria-hidden="true"></span>
 
+                <div class="modern-rail-pill">
                 <a class="modern-rail-item<?= $isActive('/dashboard') || $currentUrl === '/' ? ' is-active' : '' ?>"
                    data-rail-prefixes="/dashboard,/"
                    href="<?= Url::to(['/dashboard/dashboard']) ?>" title="Início" aria-label="Início">
@@ -220,11 +221,6 @@ JS);
                    data-rail-prefixes="/people,/user/people,/u/"
                    href="<?= Url::to(['/user/people']) ?>" title="Pessoas" aria-label="Pessoas">
                     <i class="fa fa-user"></i>
-                </a>
-                <a class="modern-rail-item<?= $isActive('/notification') ? ' is-active' : '' ?>"
-                   data-rail-prefixes="/notification"
-                   href="<?= Url::to(['/notification/overview']) ?>" title="Notificações" aria-label="Notificações">
-                    <i class="fa fa-bell"></i>
                 </a>
                 <?php if (Yii::$app->hasModule('sites')) : ?>
                     <a class="modern-rail-item<?= $isActive('/sites') || $isActive('/site/') || $isActive('/landing') || $isActive('/links') || $isActive('/blog') ? ' is-active' : '' ?>"
@@ -287,17 +283,6 @@ JS);
                        data-rail-prefixes="/financeiro"
                        href="<?= Url::to(['/finance/default/index']) ?>" title="Financeiro &amp; Métricas" aria-label="Financeiro">
                         <i class="fa fa-line-chart"></i>
-                    </a>
-                <?php endif; ?>
-                <?php if (Yii::$app->hasModule('chat')) : ?>
-                    <?php $chatUnread = $identity !== null ? ChatMessage::getUnreadCount((int)$identity->id) : 0; ?>
-                    <a class="modern-rail-item modern-rail-chat<?= $isActive('/chat') ? ' is-active' : '' ?>"
-                       data-rail-prefixes="/chat"
-                       href="<?= Url::to(['/chat/default/index']) ?>"
-                       title="Chat<?= $chatUnread > 0 ? ' (' . (int)$chatUnread . ')' : '' ?>"
-                       aria-label="Chat<?= $chatUnread > 0 ? ', ' . (int)$chatUnread . ((int)$chatUnread === 1 ? ' mensagem não lida' : ' mensagens não lidas') : '' ?>">
-                        <i class="fa fa-comments-o"></i>
-                        <span class="modern-rail-badge" data-chat-rail-badge<?= $chatUnread > 0 ? '' : ' hidden' ?>><?= $chatUnread > 99 ? '99+' : (int)$chatUnread ?></span>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('webmail')) : ?>
@@ -389,8 +374,16 @@ JS);
                                 </li>
                             </ul>
                         </div>
+                        <a class="modern-rail-item modern-rail-logout"
+                           href="<?= Url::to(['/user/auth/logout']) ?>"
+                           data-method="POST"
+                           title="Sair"
+                           aria-label="Sair">
+                            <i class="fa fa-sign-out"></i>
+                        </a>
                     <?php endif; ?>
                 </div>
+                </div><!-- /.modern-rail-pill -->
             </nav>
             <!-- end: floating side navigation -->
         <?php endif; ?>

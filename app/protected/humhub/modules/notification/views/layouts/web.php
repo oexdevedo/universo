@@ -50,9 +50,17 @@ use humhub\widgets\TimeAgo;
         <?= TimeAgo::widget(['timestamp' => $record->created_at]) ?>
     </div>
 
-    <div class="flex-shrink-0 ms-2 order-last text-center">
+    <div class="flex-shrink-0 ms-2 order-last text-center" style="display:flex;align-items:center;gap:8px;">
         <?php if ($isNew) : ?>
             <span class="badge badge-new"></span>
         <?php endif; ?>
+        <span class="notif-del-btn"
+              data-notif-delete="<?= (int) $record->id ?>"
+              title="Excluir notificação"
+              role="button"
+              tabindex="0"
+              style="padding:4px 7px;border-radius:8px;color:#94a3b8;cursor:pointer;">
+            <i class="fa fa-trash-o"></i>
+        </span>
     </div>
 </a>
