@@ -240,9 +240,24 @@ class Connection extends ActiveRecord
         return $cache[$provider];
     }
 
+    public function isCalComApi(): bool
+    {
+        $key = trim((string)$this->api_key);
+        $url = trim((string)$this->ics_url);
+        if ($key === '') {
+            return false;
+        }
+        if ($url !== '' && preg_match('/\.ics(\?|$)/i', $url)) {
+            return false;
+        }
+        return $this->provider === Module::PROVIDER_CALL_COM
+            || stripos($key, 'cal_') === 0
+            || stripos($url, 'cal.com') !== false;
+    }
+
     public function hasAgenda(): bool
     {
-        return trim((string)$this->ics_url) !== '';
+        return trim((string)$this->ics_url) !== '' || $this->isCalComApi();
     }
 
     public function hasConference(): bool

@@ -22,27 +22,37 @@ class IcsSync
      */
     public static function sync(Connection $connection): array
     {
-        $url = $connection->normalizeIcsUrl((string)$connection->ics_url);
+        if ($connection->isCalComApi()) {
+            [$items, $err] = self::fetchCalComItems($connection);
+            if ($err !== null) {
+                return self::fail($connection, $err);
+            }
+        } else {
+            $url = $connection->normalizeIcsUrl((string)$connection->ics_url);
 
-        if ($url === '') {
-            return self::fail($connection, 'Informe o endereço .ics da agenda antes de sincronizar.');
+            if ($url === '') {
+                return self::fail($connection, 'Informe o endereço .ics da agenda (ou a Chave de API do Cal.com) antes de sincronizar.');
+            }
+
+            [$body, $code, $error] = self::fetch($url);
+
+            if ($error !== null) {
+                return self::fail($connection, 'Não foi possível acessar a agenda: ' . $error);
+            }
+
+            if ($code < 200 || $code >= 300) {
+                return self::fail($connection, 'A agenda respondeu com o código HTTP ' . $code . '.');
+            }
+
+            if (stripos($body, 'BEGIN:VCALENDAR') === false) {
+                if (stripos($url, 'cal.com') !== false) {
+                    return self::fail($connection, 'O link do Cal.com não é um arquivo .ics. Cole sua Chave de API do Cal.com (cal_live_...) no campo "Chave de API / token" e clique em Salvar + Sincronizar.');
+                }
+                return self::fail($connection, 'O endereço não devolveu um arquivo .ics válido. Use o link iCal (.ics) da agenda ou informe a Chave de API do Cal.com.');
+            }
+
+            $items = IcsParser::parse($body);
         }
-
-        [$body, $code, $error] = self::fetch($url);
-
-        if ($error !== null) {
-            return self::fail($connection, 'Não foi possível acessar a agenda: ' . $error);
-        }
-
-        if ($code < 200 || $code >= 300) {
-            return self::fail($connection, 'A agenda respondeu com o código HTTP ' . $code . '.');
-        }
-
-        if (stripos($body, 'BEGIN:VCALENDAR') === false) {
-            return self::fail($connection, 'O endereço não devolveu um arquivo .ics válido.');
-        }
-
-        $items = IcsParser::parse($body);
         $source = $connection->provider;
         $seen = [];
         $created = 0;
@@ -124,10 +134,22 @@ class IcsSync
      */
     public static function test(Connection $connection): array
     {
+        if ($connection->isCalComApi()) {
+            [$items, $err] = self::fetchCalComItems($connection);
+            if ($err !== null) {
+                return ['ok' => false, 'message' => $err, 'count' => 0];
+            }
+            return [
+                'ok' => true,
+                'message' => 'Conexão Cal.com API bem-sucedida: ' . count($items) . ' agendamento(s) encontrado(s).',
+                'count' => count($items),
+            ];
+        }
+
         $url = $connection->normalizeIcsUrl((string)$connection->ics_url);
 
         if ($url === '') {
-            return ['ok' => false, 'message' => 'Informe o endereço .ics para testar.', 'count' => 0];
+            return ['ok' => false, 'message' => 'Informe o endereço .ics (ou a Chave de API do Cal.com) para testar.', 'count' => 0];
         }
 
         [$body, $code, $error] = self::fetch($url);
@@ -141,6 +163,9 @@ class IcsSync
         }
 
         if (stripos($body, 'BEGIN:VCALENDAR') === false) {
+            if (stripos($url, 'cal.com') !== false) {
+                return ['ok' => false, 'message' => 'O link do Cal.com não é .ics. Informe sua Chave de API do Cal.com (cal_live_...) no campo "Chave de API / token".', 'count' => 0];
+            }
             return ['ok' => false, 'message' => 'O endereço não devolveu um arquivo .ics válido.', 'count' => 0];
         }
 
@@ -151,6 +176,151 @@ class IcsSync
             'message' => 'Conexão bem-sucedida: ' . $count . ' evento(s) encontrados.',
             'count' => $count,
         ];
+    }
+
+    /**
+     * Fetches bookings directly from Cal.com API v2 (with v1 fallback).
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: string|null}
+     */
+    private static function fetchCalComItems(Connection $connection): array
+    {
+        $apiKey = trim((string)$connection->api_key);
+        if ($apiKey === '') {
+            return [[], 'Informe a Chave de API do Cal.com (cal_live_...).'];
+        }
+
+        // Try Cal.com API v2 first
+        [$body, $code, $err] = self::fetchWithHeaders('https://api.cal.com/v2/bookings?take=100', [
+            'Authorization: Bearer ' . $apiKey,
+            'cal-api-version: 2024-08-13',
+            'Accept: application/json',
+        ]);
+
+        $rawBookings = null;
+        if ($err === null && $code >= 200 && $code < 300) {
+            $json = json_decode($body, true);
+            if (is_array($json) && isset($json['data']) && is_array($json['data'])) {
+                $rawBookings = $json['data'];
+            } elseif (is_array($json) && isset($json['bookings']) && is_array($json['bookings'])) {
+                $rawBookings = $json['bookings'];
+            }
+        }
+
+        // Fallback to Cal.com API v1 if v2 did not return bookings
+        if ($rawBookings === null) {
+            [$body1, $code1, $err1] = self::fetchWithHeaders(
+                'https://api.cal.com/v1/bookings?apiKey=' . rawurlencode($apiKey),
+                ['Accept: application/json']
+            );
+            if ($err1 === null && $code1 >= 200 && $code1 < 300) {
+                $json1 = json_decode($body1, true);
+                if (is_array($json1) && isset($json1['bookings']) && is_array($json1['bookings'])) {
+                    $rawBookings = $json1['bookings'];
+                }
+            } else {
+                $detail = $err ?: ($code > 0 ? "HTTP {$code}" : ($err1 ?: "HTTP {$code1}"));
+                return [[], 'Não foi possível autenticar na API do Cal.com (' . $detail . '). Verifique se a Chave de API (cal_live_...) está ativa.'];
+            }
+        }
+
+        $items = [];
+        foreach ($rawBookings as $b) {
+            if (!is_array($b)) {
+                continue;
+            }
+            $status = strtolower((string)($b['status'] ?? 'accepted'));
+            if (in_array($status, ['cancelled', 'canceled', 'rejected'], true)) {
+                continue;
+            }
+
+            $startStr = (string)($b['start'] ?? $b['startTime'] ?? '');
+            $endStr = (string)($b['end'] ?? $b['endTime'] ?? '');
+            $startTs = $startStr !== '' ? strtotime($startStr) : false;
+            $endTs = $endStr !== '' ? strtotime($endStr) : false;
+            if ($startTs === false) {
+                continue;
+            }
+            if ($endTs === false || $endTs <= $startTs) {
+                $endTs = $startTs + 1800;
+            }
+
+            $uid = (string)($b['uid'] ?? $b['id'] ?? ('cal_' . md5($startStr . ($b['title'] ?? ''))));
+            $title = trim((string)($b['title'] ?? 'Agendamento Cal.com'));
+
+            $attendeeParts = [];
+            if (!empty($b['attendees']) && is_array($b['attendees'])) {
+                foreach ($b['attendees'] as $att) {
+                    if (!is_array($att)) {
+                        continue;
+                    }
+                    $aName = trim((string)($att['name'] ?? ''));
+                    $aEmail = trim((string)($att['email'] ?? ''));
+                    if ($aName !== '' || $aEmail !== '') {
+                        $attendeeParts[] = trim($aName . ($aEmail !== '' ? " <{$aEmail}>" : ''));
+                    }
+                }
+            }
+
+            $descLines = [];
+            if (!empty($b['description'])) {
+                $descLines[] = trim((string)$b['description']);
+            }
+            if (!empty($attendeeParts)) {
+                $descLines[] = 'Participantes: ' . implode(', ', $attendeeParts);
+            }
+            $description = !empty($descLines) ? implode("\n", $descLines) : null;
+
+            $location = trim((string)($b['location'] ?? ''));
+            $meetingUrl = trim((string)($b['meetingUrl'] ?? $b['metadata']['videoCallUrl'] ?? ''));
+            if ($meetingUrl === '' && preg_match('~^https?://~i', $location)) {
+                $meetingUrl = $location;
+            }
+
+            $items[] = [
+                'uid' => $uid,
+                'title' => $title,
+                'description' => $description,
+                'location' => $location !== '' ? $location : null,
+                'start' => (int)$startTs,
+                'end' => (int)$endTs,
+                'allDay' => false,
+                'url' => 'https://app.cal.com/booking/' . rawurlencode($uid),
+                'conference' => $meetingUrl !== '' ? $meetingUrl : null,
+            ];
+        }
+
+        return [$items, null];
+    }
+
+    /**
+     * @return array{0: string, 1: int, 2: string|null}
+     */
+    private static function fetchWithHeaders(string $url, array $headers): array
+    {
+        if (!function_exists('curl_init')) {
+            return ['', 0, 'extensão cURL não disponível no PHP'];
+        }
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 3,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => self::TIMEOUT,
+            CURLOPT_USERAGENT => 'HumHub-Calendar/1.0',
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $body = curl_exec($curl);
+        $error = curl_error($curl);
+        $code = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        curl_close($curl);
+
+        if ($body === false) {
+            return ['', $code, $error !== '' ? $error : 'erro de conexão'];
+        }
+        return [(string)$body, $code, null];
     }
 
     /**

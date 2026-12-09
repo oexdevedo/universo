@@ -163,142 +163,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
      data-chat-cw-messages-url="<?= Html::encode($cwMessagesUrl) ?>"
      data-chat-unread-url="<?= Html::encode($unreadUrl) ?>">
 
-    <!-- Top Channel Switcher Bar (Chat Interno | WhatsApp | Suporte Humano [dinâmica]) -->
-    <div class="chat-top-switcher" role="tablist" aria-label="Separador de canais de atendimento">
-        <a class="chat-top-tab<?= $activeTab === 'internal' ? ' is-active' : '' ?>"
-           href="<?= Url::to(['/chat/default/index', 'tab' => 'internal']) ?>"
-           role="tab"
-           aria-selected="<?= $activeTab === 'internal' ? 'true' : 'false' ?>">
-            <i class="fa fa-comments-o" aria-hidden="true"></i>
-            <span>Chat Interno</span>
-            <?php if ($internalUnreadTotal > 0): ?>
-                <span class="chat-tab-badge"><?= $internalUnreadTotal > 99 ? '99+' : $internalUnreadTotal ?></span>
-            <?php endif; ?>
-        </a>
-        <?php if (!empty($cwInboxes)): ?>
-            <?php foreach ($cwInboxes as $ib): ?>
-                <?php
-                $ibId = (int)$ib['id'];
-                $ibName = (string)$ib['name'];
-                $ibIcon = (string)($ib['icon'] ?? 'fa-inbox');
-                $isActiveInbox = $activeTab === 'whatsapp' && (int)$activeCwInboxId === $ibId;
-                ?>
-                <a class="chat-top-tab chat-top-tab--wa<?= $isActiveInbox ? ' is-active' : '' ?>"
-                   href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwInbox' => $ibId, 'cwStatus' => $cwStatus]) ?>"
-                   role="tab"
-                   data-chat-inbox-tab="<?= $ibId ?>"
-                   aria-selected="<?= $isActiveInbox ? 'true' : 'false' ?>">
-                    <i class="fa <?= Html::encode($ibIcon) ?>" aria-hidden="true"></i>
-                    <span><?= Html::encode($ibName) ?></span>
-                    <?php if ($isActiveInbox && $cwUnreadTotal > 0): ?>
-                        <span class="chat-tab-badge chat-tab-badge--wa"><?= $cwUnreadTotal > 99 ? '99+' : $cwUnreadTotal ?></span>
-                    <?php endif; ?>
-                </a>
-            <?php endforeach; ?>
-        <?php else: ?>
-            <a class="chat-top-tab chat-top-tab--wa<?= $activeTab === 'whatsapp' ? ' is-active' : '' ?>"
-               href="<?= Url::to(['/chat/default/index', 'tab' => 'whatsapp', 'cwStatus' => $cwStatus]) ?>"
-               role="tab"
-               aria-selected="<?= $activeTab === 'whatsapp' ? 'true' : 'false' ?>">
-                <i class="fa fa-whatsapp" aria-hidden="true"></i>
-                <span>WhatsApp</span>
-                <?php if ($cwUnreadTotal > 0): ?>
-                    <span class="chat-tab-badge chat-tab-badge--wa"><?= $cwUnreadTotal > 99 ? '99+' : $cwUnreadTotal ?></span>
-                <?php endif; ?>
-            </a>
-        <?php endif; ?>
-        <?php if (Yii::$app->hasModule('unne')): ?>
-            <a class="chat-top-tab chat-top-tab--wa<?= $activeTab === 'unne' ? ' is-active' : '' ?>"
-               href="<?= Url::to(['/chat/default/index', 'tab' => 'unne']) ?>"
-               role="tab"
-               aria-selected="<?= $activeTab === 'unne' ? 'true' : 'false' ?>"
-               title="Caixa de Mensagens WhatsApp via QR Code (Unne)">
-                <i class="fa fa-whatsapp" aria-hidden="true"></i>
-                <span>WhatsApp (Unne)</span>
-                <?php if ($activeTab === 'unne' && !empty($unneThreads)): ?>
-                    <span class="chat-tab-badge chat-tab-badge--wa"><?= count($unneThreads) > 99 ? '99+' : count($unneThreads) ?></span>
-                <?php endif; ?>
-            </a>
-        <?php endif; ?>
-        <a class="chat-top-tab chat-top-tab--support<?= $activeTab === 'support' ? ' is-active' : '' ?>"
-           href="<?= Url::to(['/chat/default/index', 'tab' => 'support']) ?>"
-           role="tab"
-           aria-selected="<?= $activeTab === 'support' ? 'true' : 'false' ?>"
-           data-chat-support-tab="1"
-           <?= $showSupportTab ? '' : 'hidden' ?>>
-            <i class="fa fa-life-ring" aria-hidden="true"></i>
-            <span>Suporte Humano</span>
-            <span class="chat-tab-badge chat-tab-badge--support" data-chat-support-badge="1"><?= $supportCount > 99 ? '99+' : $supportCount ?></span>
-        </a>
-        <a class="chat-top-tab chat-top-tab--calls<?= $activeTab === 'calls' ? ' is-active' : '' ?>"
-           href="<?= Url::to(['/chat/default/index', 'tab' => 'calls']) ?>"
-           role="tab"
-           aria-selected="<?= $activeTab === 'calls' ? 'true' : 'false' ?>">
-            <i class="fa fa-video-camera" aria-hidden="true"></i>
-            <span>Chamadas</span>
-        </a>
-        <?php $receivedShareCount = count($receivedShares ?? []); ?>
-        <a class="chat-top-tab chat-top-tab--shared<?= $activeTab === 'shared' ? ' is-active' : '' ?>"
-           href="<?= Url::to(['/chat/default/index', 'tab' => 'shared']) ?>"
-           role="tab"
-           aria-selected="<?= $activeTab === 'shared' ? 'true' : 'false' ?>">
-            <i class="fa fa-share-alt" aria-hidden="true"></i>
-            <span>Compartilhadas</span>
-            <?php if ($receivedShareCount > 0): ?>
-                <span class="chat-tab-badge"><?= $receivedShareCount > 99 ? '99+' : $receivedShareCount ?></span>
-            <?php endif; ?>
-        </a>
-
-        <div class="chat-top-switcher-right">
-            <?php if ($activeTab === 'whatsapp' && (!empty($waAccess['fullAccess']) || $isAdmin)): ?>
-                <button type="button"
-                        class="chat-top-action chat-top-action--share"
-                        data-chat-share-open="1"
-                        data-share-type="<?= ChatShare::TYPE_INBOX_WHATSAPP ?>"
-                        data-share-id=""
-                        data-share-label="Caixa <?= Html::encode($activeInboxName) ?> (todas as conversas)"
-                        title="Compartilhar a caixa <?= Html::encode($activeInboxName) ?> com outros usuários">
-                    <i class="fa fa-share-alt" aria-hidden="true"></i>
-                    <span>Compartilhar Caixa</span>
-                </button>
-            <?php elseif ($activeTab === 'unne' && ($isAdmin || !empty($unneAccess['allowed']))): ?>
-                <button type="button"
-                        class="chat-top-action chat-top-action--share"
-                        data-chat-share-open="1"
-                        data-share-type="<?= ChatShare::TYPE_INBOX_UNNE ?>"
-                        data-share-id=""
-                        data-share-label="Caixa WhatsApp (Unne)"
-                        title="Compartilhar a caixa do WhatsApp (Unne) com outros usuários">
-                    <i class="fa fa-share-alt" aria-hidden="true"></i>
-                    <span>Compartilhar Caixa</span>
-                </button>
-            <?php elseif ($activeTab === 'support'): ?>
-                <button type="button"
-                        class="chat-top-action chat-top-action--share"
-                        data-chat-share-open="1"
-                        data-share-type="<?= ChatShare::TYPE_INBOX_SUPPORT ?>"
-                        data-share-id=""
-                        data-share-label="Caixa Suporte Humano"
-                        title="Compartilhar a fila de Suporte Humano">
-                    <i class="fa fa-share-alt" aria-hidden="true"></i>
-                    <span>Compartilhar Caixa</span>
-                </button>
-            <?php endif; ?>
-            <?php if ($hasDrive): ?>
-                <a class="chat-top-action" href="<?= Url::to(['/drive/default/index']) ?>" title="Abrir Arquivos (Drive)">
-                    <i class="fa fa-folder-open-o" aria-hidden="true"></i>
-                    <span>Drive</span>
-                </a>
-            <?php endif; ?>
-            <?php if ($isAdmin): ?>
-                <a class="chat-top-action" href="<?= Html::encode($cwConfigUrl) ?>" title="Configurar integração Chatwoot (caixas de entrada)">
-                    <i class="fa fa-cog" aria-hidden="true"></i>
-                    <span>Configurar Chatwoot</span>
-                </a>
-            <?php endif; ?>
-        </div>
-    </div>
-
+    <?php $receivedShareCount = count($receivedShares ?? []); ?>
     <div class="chat-card chat-card--ref<?= $hasThread ? ' has-thread' : '' ?> is-channel-<?= Html::encode($activeTab) ?> is-thread-<?= Html::encode($threadChannel) ?>">
         <!-- Column 0: Slim Channel Rail inside Card -->
         <nav class="chat-mini-rail" aria-label="Canais do Chat">
@@ -432,8 +297,32 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                         <i class="fa <?= $activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'unne' ? 'fa-whatsapp' : ($activeTab === 'whatsapp' ? Html::encode($activeInboxIcon) : 'fa-comments-o')) ?>" aria-hidden="true"></i>
                         <?= $activeTab === 'support' ? 'Suporte Humano' : ($activeTab === 'unne' ? 'WhatsApp (Unne)' : ($activeTab === 'whatsapp' ? Html::encode($activeInboxName) : 'Chat Interno')) ?>
                     </span>
-                    <span class="chat-sidebar-count">
-                        <?= $activeTab === 'support' ? $supportCount : ($activeTab === 'unne' ? count($unneThreads) : ($activeTab === 'whatsapp' ? count($cwConversations) : count($conversations))) ?>
+                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                        <?php if ($activeTab === 'whatsapp' && (!empty($waAccess['fullAccess']) || $isAdmin)): ?>
+                            <button type="button" class="btn btn-light btn-xs" data-chat-share-open="1"
+                                    data-share-type="<?= ChatShare::TYPE_INBOX_WHATSAPP ?>" data-share-id=""
+                                    data-share-label="Caixa <?= Html::encode($activeInboxName) ?> (todas as conversas)"
+                                    title="Compartilhar esta caixa">
+                                <i class="fa fa-share-alt"></i>
+                            </button>
+                        <?php elseif ($activeTab === 'unne' && ($isAdmin || !empty($unneAccess['allowed']))): ?>
+                            <button type="button" class="btn btn-light btn-xs" data-chat-share-open="1"
+                                    data-share-type="<?= ChatShare::TYPE_INBOX_UNNE ?>" data-share-id=""
+                                    data-share-label="Caixa WhatsApp (Unne)"
+                                    title="Compartilhar caixa WhatsApp (Unne)">
+                                <i class="fa fa-share-alt"></i>
+                            </button>
+                        <?php elseif ($activeTab === 'support'): ?>
+                            <button type="button" class="btn btn-light btn-xs" data-chat-share-open="1"
+                                    data-share-type="<?= ChatShare::TYPE_INBOX_SUPPORT ?>" data-share-id=""
+                                    data-share-label="Caixa Suporte Humano"
+                                    title="Compartilhar Suporte Humano">
+                                <i class="fa fa-share-alt"></i>
+                            </button>
+                        <?php endif; ?>
+                        <span class="chat-sidebar-count">
+                            <?= $activeTab === 'support' ? $supportCount : ($activeTab === 'unne' ? count($unneThreads) : ($activeTab === 'whatsapp' ? count($cwConversations) : count($conversations))) ?>
+                        </span>
                     </span>
                 </div>
 
