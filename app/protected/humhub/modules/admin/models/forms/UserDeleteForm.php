@@ -124,9 +124,9 @@ class UserDeleteForm extends Model
         }
 
         if (empty($this->deleteContributions)) {
-            Yii::$app->queue->push(new SoftDeleteUser(['user_id' => $this->user->id]));
+            $this->user->softDelete();
         } else {
-            Yii::$app->queue->push(new DeleteUser(['user_id' => $this->user->id]));
+            $this->user->delete();
         }
 
         return true;

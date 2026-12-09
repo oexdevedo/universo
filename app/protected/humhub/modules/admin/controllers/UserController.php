@@ -334,7 +334,7 @@ class UserController extends Controller
 
         $model = new UserDeleteForm(['user' => $user]);
         if ($model->load(Yii::$app->request->post()) && $model->performDelete()) {
-            $this->view->info(Yii::t('AdminModule.user', 'User deletion process queued.'));
+            $this->view->success('Usuário removido com sucesso.');
             return $this->redirect(['list']);
         }
         return $this->render('delete', ['model' => $model]);

@@ -5,6 +5,7 @@ use humhub\components\View;
 use humhub\helpers\DeviceDetectorHelper;
 use humhub\helpers\Html;
 use humhub\modules\chat\models\Message as ChatMessage;
+use humhub\modules\notification\models\Notification;
 use humhub\modules\user\widgets\Image as UserImage;
 use humhub\modules\webmail\models\EmailMessage as WebmailMessage;
 use yii\helpers\Url;
@@ -136,6 +137,34 @@ if (!$isGuest) {
         }).observe(document.body, { childList: true, subtree: true });
 
         document.addEventListener('humhub:content:afterInit', applyHints);
+
+        // Sync floating corner Notifications & Chat buttons when unread badges change
+        function syncFloatingDock() {
+            var railChat = document.querySelector('[data-chat-rail-badge]');
+            var fabChatBtn = document.getElementById('modern-fab-chat');
+            var fabChatBadge = document.querySelector('[data-fab-chat-badge]');
+            if (railChat && fabChatBtn && fabChatBadge) {
+                var raw = (railChat.textContent || '').trim();
+                var n = railChat.hidden ? 0 : (parseInt(raw, 10) || (raw === '99+' ? 99 : 0));
+                fabChatBtn.classList.toggle('is-alert', n > 0);
+                fabChatBadge.hidden = n <= 0;
+                fabChatBadge.textContent = n > 99 ? '99+' : String(n);
+            }
+            var coreNotif = document.getElementById('badge-notifications');
+            var fabNotifBtn = document.getElementById('modern-fab-notif');
+            var fabNotifBadge = document.querySelector('[data-fab-notif-badge]');
+            if (coreNotif && fabNotifBtn && fabNotifBadge) {
+                var nRaw = (coreNotif.textContent || '').trim();
+                var nn = parseInt(nRaw, 10) || 0;
+                fabNotifBtn.classList.toggle('is-alert', nn > 0);
+                fabNotifBadge.hidden = nn <= 0;
+                fabNotifBadge.textContent = nn > 99 ? '99+' : String(nn);
+            }
+        }
+        window.setInterval(syncFloatingDock, 4000);
+        if (window.jQuery) {
+            window.jQuery(document).on('pjax:end pjax:success humhub:ready', syncFloatingDock);
+        }
     }
 
     applyHints();
@@ -369,6 +398,37 @@ JS);
         <main id="main-content">
             <?= $content ?>
         </main>
+
+        <?php if (!$isGuest && $identity !== null) : ?>
+            <?php
+            $fabNotifUnread = class_exists(Notification::class)
+                ? (int) Notification::findUnseen($identity)->count()
+                : 0;
+            $fabChatUnread = (Yii::$app->hasModule('chat') && class_exists(ChatMessage::class))
+                ? (int) ChatMessage::getUnreadCount((int) $identity->id)
+                : 0;
+            ?>
+            <div class="modern-fab-dock" id="modern-fab-dock" aria-label="Atalhos flutuantes de notificações e chat">
+                <a class="modern-fab-btn<?= $fabNotifUnread > 0 ? ' is-alert' : '' ?>"
+                   id="modern-fab-notif"
+                   href="<?= Url::to(['/notification/overview']) ?>"
+                   title="<?= $fabNotifUnread > 0 ? ((int)$fabNotifUnread . ' notificação(ões) não lida(s)') : 'Notificações' ?>"
+                   aria-label="Notificações">
+                    <i class="fa fa-bell"></i>
+                    <span class="modern-fab-badge" data-fab-notif-badge<?= $fabNotifUnread > 0 ? '' : ' hidden' ?>><?= $fabNotifUnread > 99 ? '99+' : (int) $fabNotifUnread ?></span>
+                </a>
+                <?php if (Yii::$app->hasModule('chat')) : ?>
+                    <a class="modern-fab-btn<?= $fabChatUnread > 0 ? ' is-alert' : '' ?>"
+                       id="modern-fab-chat"
+                       href="<?= Url::to(['/chat/default/index']) ?>"
+                       title="<?= $fabChatUnread > 0 ? ((int)$fabChatUnread . ' mensagem(ns) não lida(s) no Chat') : 'Chat' ?>"
+                       aria-label="Chat">
+                        <i class="fa fa-comments"></i>
+                        <span class="modern-fab-badge" data-fab-chat-badge<?= $fabChatUnread > 0 ? '' : ' hidden' ?>><?= $fabChatUnread > 99 ? '99+' : (int) $fabChatUnread ?></span>
+                    </a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
 
         <?php $this->endBody() ?>
     <?= Html::endTag('body') ?>

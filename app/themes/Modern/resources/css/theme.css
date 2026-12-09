@@ -55044,7 +55044,6 @@ body.login-container .modern-auth-split h1.modern-auth-heading,
 .panel,
 .panel-default,
 .card,
-.wall-entry,
 .wallFilterPanel,
 .calendar-board,
 .calendar-side-card,
@@ -55054,6 +55053,12 @@ body.login-container .modern-auth-split h1.modern-auth-heading,
 .chat-card {
   border: 1px solid rgba(5, 0, 26, 0.09);
   box-shadow: var(--modern-shadow-card);
+}
+
+.wall-entry {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 .calendar-hero,
@@ -55287,7 +55292,6 @@ body.login-container .modern-auth-split h1.modern-auth-heading,
 :root[data-modern-theme=dark] .panel,
 :root[data-modern-theme=dark] .panel-default,
 :root[data-modern-theme=dark] .card,
-:root[data-modern-theme=dark] .wall-entry,
 :root[data-modern-theme=dark] .wallFilterPanel,
 :root[data-modern-theme=dark] .modal-content,
 :root[data-modern-theme=dark] .dropdown-menu,
@@ -55522,4 +55526,94 @@ body.login-container .modern-auth-split h1.modern-auth-heading,
 :root[data-modern-theme=dark] .login-container .panel {
   background: rgba(5, 0, 26, 0.92) !important;
   border-color: rgba(255, 250, 245, 0.16) !important;
+}
+
+@keyframes modernFabPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(208, 255, 0, 0.72), 0 12px 28px rgba(5, 0, 26, 0.25);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(208, 255, 0, 0), 0 12px 28px rgba(5, 0, 26, 0.25);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(208, 255, 0, 0), 0 12px 28px rgba(5, 0, 26, 0.25);
+  }
+}
+.modern-fab-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+@media (max-width: 640px) {
+  .modern-fab-dock {
+    right: 14px;
+    bottom: 14px;
+  }
+}
+
+.modern-fab-btn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #05001a 0%, #3248c7 100%);
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 12px 28px rgba(5, 0, 26, 0.26);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  text-decoration: none !important;
+  transition: transform 0.18s ease, background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+.modern-fab-btn:hover, .modern-fab-btn:focus {
+  transform: translateY(-2px) scale(1.04);
+  background: #3d5aff;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+.modern-fab-btn.is-alert {
+  background: #d0ff00;
+  color: #05001a !important;
+  border-color: #05001a;
+  animation: modernFabPulse 2.2s infinite;
+}
+.modern-fab-btn.is-alert:hover, .modern-fab-btn.is-alert:focus {
+  background: #c2ef00;
+  color: #05001a !important;
+}
+
+.modern-fab-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #05001a;
+  color: #d0ff00;
+  border: 2px solid #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(5, 0, 26, 0.35);
+}
+.modern-fab-badge[hidden] {
+  display: none !important;
+}
+
+[data-theme=dark] .modern-fab-btn:not(.is-alert) {
+  background: linear-gradient(135deg, #1a2146 0%, #3d5aff 100%);
+  border-color: rgba(255, 250, 245, 0.22);
+}
+[data-theme=dark] .modern-fab-badge {
+  border-color: #05001a;
 }
