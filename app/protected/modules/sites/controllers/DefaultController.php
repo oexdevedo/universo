@@ -168,6 +168,7 @@ class DefaultController extends Controller
             'companySites' => $companySites,
             'leadForms' => $leadForms,
             'homeSite' => $homeSite,
+            'blogIsHome' => Yii::$app->getModule('sites')->settings->get('blog_is_home', '0') === '1',
             'landingPages' => $landingPages,
             'linkHubs' => $linkHubs,
             'blogPosts' => $blogPosts,
@@ -358,11 +359,37 @@ class DefaultController extends Controller
         }
 
         CompanySite::updateAll(['is_home' => 0]);
+        Yii::$app->getModule('sites')->settings->set('blog_is_home', '0');
         $site->is_home = 1;
         $site->status = CompanySite::STATUS_PUBLISHED;
         $site->save(false, ['is_home', 'status', 'updated_at', 'updated_by']);
 
         return $this->redirect(['index', 'tab' => 'company', 'msg' => 'home_set']);
+    }
+
+    /**
+     * Sets the Blog (/blog) as the main Home page (or restores default Home).
+     */
+    public function actionBlogSetHome()
+    {
+        if (!$this->request->isPost) {
+            throw new HttpException(405, 'Operação exige POST.');
+        }
+
+        $settings = Yii::$app->getModule('sites')->settings;
+        $currentlyHome = $settings->get('blog_is_home', '0') === '1';
+
+        if ($this->request->post('unset') === '1' || $currentlyHome) {
+            $settings->set('blog_is_home', '0');
+            return $this->redirect(['index', 'tab' => 'blog', 'msg' => 'home_removed']);
+        }
+
+        if (Yii::$app->db->getTableSchema(CompanySite::tableName(), true) !== null) {
+            CompanySite::updateAll(['is_home' => 0]);
+        }
+        $settings->set('blog_is_home', '1');
+
+        return $this->redirect(['index', 'tab' => 'blog', 'msg' => 'home_set']);
     }
 
     /**

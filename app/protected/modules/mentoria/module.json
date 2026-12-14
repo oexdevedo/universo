@@ -1,0 +1,14 @@
+{
+    "id": "mentoria",
+    "name": "Mentoria EX Devedor",
+    "description": "Acompanhamento de alunos da Mentoria EX Devedor (10 meses): encontros por protocolo, planos de ação editáveis, cofre de contratos, documentos e medidor de evolução.",
+    "keywords": [
+        "mentoria",
+        "ex-devedor",
+        "alunos",
+        "dividas",
+        "investimentos",
+        "evolucao"
+    ],
+    "version": "1.0.0"
+}

@@ -34,6 +34,11 @@ class PublicController extends Controller
      */
     public function actionEntry()
     {
+        $sitesModule = Yii::$app->getModule('sites');
+        if ($sitesModule !== null && $sitesModule->settings->get('blog_is_home', '0') === '1') {
+            return $this->redirect(['/blog/default/index']);
+        }
+
         if (!Yii::$app->user->isGuest) {
             return $this->redirect(['/dashboard/dashboard']);
         }

@@ -358,6 +358,13 @@ JS);
                         <i class="fa fa-address-book-o"></i>
                     </a>
                 <?php endif; ?>
+                <?php if (Yii::$app->hasModule('mentoria')) : ?>
+                    <a class="modern-rail-item<?= $isActive('/mentoria') ? ' is-active' : '' ?>"
+                       data-rail-prefixes="/mentoria"
+                       href="<?= Url::to(['/mentoria/default/index']) ?>" title="Mentoria EX Devedor" aria-label="Mentoria EX Devedor">
+                        <i class="fa fa-compass"></i>
+                    </a>
+                <?php endif; ?>
                 <?php if (Yii::$app->hasModule('unne')) : ?>
                     <a class="modern-rail-item<?= $isActive('/unne') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/unne"

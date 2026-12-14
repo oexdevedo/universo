@@ -93,8 +93,30 @@ $flashLabels = [
     </header>
 
     <!-- Active Home Status Banner -->
-    <div class="cs-home-status<?= $homeSite !== null ? ' is-custom' : '' ?>">
-        <?php if ($homeSite !== null): ?>
+    <?php $blogIsHome = !empty($blogIsHome); ?>
+    <div class="cs-home-status<?= ($homeSite !== null || $blogIsHome) ? ' is-custom' : '' ?>">
+        <?php if ($blogIsHome): ?>
+            <div class="cs-home-status-copy">
+                <span class="cs-home-pill"><i class="fa fa-home" aria-hidden="true"></i> HOME ATIVA</span>
+                <strong>Blog — Notícias, Tutoriais e Vídeos</strong>
+                <span class="cs-visibility-pill cs-visibility-pill--external">
+                    <i class="fa fa-newspaper-o" aria-hidden="true"></i>
+                    Página Principal
+                </span>
+            </div>
+            <div class="cs-home-status-actions">
+                <a class="btn btn-primary btn-sm" href="<?= Url::to(['/blog/default/index']) ?>">
+                    <i class="fa fa-external-link" aria-hidden="true"></i> Ver Blog
+                </a>
+                <form method="post" action="<?= Url::to(['/sites/default/blog-set-home']) ?>" class="tasks-inline-form">
+                    <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
+                    <?= Html::hiddenInput('unset', '1') ?>
+                    <button type="submit" class="btn btn-default btn-sm">
+                        <i class="fa fa-undo" aria-hidden="true"></i> Restaurar Home padrão
+                    </button>
+                </form>
+            </div>
+        <?php elseif ($homeSite !== null): ?>
             <div class="cs-home-status-copy">
                 <span class="cs-home-pill"><i class="fa fa-home" aria-hidden="true"></i> HOME ATIVA</span>
                 <strong><?= Html::encode($homeSite->title) ?></strong>
@@ -764,6 +786,22 @@ $flashLabels = [
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
+                    <a class="btn btn-default btn-sm" href="<?= Url::to(['/blog/default/index']) ?>" target="_blank" rel="noopener">
+                        <i class="fa fa-external-link"></i> Ver Blog
+                    </a>
+                    <form method="post" action="<?= Url::to(['/sites/default/blog-set-home']) ?>" class="tasks-inline-form">
+                        <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
+                        <?php if ($blogIsHome): ?>
+                            <?= Html::hiddenInput('unset', '1') ?>
+                            <button type="submit" class="btn btn-success btn-sm" title="Clique para remover o Blog como página principal">
+                                <i class="fa fa-home"></i> Blog é Home
+                            </button>
+                        <?php else: ?>
+                            <button type="submit" class="btn btn-default btn-sm" title="Definir o Blog como página principal do sistema">
+                                <i class="fa fa-home"></i> Definir como Home
+                            </button>
+                        <?php endif; ?>
+                    </form>
                     <a class="btn btn-primary btn-sm" href="<?= Url::to(['/blog/default/create']) ?>">
                         <i class="fa fa-plus"></i> Novo Post
                     </a>

@@ -14,6 +14,7 @@ return [
         'sites/company/delete/<id:\d+>' => 'sites/default/company-delete',
         'sites/company/duplicate/<id:\d+>' => 'sites/default/company-duplicate',
         'sites/company/set-home/<id:\d+>' => 'sites/default/company-set-home',
+        'sites/blog/set-home' => 'sites/default/blog-set-home',
         'sites/company/toggle-visibility/<id:\d+>' => 'sites/default/company-toggle-visibility',
         'sites/upload-image' => 'sites/default/upload-image',
         'sites/form/create' => 'sites/default/form-create',
