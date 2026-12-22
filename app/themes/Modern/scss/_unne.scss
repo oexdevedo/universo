@@ -554,3 +554,216 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+// Upgraded Inbox controls, filters, media bubbles, and pagination
+.unne-inbox-controls {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(5, 0, 26, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.unne-inbox-search-wrap {
+    position: relative;
+
+    > .fa-search {
+        position: absolute;
+        left: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 12px;
+        pointer-events: none;
+    }
+
+    input {
+        padding-left: 30px;
+        border-radius: 10px;
+    }
+}
+
+.unne-inbox-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.unne-filter-pill {
+    border: 1px solid rgba(5, 0, 26, 0.12);
+    background: #f8fafc;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+
+    &:hover {
+        border-color: #3d5aff;
+        color: #3d5aff;
+    }
+
+    &.is-active {
+        background: #3d5aff;
+        border-color: #3d5aff;
+        color: #ffffff;
+    }
+}
+
+.unne-inbox-rows {
+    overflow-y: auto;
+    max-height: 500px;
+    flex: 1;
+}
+
+.unne-thread-title-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.unne-thread-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.unne-unread-dot {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #d0ff00;
+    color: #05001a;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.unne-mode-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+
+    &.is-bot {
+        background: rgba(124, 58, 237, 0.14);
+        color: #6d28d9;
+    }
+
+    &.is-human {
+        background: rgba(61, 90, 255, 0.12);
+        color: #3248c7;
+    }
+}
+
+.unne-load-more-wrap {
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.unne-load-more-btn {
+    border-radius: 999px;
+    font-weight: 700;
+    padding: 5px 14px;
+}
+
+.unne-msg-sender {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    opacity: 0.85;
+    margin-bottom: 3px;
+}
+
+.unne-msg.is-in {
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 8px rgba(5, 0, 26, 0.06);
+}
+
+.unne-msg.is-out {
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 12px rgba(61, 90, 255, 0.24);
+}
+
+.unne-media-img {
+    max-width: 260px;
+    max-height: 260px;
+    border-radius: 10px;
+    display: block;
+    margin-bottom: 6px;
+
+    &.is-sticker {
+        max-width: 140px;
+        max-height: 140px;
+        background: transparent;
+    }
+}
+
+.unne-media-audio audio {
+    max-width: 250px;
+    height: 36px;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.unne-media-video video {
+    max-width: 280px;
+    max-height: 220px;
+    border-radius: 10px;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.unne-media-doc,
+.unne-media-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none !important;
+    background: rgba(5, 0, 26, 0.08);
+    color: inherit;
+    margin-bottom: 4px;
+}
+
+.unne-msg.is-out .unne-media-doc,
+.unne-msg.is-out .unne-media-badge {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+:root[data-modern-theme="dark"] {
+    .unne-inbox-controls {
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .unne-filter-pill {
+        background: #171234;
+        border-color: rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+
+        &.is-active {
+            background: #3d5aff;
+            color: #ffffff;
+        }
+    }
+
+    .unne-media-doc,
+    .unne-media-badge {
+        background: rgba(255, 255, 255, 0.1);
+    }
+}

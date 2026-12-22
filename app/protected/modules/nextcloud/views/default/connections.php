@@ -139,7 +139,7 @@ $flashLabels = [
                             <a href="<?= Url::to(['/nextcloud/default/edit', 'id' => (int)$conn->id]) ?>" class="nc-btn nc-btn-ghost nc-btn-sm">
                                 <i class="fa fa-pencil"></i> Editar
                             </a>
-                            <form method="post" action="<?= Url::to(['/nextcloud/default/delete-connection', 'id' => (int)$conn->id]) ?>" style="display:inline;" onsubmit="return confirm('Remover a conexão Nextcloud &quot;<?= Html::encode(addslashes($conn->label)) ?>&quot;? Os arquivos no servidor Nextcloud não serão afetados.');">
+                            <form method="post" action="<?= Url::to(['/nextcloud/default/delete-connection', 'id' => (int)$conn->id]) ?>" style="display:inline;" data-modern-confirm="Remover a conexão Nextcloud &quot;<?= Html::encode($conn->label) ?>&quot;? Os arquivos no servidor Nextcloud não serão afetados.">
                                 <input type="hidden" name="<?= Html::encode($csrfParam) ?>" value="<?= Html::encode($csrfToken) ?>">
                                 <button type="submit" class="nc-btn nc-btn-danger nc-btn-sm">
                                     <i class="fa fa-trash"></i>

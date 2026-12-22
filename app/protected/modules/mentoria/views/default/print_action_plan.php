@@ -100,9 +100,12 @@ use humhub\helpers\Html;
 </head>
 <body>
 <div class="print-actions">
-    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
-    <button type="button" class="btn" onclick="window.close()">Fechar</button>
+    <button type="button" class="btn btn-primary" data-print-btn="1">Imprimir / Salvar PDF</button>
+    <button type="button" class="btn" data-close-btn="1">Fechar</button>
 </div>
+<script nonce="<?= Html::nonce() ?>">
+document.addEventListener('click',function(e){if(e.target&&e.target.closest('[data-print-btn]'))window.print();if(e.target&&e.target.closest('[data-close-btn]'))window.close();});
+</script>
 <div class="sheet">
     <div class="header">
         <div>

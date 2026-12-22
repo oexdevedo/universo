@@ -313,7 +313,7 @@ $gdCount = ($user->isSystemAdmin()
                         <form method="post" action="<?= Url::to(['/drive/default/empty-trash']) ?>" class="drv-inline-form">
                             <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                             <button type="submit" class="btn btn-danger btn-sm"
-                                    onclick="return confirm('Esvaziar a lixeira permanentemente? Esta ação não pode ser desfeita.');">
+                                    data-modern-confirm="Esvaziar a lixeira permanentemente? Esta ação não pode ser desfeita.">
                                 <i class="fa fa-trash"></i> Esvaziar lixeira
                             </button>
                         </form>
@@ -367,7 +367,7 @@ $gdCount = ($user->isSystemAdmin()
                         <?php endif; ?>
                     </div>
 
-                    <select name="sort" class="drv-sort-select" aria-label="Ordenar por" onchange="this.form.submit()">
+                    <select name="sort" class="drv-sort-select" aria-label="Ordenar por" data-modern-autosubmit="1">
                         <option value="recent"<?= $sort === 'recent' ? ' selected' : '' ?>>Mais recentes</option>
                         <option value="name"<?= $sort === 'name' ? ' selected' : '' ?>>Nome (A–Z)</option>
                         <option value="size"<?= $sort === 'size' ? ' selected' : '' ?>>Maior tamanho</option>

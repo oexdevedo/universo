@@ -165,7 +165,7 @@ $me = Yii::$app->user->identity;
                                             class="dt-cl-icon-btn dt-cl-icon-btn--danger"
                                             title="Excluir checklist"
                                             aria-label="Excluir checklist"
-                                            onclick="return confirm('Excluir este checklist e todos os seus itens?');">
+                                            data-modern-confirm="Excluir este checklist e todos os seus itens?">
                                         <i class="fa fa-trash-o" aria-hidden="true"></i>
                                     </button>
                                 </form>

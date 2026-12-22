@@ -1,11 +1,20 @@
 <?php
 
+use humhub\commands\CronController;
+use humhub\modules\finance\Events;
 use humhub\modules\finance\Module;
 
 return [
     'id' => 'finance',
     'class' => Module::class,
     'namespace' => 'humhub\modules\finance',
+    'events' => [
+        [
+            'class' => CronController::class,
+            'event' => CronController::EVENT_ON_HOURLY_RUN,
+            'callback' => [Events::class, 'onHourlyCron'],
+        ],
+    ],
     'urlManagerRules' => [
         'financeiro' => 'finance/default/index',
         'financeiro/salvar' => 'finance/default/save',

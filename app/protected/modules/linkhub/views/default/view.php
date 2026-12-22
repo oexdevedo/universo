@@ -122,7 +122,7 @@ $qrPngUrl = $hub->getQrUrl('png', '05001a', 'ffffff', true);
     </div>
 </div>
 
-<script>
+<script nonce="<?= Html::nonce() ?>">
 (function () {
     var root = document.querySelector('[data-lh-click-url]');
     var clickUrl = root ? root.getAttribute('data-lh-click-url') : '';

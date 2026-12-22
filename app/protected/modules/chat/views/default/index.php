@@ -165,18 +165,15 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
 
     <?php $receivedShareCount = count($receivedShares ?? []); ?>
     <div class="chat-card chat-card--ref<?= $hasThread ? ' has-thread' : '' ?> is-channel-<?= Html::encode($activeTab) ?> is-thread-<?= Html::encode($threadChannel) ?>">
-        <!-- Column 0: Slim Channel Rail inside Card -->
-        <nav class="chat-mini-rail" aria-label="Canais do Chat">
-            <span class="chat-mini-brand" title="Central de Conversas">
-                <i class="fa <?= $activeTab === 'calls' ? 'fa-video-camera' : ($activeTab === 'support' ? 'fa-life-ring' : ($activeTab === 'whatsapp' ? Html::encode($activeInboxIcon) : 'fa-comments')) ?>"></i>
-            </span>
-
+        <!-- Top Channel Tabs Bar (replaces duplicate vertical icon rail) -->
+        <nav class="chat-mini-rail chat-channel-bar" aria-label="Canais do Chat">
             <div class="chat-mini-nav">
                 <a class="chat-mini-btn<?= $activeTab === 'internal' ? ' is-active' : '' ?>"
                    href="<?= Url::to(['/chat/default/index', 'tab' => 'internal']) ?>"
                    title="Chat Interno"
                    aria-label="Chat Interno">
                     <i class="fa fa-comments-o" aria-hidden="true"></i>
+                    <span>Chat Interno</span>
                     <?php if ($internalUnreadTotal > 0): ?>
                         <span class="chat-mini-dot"></span>
                     <?php endif; ?>
@@ -194,6 +191,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                            title="<?= Html::encode($ibName) ?>"
                            aria-label="<?= Html::encode($ibName) ?>">
                             <i class="fa <?= Html::encode($ibIcon) ?>" aria-hidden="true"></i>
+                            <span><?= Html::encode($ibName) ?></span>
                             <?php if ($isActiveInbox && $cwUnreadTotal > 0): ?>
                                 <span class="chat-mini-dot chat-mini-dot--wa"></span>
                             <?php endif; ?>
@@ -205,6 +203,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                        title="WhatsApp"
                        aria-label="WhatsApp">
                         <i class="fa fa-whatsapp" aria-hidden="true"></i>
+                        <span>WhatsApp</span>
                         <?php if ($cwUnreadTotal > 0): ?>
                             <span class="chat-mini-dot chat-mini-dot--wa"></span>
                         <?php endif; ?>
@@ -216,6 +215,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                        title="WhatsApp (Unne)"
                        aria-label="WhatsApp Unne">
                         <i class="fa fa-whatsapp" aria-hidden="true"></i>
+                        <span>WhatsApp Unne</span>
                     </a>
                 <?php endif; ?>
                 <a class="chat-mini-btn chat-mini-btn--support<?= $activeTab === 'support' ? ' is-active' : '' ?>"
@@ -225,6 +225,7 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                    data-chat-support-rail="1"
                    <?= $showSupportTab ? '' : 'hidden' ?>>
                     <i class="fa fa-life-ring" aria-hidden="true"></i>
+                    <span>Suporte</span>
                     <span class="chat-mini-dot chat-mini-dot--support"></span>
                 </a>
                 <a class="chat-mini-btn chat-mini-btn--calls<?= $activeTab === 'calls' ? ' is-active' : '' ?>"
@@ -232,40 +233,25 @@ $fileAcceptAttr = 'image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.do
                    title="Videochamadas (Nextcloud Talk &amp; Google Meet)"
                    aria-label="Videochamadas">
                     <i class="fa fa-video-camera" aria-hidden="true"></i>
+                    <span>Videochamadas</span>
                 </a>
                 <a class="chat-mini-btn chat-mini-btn--shared<?= $activeTab === 'shared' ? ' is-active' : '' ?>"
                    href="<?= Url::to(['/chat/default/index', 'tab' => 'shared']) ?>"
                    title="Caixas e Conversas Compartilhadas"
                    aria-label="Compartilhadas">
                     <i class="fa fa-share-alt" aria-hidden="true"></i>
+                    <span>Compartilhadas</span>
                 </a>
-                <?php if ($hasDrive): ?>
-                    <a class="chat-mini-btn"
-                       href="<?= Url::to(['/drive/default/index']) ?>"
-                       title="Arquivos compartilhados (Drive)"
-                       aria-label="Arquivos">
-                        <i class="fa fa-folder-open-o" aria-hidden="true"></i>
-                    </a>
-                <?php endif; ?>
                 <?php if ($isAdmin): ?>
-                    <a class="chat-mini-btn"
+                    <a class="chat-mini-btn chat-mini-btn--cfg"
                        href="<?= Html::encode($cwConfigUrl) ?>"
                        title="Configurar WhatsApp / Chatwoot"
                        aria-label="Configurar Chatwoot">
                         <i class="fa fa-cog" aria-hidden="true"></i>
+                        <span>Configurar</span>
                     </a>
                 <?php endif; ?>
             </div>
-
-            <a class="chat-mini-me" href="<?= $me->getUrl() ?>" data-pjax-prevent title="<?= Html::encode($me->displayName) ?>">
-                <?= UserImage::widget([
-                    'user' => $me,
-                    'width' => 34,
-                    'height' => 34,
-                    'link' => false,
-                    'hideOnlineStatus' => true,
-                ]) ?>
-            </a>
         </nav>
 
         <?php if ($activeTab === 'calls'): ?>

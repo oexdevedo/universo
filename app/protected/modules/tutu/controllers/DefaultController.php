@@ -56,6 +56,22 @@ class DefaultController extends Controller
         $portalCfg = TutuAdminConfig::loadCurrent();
         $suggestedApiUrl = $apiCfg['api_url'] !== '' ? $apiCfg['api_url'] : self::DEFAULT_SUPABASE_API_URL;
 
+        // Auto-sync on dashboard open if configured and stale (> 10 min) or never synced
+        if (!empty($apiCfg['api_url']) && !empty($apiCfg['token']) && $tab !== 'settings') {
+            $lastSync = (int)($apiCfg['last_sync_at'] ?? 0);
+            $cacheKey = 'tutu_auto_sync_throttle_v1';
+            if (($lastSync <= 0 || (time() - $lastSync) > 600) && !Yii::$app->cache->get($cacheKey)) {
+                Yii::$app->cache->set($cacheKey, time(), 300);
+                try {
+                    TutuApiClient::syncAdminMetrics();
+                    TutuApiClient::syncUsersToCrm((int)Yii::$app->user->id);
+                    $apiCfg = TutuApiClient::loadConfig();
+                } catch (\Throwable $e) {
+                    Yii::warning('Tutu auto-sync failed: ' . $e->getMessage(), 'tutu');
+                }
+            }
+        }
+
         // Load rich users snapshot from admin-ceo-api /users
         $usersSnap = TutuApiClient::loadUsersSnapshot();
         $richUsers = is_array($usersSnap['items'] ?? null) ? $usersSnap['items'] : [];

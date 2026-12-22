@@ -394,7 +394,7 @@ $flashLabels = [
                                     <form method="post" action="<?= Url::to(['/webmail/default/delete', 'id' => $activeMessage->id]) ?>" style="display:inline">
                                         <?= Html::hiddenInput($csrfParam, $csrfToken) ?>
                                         <button type="submit" class="wm-act-btn is-danger"
-                                                onclick="return confirm('Excluir permanentemente esta mensagem?');" title="Excluir definitivamente">
+                                                data-modern-confirm="Excluir permanentemente esta mensagem?" title="Excluir definitivamente">
                                             <i class="fa fa-trash"></i>
                                         </button>
                                     </form>

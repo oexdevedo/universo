@@ -221,7 +221,7 @@ $rootId = $activeConn !== null ? ($activeConn->root_folder_id ?: 'root') : 'root
 
                         <?php if ($activeConn && $activeConn->canManage($user)): ?>
                             <form method="post" action="<?= Url::to(['/drive/google/disconnect']) ?>" class="drv-gd-disconnect-form"
-                                  onsubmit="return confirm('Remover esta conexão com o Google Drive? Os arquivos no Google não serão apagados.');">
+                                  data-modern-confirm="Remover esta conexão com o Google Drive? Os arquivos no Google não serão apagados.">
                                 <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                 <input type="hidden" name="conn_id" value="<?= (int)$activeConn->id ?>">
                                 <button type="submit" class="btn btn-link drv-gd-danger-link">
@@ -324,7 +324,7 @@ $rootId = $activeConn !== null ? ($activeConn->root_folder_id ?: 'root') : 'root
                                             </a>
                                         <?php endif; ?>
                                         <form method="post" action="<?= Url::to(['/drive/google/delete']) ?>" class="drv-inline-form"
-                                              onsubmit="return confirm('Mover a pasta para a lixeira do Google Drive?');">
+                                              data-modern-confirm="Mover a pasta para a lixeira do Google Drive?">
                                             <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                             <input type="hidden" name="conn_id" value="<?= (int)$activeConn->id ?>">
                                             <input type="hidden" name="file_id" value="<?= Html::encode($fld['id']) ?>">
@@ -390,7 +390,7 @@ $rootId = $activeConn !== null ? ($activeConn->root_folder_id ?: 'root') : 'root
                                             </a>
                                         <?php endif; ?>
                                         <form method="post" action="<?= Url::to(['/drive/google/delete']) ?>" class="drv-inline-form"
-                                              onsubmit="return confirm('Mover este arquivo para a lixeira do Google Drive?');">
+                                              data-modern-confirm="Mover este arquivo para a lixeira do Google Drive?">
                                             <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                             <input type="hidden" name="conn_id" value="<?= (int)$activeConn->id ?>">
                                             <input type="hidden" name="file_id" value="<?= Html::encode($f['id']) ?>">

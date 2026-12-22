@@ -107,7 +107,7 @@ $flashLabels = [
                                 <form method="post" action="<?= Url::to(['/webmail/default/account-delete', 'id' => $acc->id]) ?>" style="display:inline">
                                     <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                     <button type="submit" class="btn btn-default btn-xs wm-btn-danger"
-                                            onclick="return confirm('Desconectar a conta &quot;<?= Html::encode($acc->email) ?>&quot; e remover mensagens em cache?');">
+                                            data-modern-confirm="Desconectar a conta &quot;<?= Html::encode($acc->email) ?>&quot; e remover mensagens em cache?">
                                         <i class="fa fa-trash-o"></i>
                                     </button>
                                 </form>

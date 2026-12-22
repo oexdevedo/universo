@@ -28,5 +28,5 @@ return [
     'Write a new comment...' => 'Escreva um novo comentário...',
     'Write a new reply...' => 'Escreva uma nova resposta...',
     'comment' => 'comentário',
-    '{displayName} wrote a new comment {comment}.' => '',
+    '{displayName} wrote a new comment {comment}.' => '{displayName} escreveu um novo comentário {comment}.',
 ];

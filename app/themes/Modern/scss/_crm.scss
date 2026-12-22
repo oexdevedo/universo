@@ -188,10 +188,21 @@
 // Kanban Pipeline Board
 .crm-board {
     display: grid;
-    grid-template-columns: repeat(5, minmax(235px, 1fr));
-    gap: 0.95rem;
+    grid-template-columns: repeat(5, minmax(215px, 1fr));
+    gap: 0.85rem;
     overflow-x: auto;
-    padding-bottom: 0.5rem;
+    padding: 0 8px 12px 0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(61, 90, 255, 0.45) transparent;
+
+    &::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: rgba(61, 90, 255, 0.4);
+        border-radius: 999px;
+    }
 }
 
 .crm-column {

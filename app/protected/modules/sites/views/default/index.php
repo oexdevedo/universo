@@ -428,7 +428,7 @@ $flashLabels = [
                                         <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                         <button type="submit"
                                                 class="landing-action landing-action--danger cs-del-icon-btn"
-                                                onclick="return confirm('Excluir o site &quot;<?= Html::encode($cSite->title) ?>&quot;?');"
+                                                data-modern-confirm="Excluir o site &quot;<?= Html::encode($cSite->title) ?>&quot;?"
                                                 title="Excluir site">
                                             <i class="fa fa-trash-o"></i>
                                         </button>
@@ -549,7 +549,7 @@ $flashLabels = [
                                         <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                         <button type="submit"
                                                 class="landing-action landing-action--danger cs-del-icon-btn"
-                                                onclick="return confirm('Excluir o formulário &quot;<?= Html::encode($lf->title) ?>&quot;?');"
+                                                data-modern-confirm="Excluir o formulário &quot;<?= Html::encode($lf->title) ?>&quot;?"
                                                 title="Excluir formulário">
                                             <i class="fa fa-trash-o"></i>
                                         </button>

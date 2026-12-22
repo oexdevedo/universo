@@ -154,7 +154,7 @@ $tabs = [
                                 <i class="fa fa-comments"></i> Abrir Conversas
                             </a>
                             <form method="post" action="<?= Url::to(['/unne/default/whatsapp-disconnect']) ?>" class="unne-inline-form"
-                                  onsubmit="return confirm('Desconectar a Linha #<?= $s ?> do WhatsApp?');">
+                                  data-unne-confirm="Desconectar a Linha #<?= $s ?> do WhatsApp?">
                                 <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                 <input type="hidden" name="slot" value="<?= $s ?>">
                                 <button type="submit" class="btn btn-light btn-sm"><i class="fa fa-unlink"></i> Desconectar</button>
@@ -211,41 +211,137 @@ $tabs = [
         <section class="unne-inbox-shell">
             <aside class="unne-inbox-list">
                 <div class="unne-inbox-list-head">
-                    <strong>Conversas Unne (<?= count($threads) ?>)</strong>
-                    <a href="<?= Url::to(['/unne/default/index', 'tab' => 'inbox']) ?>" class="btn btn-light btn-xs"><i class="fa fa-refresh"></i></a>
+                    <strong>Conversas Unne (<span id="unne-thread-count"><?= count($threads) ?></span>)</strong>
+                    <a href="<?= Url::to(['/unne/default/index', 'tab' => 'inbox']) ?>" class="btn btn-light btn-xs" title="Atualizar conversas"><i class="fa fa-refresh"></i></a>
                 </div>
-                <?php if (empty($threads)): ?>
-                    <div class="unne-empty">Nenhuma conversa recebida no Unne ainda. Conecte uma linha na aba WhatsApp (QR Code).</div>
-                <?php else: ?>
-                    <?php foreach ($threads as $t): ?>
-                        <?php $isAct = $activeThread && $activeThread['jid'] === $t['jid']; ?>
-                        <a class="unne-thread-row<?= $isAct ? ' is-active' : '' ?>"
-                           href="<?= Url::to(['/unne/default/index', 'tab' => 'inbox', 'jid' => $t['jid']]) ?>">
-                            <span class="unne-thread-avatar"><i class="fa <?= $t['channel'] === 'telegram' ? 'fa-telegram' : 'fa-whatsapp' ?>"></i></span>
-                            <div class="unne-thread-meta">
-                                <strong><?= Html::encode($t['name']) ?></strong>
-                                <span><?= Html::encode(mb_strimwidth((string)$t['last_text'], 0, 56, '…')) ?></span>
-                            </div>
-                            <time><?= $t['last_at'] ? Html::encode(date('H:i', (int)$t['last_at'])) : '' ?></time>
-                        </a>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                <div class="unne-inbox-controls">
+                    <div class="unne-inbox-search-wrap">
+                        <i class="fa fa-search"></i>
+                        <input type="search" id="unne-inbox-search" class="form-control input-sm" placeholder="Buscar por nome ou telefone..." autocomplete="off">
+                    </div>
+                    <div class="unne-inbox-filters" role="tablist" aria-label="Filtros de conversas">
+                        <button type="button" class="unne-filter-pill is-active" data-unne-filter="all">Todas</button>
+                        <button type="button" class="unne-filter-pill" data-unne-filter="unread">Não lidas</button>
+                        <button type="button" class="unne-filter-pill" data-unne-filter="bot">Bot</button>
+                        <button type="button" class="unne-filter-pill" data-unne-filter="human">Humano</button>
+                    </div>
+                </div>
+                <div class="unne-inbox-rows" id="unne-inbox-rows">
+                    <?php if (empty($threads)): ?>
+                        <div class="unne-empty">Nenhuma conversa recebida no Unne ainda. Conecte uma linha na aba WhatsApp (QR Code).</div>
+                    <?php else: ?>
+                        <?php foreach ($threads as $t): ?>
+                            <?php
+                            $isAct = $activeThread && $activeThread['jid'] === $t['jid'];
+                            $unreadCnt = (int)($t['unread_count'] ?? 0);
+                            $hMode = (string)($t['handler_mode'] ?? 'human');
+                            $searchKey = mb_strtolower(trim((string)$t['name'] . ' ' . (string)$t['phone']));
+                            ?>
+                            <a class="unne-thread-row<?= $isAct ? ' is-active' : '' ?><?= $unreadCnt > 0 ? ' is-unread' : '' ?>"
+                               href="<?= Url::to(['/unne/default/index', 'tab' => 'inbox', 'jid' => $t['jid']]) ?>"
+                               data-unne-thread="1"
+                               data-search="<?= Html::encode($searchKey) ?>"
+                               data-unread="<?= $unreadCnt > 0 ? '1' : '0' ?>"
+                               data-mode="<?= Html::encode($hMode) ?>">
+                                <span class="unne-thread-avatar"><i class="fa <?= $t['channel'] === 'telegram' ? 'fa-telegram' : 'fa-whatsapp' ?>"></i></span>
+                                <div class="unne-thread-meta">
+                                    <div class="unne-thread-title-line">
+                                        <strong><?= Html::encode($t['name']) ?></strong>
+                                        <span class="unne-mode-tag is-<?= Html::encode($hMode) ?>"><?= $hMode === 'bot' ? 'Bot' : 'Humano' ?></span>
+                                    </div>
+                                    <span><?= Html::encode(mb_strimwidth((string)$t['last_text'], 0, 56, '…')) ?></span>
+                                </div>
+                                <div class="unne-thread-right">
+                                    <time><?= $t['last_at'] ? Html::encode(date('H:i', (int)$t['last_at'])) : '' ?></time>
+                                    <?php if ($unreadCnt > 0): ?>
+                                        <span class="unne-unread-dot" title="Não lida"><?= $unreadCnt > 99 ? '99+' : $unreadCnt ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </a>
+                        <?php endforeach; ?>
+                        <div class="unne-empty" id="unne-filter-empty" hidden>Nenhuma conversa corresponde à busca/filtro.</div>
+                    <?php endif; ?>
+                </div>
             </aside>
 
             <div class="unne-inbox-thread">
                 <?php if ($activeThread === null): ?>
                     <div class="unne-empty">Selecione uma conversa à esquerda para visualizar e responder.</div>
                 <?php else: ?>
+                    <?php
+                    $allMsgs = $activeThread['messages'] ?? [];
+                    $totalMsgs = count($allMsgs);
+                    $pageSize = 40;
+                    $hiddenInitial = max(0, $totalMsgs - $pageSize);
+                    ?>
                     <header class="unne-thread-head">
                         <div>
                             <strong><?= Html::encode($activeThread['name']) ?></strong>
-                            <span><?= Html::encode($activeThread['phone']) ?> · <?= Html::encode(strtoupper($activeThread['channel'])) ?></span>
+                            <span><?= Html::encode($activeThread['phone']) ?> · <?= Html::encode(strtoupper($activeThread['channel'])) ?> · <?= $totalMsgs ?> mensagem(ns)</span>
                         </div>
+                        <span class="unne-mode-tag is-<?= Html::encode((string)($activeThread['handler_mode'] ?? 'human')) ?>">
+                            <?= ($activeThread['handler_mode'] ?? 'human') === 'bot' ? 'Atendimento Bot' : 'Atendimento Humano' ?>
+                        </span>
                     </header>
-                    <div class="unne-thread-messages">
-                        <?php foreach ($activeThread['messages'] as $m): ?>
-                            <div class="unne-msg<?= !empty($m['from_me']) ? ' is-out' : ' is-in' ?>">
-                                <div class="unne-msg-body"><?= nl2br(Html::encode((string)$m['text'])) ?></div>
+                    <div class="unne-thread-messages" id="unne-thread-messages" data-page-size="<?= $pageSize ?>">
+                        <?php if ($hiddenInitial > 0): ?>
+                            <div class="unne-load-more-wrap" id="unne-load-more-wrap">
+                                <button type="button" class="btn btn-light btn-xs unne-load-more-btn" id="unne-load-more-btn">
+                                    <i class="fa fa-history"></i> Carregar mensagens anteriores (<span id="unne-hidden-count"><?= $hiddenInitial ?></span>)
+                                </button>
+                            </div>
+                        <?php endif; ?>
+                        <?php foreach ($allMsgs as $idx => $m): ?>
+                            <?php
+                            $isOut = !empty($m['from_me']);
+                            $isBotMsg = !empty($m['is_bot']);
+                            $mType = (string)($m['media_type'] ?? 'text');
+                            $mUrl = (string)($m['media_url'] ?? '');
+                            $mLabel = (string)($m['media_label'] ?? '');
+                            $mText = trim((string)($m['text'] ?? ''));
+                            $isHiddenOld = $idx < $hiddenInitial;
+                            $mIcons = [
+                                'audio' => 'fa-microphone',
+                                'image' => 'fa-picture-o',
+                                'video' => 'fa-video-camera',
+                                'document' => 'fa-file-pdf-o',
+                                'sticker' => 'fa-smile-o',
+                            ];
+                            $mIcon = $mIcons[$mType] ?? 'fa-paperclip';
+                            ?>
+                            <div class="unne-msg<?= $isOut ? ' is-out' : ' is-in' ?><?= $isHiddenOld ? ' is-paged-hidden' : '' ?>" data-unne-msg-idx="<?= (int)$idx ?>"<?= $isHiddenOld ? ' hidden' : '' ?>>
+                                <?php if ($isOut): ?>
+                                    <div class="unne-msg-sender"><?= $isBotMsg ? 'Bot / IA' : 'Você' ?></div>
+                                <?php endif; ?>
+
+                                <?php if ($mUrl !== '' && ($mType === 'image' || $mType === 'sticker')): ?>
+                                    <a href="<?= Html::encode($mUrl) ?>" target="_blank" rel="noopener noreferrer" class="unne-media-img-link">
+                                        <img src="<?= Html::encode($mUrl) ?>" alt="<?= Html::encode($mLabel ?: 'Imagem') ?>" class="unne-media-img<?= $mType === 'sticker' ? ' is-sticker' : '' ?>" loading="lazy">
+                                    </a>
+                                <?php elseif ($mUrl !== '' && $mType === 'audio'): ?>
+                                    <div class="unne-media-audio">
+                                        <audio controls preload="none" src="<?= Html::encode($mUrl) ?>"></audio>
+                                    </div>
+                                <?php elseif ($mUrl !== '' && $mType === 'video'): ?>
+                                    <div class="unne-media-video">
+                                        <video controls preload="metadata" src="<?= Html::encode($mUrl) ?>"></video>
+                                    </div>
+                                <?php elseif ($mUrl !== ''): ?>
+                                    <a href="<?= Html::encode($mUrl) ?>" target="_blank" rel="noopener noreferrer" class="unne-media-doc">
+                                        <i class="fa <?= Html::encode($mIcon) ?>"></i>
+                                        <span><?= Html::encode($mLabel !== '' ? $mLabel : 'Abrir documento / anexo') ?></span>
+                                        <i class="fa fa-external-link"></i>
+                                    </a>
+                                <?php elseif ($mText === ''): ?>
+                                    <div class="unne-media-badge">
+                                        <i class="fa <?= Html::encode($mIcon) ?>"></i>
+                                        <span><?= Html::encode($mLabel !== '' ? $mLabel : 'Mídia recebida') ?></span>
+                                    </div>
+                                <?php endif; ?>
+
+                                <?php if ($mText !== ''): ?>
+                                    <div class="unne-msg-body"><?= nl2br(Html::encode($mText)) ?></div>
+                                <?php endif; ?>
                                 <time><?= !empty($m['timestamp']) ? Html::encode(date('d/m H:i', (int)$m['timestamp'])) : '' ?></time>
                             </div>
                         <?php endforeach; ?>
@@ -480,6 +576,90 @@ $js = <<<'JS'
         if (btn) {
             refreshSlot(btn.getAttribute('data-unne-refresh-slot'));
         }
+    });
+
+    // CSP-safe confirmation handler for disconnect forms
+    root.addEventListener('submit', function (evt) {
+        var form = evt.target && evt.target.closest ? evt.target.closest('form[data-unne-confirm]') : null;
+        if (form) {
+            var msg = form.getAttribute('data-unne-confirm') || 'Confirmar ação?';
+            if (!window.confirm(msg)) {
+                evt.preventDefault();
+            }
+        }
+    });
+
+    // Inbox: auto-scroll to newest message + pagination for older history
+    var msgBox = document.getElementById('unne-thread-messages');
+    if (msgBox) {
+        msgBox.scrollTop = msgBox.scrollHeight;
+        window.setTimeout(function () { msgBox.scrollTop = msgBox.scrollHeight; }, 120);
+
+        var loadMoreBtn = document.getElementById('unne-load-more-btn');
+        var loadMoreWrap = document.getElementById('unne-load-more-wrap');
+        var hiddenCountEl = document.getElementById('unne-hidden-count');
+        var pageSize = parseInt(msgBox.getAttribute('data-page-size') || '40', 10) || 40;
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', function () {
+                var hiddenNodes = Array.prototype.slice.call(msgBox.querySelectorAll('.unne-msg.is-paged-hidden'));
+                if (!hiddenNodes.length) {
+                    if (loadMoreWrap) loadMoreWrap.hidden = true;
+                    return;
+                }
+                var prevScrollHeight = msgBox.scrollHeight;
+                var toShow = hiddenNodes.slice(Math.max(0, hiddenNodes.length - pageSize));
+                toShow.forEach(function (el) {
+                    el.hidden = false;
+                    el.classList.remove('is-paged-hidden');
+                });
+                var remaining = hiddenNodes.length - toShow.length;
+                if (remaining <= 0) {
+                    if (loadMoreWrap) loadMoreWrap.hidden = true;
+                } else if (hiddenCountEl) {
+                    hiddenCountEl.textContent = String(remaining);
+                }
+                msgBox.scrollTop = Math.max(0, msgBox.scrollHeight - prevScrollHeight);
+            });
+        }
+    }
+
+    // Inbox: search by name/phone + filter pills (all / unread / bot / human)
+    var searchInput = document.getElementById('unne-inbox-search');
+    var filterBtns = root.querySelectorAll('[data-unne-filter]');
+    var threadRows = root.querySelectorAll('[data-unne-thread="1"]');
+    var threadCountEl = document.getElementById('unne-thread-count');
+    var filterEmptyEl = document.getElementById('unne-filter-empty');
+    var activeFilter = 'all';
+
+    function applyInboxFilters() {
+        if (!threadRows.length) return;
+        var q = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
+        var visible = 0;
+        threadRows.forEach(function (row) {
+            var matchQ = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
+            var matchF = true;
+            if (activeFilter === 'unread') {
+                matchF = row.getAttribute('data-unread') === '1';
+            } else if (activeFilter === 'bot' || activeFilter === 'human') {
+                matchF = row.getAttribute('data-mode') === activeFilter;
+            }
+            var show = matchQ && matchF;
+            row.hidden = !show;
+            if (show) visible++;
+        });
+        if (threadCountEl) threadCountEl.textContent = String(visible);
+        if (filterEmptyEl) filterEmptyEl.hidden = visible > 0;
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', applyInboxFilters);
+    }
+    filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeFilter = btn.getAttribute('data-unne-filter') || 'all';
+            filterBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+            applyInboxFilters();
+        });
     });
 })();
 JS;

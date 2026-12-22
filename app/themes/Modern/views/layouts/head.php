@@ -9,6 +9,7 @@
  */
 
 use humhub\components\Theme;
+use humhub\helpers\Html;
 
 $theme = Yii::$app->view->theme;
 $themeBaseUrl = $theme instanceof Theme ? rtrim($theme->getBaseUrl(), '/') : '';
@@ -29,7 +30,7 @@ if ($themeBaseUrl !== ''):
     <meta name="theme-color" content="#a9bffc" id="modern-theme-color-meta">
     <meta name="color-scheme" content="light dark">
 
-    <script>(function(){try{var t=localStorage.getItem('modern-theme');if(t==='dark'){document.documentElement.setAttribute('data-modern-theme','dark');var m=document.getElementById('modern-theme-color-meta');if(m)m.setAttribute('content','#3248c7');}}catch(e){}})();</script>
+    <?= Html::script("(function(){try{var t=localStorage.getItem('modern-theme');if(t==='dark'){document.documentElement.setAttribute('data-modern-theme','dark');var m=document.getElementById('modern-theme-color-meta');if(m)m.setAttribute('content','#3248c7');}}catch(e){}})();") ?>
 
     <style>:root { --modern-brand-initial: <?= json_encode($brandInitial, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>; --modern-account-initial: <?= json_encode($accountInitial, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>; }</style>
 

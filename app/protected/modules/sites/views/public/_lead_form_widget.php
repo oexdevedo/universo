@@ -246,7 +246,7 @@ $showDone = $submitted || !empty($flashSuccess);
     </div>
 </div>
 
-<script>
+<script nonce="<?= Html::nonce() ?>">
 (function () {
     var box = document.querySelector('[data-cs-lead-widget="<?= Html::encode($uid) ?>"]');
     if (!box || box.dataset.lfBound === '1') return;

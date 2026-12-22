@@ -260,6 +260,40 @@ if (!$isGuest) {
         document.addEventListener('scroll', hideRailTip, true);
         document.addEventListener('click', hideRailTip);
 
+        // Universal CSP-safe confirmation, auto-submit, and print/close delegators
+        document.addEventListener('click', function (e) {
+            var cEl = e.target && e.target.closest ? e.target.closest('[data-modern-confirm]:not(form)') : null;
+            if (cEl) {
+                var cMsg = cEl.getAttribute('data-modern-confirm') || 'Confirmar ação?';
+                if (!window.confirm(cMsg)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                }
+                return;
+            }
+            var actEl = e.target && e.target.closest ? e.target.closest('[data-modern-action]') : null;
+            if (actEl) {
+                var act = actEl.getAttribute('data-modern-action');
+                if (act === 'print') { e.preventDefault(); window.print(); }
+                else if (act === 'close') { e.preventDefault(); window.close(); }
+            }
+        });
+        document.addEventListener('submit', function (e) {
+            var fEl = e.target && e.target.closest ? e.target.closest('form[data-modern-confirm]') : null;
+            if (fEl) {
+                var fMsg = fEl.getAttribute('data-modern-confirm') || 'Confirmar ação?';
+                if (!window.confirm(fMsg)) {
+                    e.preventDefault();
+                }
+            }
+        });
+        document.addEventListener('change', function (e) {
+            var sEl = e.target && e.target.closest ? e.target.closest('[data-modern-autosubmit]') : null;
+            if (sEl && sEl.form) {
+                sEl.form.submit();
+            }
+        });
+
         // Global Spotlight / Command Palette (Cmd+K / Ctrl+K)
         var cmdTimer = null;
         function openCmdModal() {

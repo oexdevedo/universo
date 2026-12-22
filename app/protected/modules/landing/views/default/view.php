@@ -212,7 +212,7 @@ $footerHref = $page->footer_cta_url ?: $primaryHref;
     </main>
 </div>
 
-<script>
+<script nonce="<?= Html::nonce() ?>">
 (function () {
     var root = document.querySelector('[data-lp-click-url]');
     if (!root) return;

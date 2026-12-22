@@ -167,6 +167,11 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                         </button>
                     <?php endif; ?>
 
+                    <button type="button" class="dt-filter-toggle dt-aside-toggle" id="dt-aside-toggle" data-dt-aside-toggle aria-expanded="true" title="Recolher ou expandir painel lateral">
+                        <i class="fa fa-columns" aria-hidden="true"></i>
+                        <span data-dt-aside-label>Painel</span>
+                    </button>
+
                     <a class="btn btn-primary dt-new-btn" href="<?= $createUrl ?>">
                         <i class="fa fa-plus"></i> Nova tarefa
                     </a>
@@ -450,7 +455,7 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                                 <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->csrfToken) ?>
                                 <button type="submit"
                                         class="btn btn-light btn-sm dt-danger-btn"
-                                        onclick="return confirm('Excluir o projeto &quot;<?= Html::encode($activeBoard->name) ?>&quot;? As tarefas continuarão salvas em Todos os projetos.');">
+                                        data-modern-confirm="Excluir o projeto &quot;<?= Html::encode($activeBoard->name) ?>&quot;? As tarefas continuarão salvas em Todos os projetos.">
                                     <i class="fa fa-trash-o" aria-hidden="true"></i> Excluir projeto
                                 </button>
                             </form>
@@ -469,6 +474,13 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                                     <span class="dt-column-count" data-task-count><?= count($list) ?></span>
                                 </header>
 
+                                <a class="dt-add-card"
+                                   href="<?= Url::to(array_filter(['/tasks/default/create', 'status' => $status, 'board' => $activeBoardId])) ?>"
+                                   title="<?= Html::encode(Task::STATUS_HINTS[$status]) ?>">
+                                    <span>Adicionar card</span>
+                                    <i class="fa fa-plus" aria-hidden="true"></i>
+                                </a>
+
                                 <div class="dt-column-body" data-task-drop="<?= Html::encode($status) ?>">
                                     <?php foreach ($list as $task): ?>
                                         <?= $this->render('_card', [
@@ -482,13 +494,6 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                                         <span>Solte uma tarefa aqui</span>
                                     </div>
                                 </div>
-
-                                <a class="dt-add-card"
-                                   href="<?= Url::to(array_filter(['/tasks/default/create', 'status' => $status, 'board' => $activeBoardId])) ?>"
-                                   title="<?= Html::encode(Task::STATUS_HINTS[$status]) ?>">
-                                    <span>Adicionar card</span>
-                                    <i class="fa fa-plus" aria-hidden="true"></i>
-                                </a>
                             </section>
                         <?php endforeach; ?>
                     </div>
@@ -776,6 +781,32 @@ $this->registerJs(<<<'JS'
     bindToggle('[data-dt-board-new-toggle]', '[data-dt-board-new-form]');
     bindToggle('[data-dt-board-edit-toggle]', '[data-dt-board-edit-form]');
     bindToggle('[data-dt-checklist-new-toggle]', '[data-dt-checklist-new-form]');
+
+    // Collapsible right sidebar for extra Kanban breathing room on laptops
+    var shell = root.querySelector('.dt-shell');
+    var asideBtn = root.querySelector('[data-dt-aside-toggle]');
+    var asideLabel = root.querySelector('[data-dt-aside-label]');
+    function applyAsideState(collapsed) {
+        if (!shell) return;
+        shell.classList.toggle('is-aside-collapsed', collapsed);
+        if (asideBtn) {
+            asideBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            asideBtn.classList.toggle('is-collapsed', collapsed);
+        }
+        if (asideLabel) {
+            asideLabel.textContent = collapsed ? 'Mostrar painel' : 'Recolher painel';
+        }
+    }
+    if (shell && asideBtn) {
+        var savedCollapsed = false;
+        try { savedCollapsed = localStorage.getItem('tasks-aside-collapsed') === '1'; } catch (e) {}
+        applyAsideState(savedCollapsed);
+        asideBtn.addEventListener('click', function () {
+            var next = !shell.classList.contains('is-aside-collapsed');
+            applyAsideState(next);
+            try { localStorage.setItem('tasks-aside-collapsed', next ? '1' : '0'); } catch (e) {}
+        });
+    }
 
     var search = root.querySelector('[data-dt-search]');
     if (search) {

@@ -136,11 +136,12 @@ class UnneApiClient
         }
 
         $map = [];
+        $nameToKey = [];
         foreach ($rows as $m) {
             if (!is_array($m)) {
                 continue;
             }
-            $jid = (string)($m['from'] ?? $m['remote_jid'] ?? $m['jid'] ?? '');
+            $jid = (string)($m['from'] ?? $m['remote_jid'] ?? $m['jid'] ?? $m['chat_id'] ?? '');
             if ($jid === '') {
                 continue;
             }
@@ -152,68 +153,166 @@ class UnneApiClient
                 $ts = strtotime((string)$m['created_at']) ?: time();
             }
 
-            $name = trim((string)($m['pushName'] ?? $m['push_name'] ?? $m['contact_name'] ?? ''));
-            $phone = preg_replace('/@.*$/', '', $jid);
+            $name = trim((string)($m['pushName'] ?? $m['push_name'] ?? $m['contact_name'] ?? $m['sender_name'] ?? ''));
+            $rawPhone = (string)($m['phone'] ?? preg_replace('/@.*$/', '', $jid));
+            $digits = preg_replace('/\D+/', '', $rawPhone);
             $channel = stripos($jid, '@telegram') !== false ? 'telegram' : (stripos($jid, '@kapso') !== false ? 'kapso' : 'whatsapp');
 
-            if (!isset($map[$jid])) {
-                $map[$jid] = [
+            // Deduplicate conversations across @s.whatsapp.net / @c.us / @lid and BR 9th-digit variants
+            $canonicalKey = $jid;
+            if ($channel === 'whatsapp') {
+                if (stripos($jid, '@g.us') !== false) {
+                    $canonicalKey = 'wa-group:' . $jid;
+                } elseif (stripos($jid, '@lid') === false && strlen($digits) >= 10) {
+                    $normDigits = $digits;
+                    // Normalize BR numbers (55 + DDD + 8/9 digits) to 55 + DDD + last 8 digits for dedup
+                    if (strpos($normDigits, '55') === 0 && (strlen($normDigits) === 12 || strlen($normDigits) === 13)) {
+                        $normDigits = substr($normDigits, 0, 4) . substr($normDigits, -8);
+                    }
+                    $canonicalKey = 'wa:' . $normDigits;
+                } elseif ($name !== '') {
+                    $normName = mb_strtolower(preg_replace('/\s+/', ' ', $name));
+                    if (isset($nameToKey[$normName])) {
+                        $canonicalKey = $nameToKey[$normName];
+                    } else {
+                        $canonicalKey = 'wa-name:' . $normName;
+                    }
+                }
+            }
+
+            if ($name !== '' && $channel === 'whatsapp' && stripos($jid, '@g.us') === false) {
+                $normName = mb_strtolower(preg_replace('/\s+/', ' ', $name));
+                if (!isset($nameToKey[$normName])) {
+                    $nameToKey[$normName] = $canonicalKey;
+                } elseif (strpos($canonicalKey, 'wa:') === 0 && strpos($nameToKey[$normName], 'wa-name:') === 0) {
+                    // Merge earlier @lid-only thread into the canonical phone thread
+                    $oldKey = $nameToKey[$normName];
+                    if (isset($map[$oldKey]) && !isset($map[$canonicalKey])) {
+                        $map[$canonicalKey] = $map[$oldKey];
+                        $map[$canonicalKey]['jid'] = $jid;
+                        $map[$canonicalKey]['phone'] = $digits !== '' ? $digits : $rawPhone;
+                        unset($map[$oldKey]);
+                    }
+                    $nameToKey[$normName] = $canonicalKey;
+                } elseif (strpos($canonicalKey, 'wa-name:') === 0 && strpos($nameToKey[$normName], 'wa:') === 0) {
+                    $canonicalKey = $nameToKey[$normName];
+                }
+            }
+
+            if (!isset($map[$canonicalKey])) {
+                $map[$canonicalKey] = [
                     'jid' => $jid,
-                    'name' => $name !== '' ? $name : $phone,
-                    'phone' => $phone,
+                    'name' => $name !== '' ? $name : ($digits !== '' ? $digits : $rawPhone),
+                    'phone' => $digits !== '' ? $digits : $rawPhone,
                     'channel' => $channel,
                     'last_at' => $ts,
                     'last_text' => '',
+                    'unread_count' => 0,
+                    'handler_mode' => 'human',
                     'messages' => [],
                 ];
-            } elseif ($name !== '' && ($map[$jid]['name'] === $phone || $map[$jid]['name'] === '')) {
-                $map[$jid]['name'] = $name;
+            } else {
+                // Prefer real WhatsApp JID over @lid for replying
+                if (stripos($map[$canonicalKey]['jid'], '@lid') !== false && stripos($jid, '@lid') === false) {
+                    $map[$canonicalKey]['jid'] = $jid;
+                    if ($digits !== '') {
+                        $map[$canonicalKey]['phone'] = $digits;
+                    }
+                }
+                if ($name !== '' && ($map[$canonicalKey]['name'] === $map[$canonicalKey]['phone'] || $map[$canonicalKey]['name'] === '')) {
+                    $map[$canonicalKey]['name'] = $name;
+                }
             }
 
-            $mediaUrl = (string)($m['fileUrl'] ?? $m['file_url'] ?? $m['media_url'] ?? '');
+            $mediaUrl = (string)($m['fileUrl'] ?? $m['file_url'] ?? $m['media_url'] ?? $m['mediaUrl'] ?? $m['attachment_url'] ?? '');
             if ($mediaUrl !== '' && strpos($mediaUrl, 'http') !== 0 && $this->config) {
                 $mediaUrl = rtrim($this->config->base_url, '/') . '/' . ltrim($mediaUrl, '/');
             }
-            $rawType = strtolower((string)($m['type'] ?? ''));
-            $mediaType = 'file';
-            if ($mediaUrl !== '') {
-                if ($rawType === 'image' || preg_match('/\.(jpe?g|png|gif|webp)(\?|$)/i', $mediaUrl)) {
-                    $mediaType = 'image';
-                } elseif ($rawType === 'audio' || preg_match('/\.(ogg|oga|mp3|wav|m4a|opus|webm)(\?|$)/i', $mediaUrl)) {
-                    $mediaType = 'audio';
-                } elseif ($rawType === 'video' || preg_match('/\.(mp4|mov|mkv)(\?|$)/i', $mediaUrl)) {
-                    $mediaType = 'video';
-                }
-            }
-            $body = (string)($m['text'] ?? $m['content'] ?? $m['message'] ?? $m['body'] ?? '');
-            if ($body === '' && $mediaUrl !== '') {
-                $body = '';
+            $rawType = strtolower(trim((string)($m['type'] ?? $m['message_type'] ?? $m['media_type'] ?? $m['kind'] ?? '')));
+            $mime = strtolower(trim((string)($m['mimetype'] ?? $m['mime_type'] ?? '')));
+            $fileName = trim((string)($m['fileName'] ?? $m['file_name'] ?? $m['filename'] ?? ''));
+
+            $mediaType = 'text';
+            if ($rawType === 'sticker' || strpos($mime, 'webp') !== false && $rawType === 'sticker') {
+                $mediaType = 'sticker';
+            } elseif (in_array($rawType, ['audio', 'ptt', 'voice'], true) || strpos($mime, 'audio/') === 0 || ($mediaUrl !== '' && preg_match('/\.(ogg|oga|mp3|wav|m4a|opus|aac)(\?|$)/i', $mediaUrl))) {
+                $mediaType = 'audio';
+            } elseif ($rawType === 'image' || $rawType === 'photo' || strpos($mime, 'image/') === 0 || ($mediaUrl !== '' && preg_match('/\.(jpe?g|png|gif|webp)(\?|$)/i', $mediaUrl))) {
+                $mediaType = 'image';
+            } elseif ($rawType === 'video' || strpos($mime, 'video/') === 0 || ($mediaUrl !== '' && preg_match('/\.(mp4|mov|mkv|webm)(\?|$)/i', $mediaUrl))) {
+                $mediaType = 'video';
+            } elseif (in_array($rawType, ['document', 'file', 'pdf'], true) || strpos($mime, 'pdf') !== false || ($mediaUrl !== '' && preg_match('/\.(pdf|docx?|xlsx?|pptx?|zip|rar|csv|txt)(\?|$)/i', $mediaUrl))) {
+                $mediaType = 'document';
+            } elseif ($mediaUrl !== '') {
+                $mediaType = 'document';
             }
 
-            $isFromMe = !empty($m['fromMe']) || !empty($m['from_me']) || (int)($m['from_me'] ?? 0) === 1;
+            $body = trim((string)($m['text'] ?? $m['content'] ?? $m['message'] ?? $m['body'] ?? $m['caption'] ?? ''));
+            $mediaLabels = [
+                'audio' => 'Mensagem de áudio',
+                'image' => 'Imagem',
+                'video' => 'Vídeo',
+                'document' => $fileName !== '' ? $fileName : 'Documento / PDF',
+                'sticker' => 'Figurinha',
+            ];
+            $mediaLabel = $mediaLabels[$mediaType] ?? '';
+            if ($body === '' && $mediaLabel === '') {
+                $mediaType = $rawType !== '' && $rawType !== 'text' && $rawType !== 'conversation' ? $rawType : 'media';
+                $mediaLabel = 'Mídia / Anexo';
+            }
+
+            $dir = strtolower(trim((string)($m['direction'] ?? '')));
+            $senderKind = strtolower(trim((string)($m['sender'] ?? $m['sender_type'] ?? $m['role'] ?? '')));
+            $isBot = !empty($m['is_bot']) || !empty($m['isBot']) || !empty($m['from_bot']) || $senderKind === 'bot' || $senderKind === 'assistant' || $senderKind === 'ai';
+            $isFromMe = !empty($m['fromMe'])
+                || !empty($m['from_me'])
+                || !empty($m['is_from_me'])
+                || (int)($m['from_me'] ?? 0) === 1
+                || in_array($dir, ['out', 'outbound', 'outgoing', 'sent'], true)
+                || in_array($senderKind, ['me', 'agent', 'bot', 'assistant', 'ai', 'outbound'], true);
+
+            if ($isBot || !empty($m['bot_active']) || (!empty($m['agent_id']) && empty($m['ai_paused']))) {
+                $map[$canonicalKey]['handler_mode'] = 'bot';
+            }
+            if (!empty($m['unread']) || (!empty($m['unread_count']) && (int)$m['unread_count'] > 0)) {
+                $map[$canonicalKey]['unread_count'] = max($map[$canonicalKey]['unread_count'], (int)($m['unread_count'] ?? 1));
+            }
+
+            $msgId = (string)($m['id'] ?? $m['message_id'] ?? ($ts . '_' . md5($body . $mediaUrl . $mediaType . ($isFromMe ? '1' : '0'))));
             $msgItem = [
-                'id' => $m['id'] ?? $m['message_id'] ?? uniqid('u_', true),
+                'id' => $msgId,
                 'from_me' => $isFromMe,
+                'is_bot' => $isBot,
                 'text' => $body,
                 'timestamp' => $ts,
-                'sender_name' => $name !== '' ? $name : $phone,
+                'sender_name' => $name !== '' ? $name : ($digits !== '' ? $digits : $rawPhone),
                 'media_url' => $mediaUrl,
                 'media_type' => $mediaType,
+                'media_label' => $mediaLabel,
+                'file_name' => $fileName,
             ];
-            $map[$jid]['messages'][] = $msgItem;
+            $map[$canonicalKey]['messages'][$msgId] = $msgItem;
 
-            if ($ts >= $map[$jid]['last_at']) {
-                $map[$jid]['last_at'] = $ts;
-                $map[$jid]['last_text'] = $body !== '' ? $body : ($mediaUrl !== '' ? '[Mídia]' : '');
+            if ($ts >= $map[$canonicalKey]['last_at']) {
+                $map[$canonicalKey]['last_at'] = $ts;
+                $map[$canonicalKey]['last_text'] = $body !== '' ? $body : ('[' . ($mediaLabel !== '' ? $mediaLabel : 'Mídia') . ']');
             }
         }
 
         $threads = array_values($map);
-        usort($threads, static fn(array $a, array $b): int => (int)$b['last_at'] <=> (int)$a['last_at']);
         foreach ($threads as &$t) {
+            $t['messages'] = array_values($t['messages']);
             usort($t['messages'], static fn(array $a, array $b): int => (int)$a['timestamp'] <=> (int)$b['timestamp']);
+            // If last message is incoming and unread_count wasn't explicitly returned, mark as 1 unread indicator
+            if ($t['unread_count'] === 0 && !empty($t['messages'])) {
+                $lastMsg = end($t['messages']);
+                if (empty($lastMsg['from_me'])) {
+                    $t['unread_count'] = 1;
+                }
+            }
         }
         unset($t);
+        usort($threads, static fn(array $a, array $b): int => (int)$b['last_at'] <=> (int)$a['last_at']);
 
         return ['ok' => true, 'threads' => $threads, 'raw_count' => count($rows)];
     }
