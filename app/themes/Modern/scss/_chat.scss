@@ -4490,3 +4490,225 @@ body:has(.chat-page--ref) main#main-content {
         color: #bfdbfe;
     }
 }
+
+// =============================================================
+//  Chatwoot Config — Multi-Inbox Checkbox Picker
+// =============================================================
+.cw-inbox-picker-box {
+    margin: 14px 0 18px;
+    padding: 16px;
+    border-radius: 16px;
+    background: #f6f8ff;
+    border: 1px solid rgba(5, 0, 26, 0.1);
+}
+
+.cw-inbox-picker-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.cw-inbox-picker-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #05001a;
+    margin: 0;
+}
+
+.cw-inbox-picker-hint {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: #5c6078;
+}
+
+.cw-inbox-picker-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.cw-inbox-counter {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(5, 0, 26, 0.08);
+    color: #05001a;
+
+    &.has-selection {
+        background: #d0ff00;
+        color: #05001a;
+    }
+}
+
+.cw-inbox-tool-btn {
+    border: 1px solid rgba(5, 0, 26, 0.14);
+    background: #ffffff;
+    color: #05001a;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+        border-color: #3d5aff;
+        color: #3d5aff;
+    }
+}
+
+.cw-inbox-checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.cw-inbox-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    margin: 0;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1.5px solid rgba(5, 0, 26, 0.1);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+        border-color: rgba(61, 90, 255, 0.55);
+    }
+
+    &.is-checked {
+        border-color: #3d5aff;
+        background: rgba(61, 90, 255, 0.08);
+        box-shadow: 0 4px 12px rgba(61, 90, 255, 0.12);
+    }
+
+    input[type="checkbox"].cw-inbox-cb {
+        width: 17px;
+        height: 17px;
+        margin: 0;
+        accent-color: #3d5aff;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+}
+
+.cw-inbox-opt-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(61, 90, 255, 0.12);
+    color: #3d5aff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+
+    &.is-wa {
+        background: rgba(37, 211, 102, 0.16);
+        color: #15803d;
+    }
+}
+
+.cw-inbox-opt-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+        font-size: 13px;
+        font-weight: 800;
+        color: #05001a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    small {
+        font-size: 11px;
+        color: #5c6078;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+}
+
+.cw-inbox-wa-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #d0ff00;
+    color: #05001a;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.cw-inbox-empty {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px dashed rgba(5, 0, 26, 0.18);
+    font-size: 13px;
+    color: #5c6078;
+
+    .fa {
+        font-size: 18px;
+        color: #3d5aff;
+    }
+}
+
+[data-theme="dark"] {
+    .cw-inbox-picker-box {
+        background: #14172b;
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .cw-inbox-picker-label,
+    .cw-inbox-opt-info strong {
+        color: #f4f6ff;
+    }
+
+    .cw-inbox-picker-hint,
+    .cw-inbox-opt-info small,
+    .cw-inbox-empty {
+        color: rgba(244, 246, 255, 0.7);
+    }
+
+    .cw-inbox-tool-btn,
+    .cw-inbox-option,
+    .cw-inbox-empty {
+        background: #1b2038;
+        border-color: rgba(255, 255, 255, 0.12);
+        color: #f4f6ff;
+    }
+
+    .cw-inbox-option.is-checked {
+        background: rgba(61, 90, 255, 0.24);
+        border-color: #3d5aff;
+    }
+
+    .cw-inbox-counter:not(.has-selection) {
+        background: rgba(255, 255, 255, 0.12);
+        color: #f4f6ff;
+    }
+}

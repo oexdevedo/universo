@@ -125,7 +125,7 @@ class DefaultController extends Controller
 
         $cwConfig = ChatwootConfig::loadCurrent();
         $cwClient = new ChatwootClient($cwConfig);
-        $cwInboxes = $cwConfig->isActive() ? $cwClient->listInboxes() : [];
+        $cwInboxes = $cwConfig->isActive() ? $cwClient->listEnabledInboxes() : [];
         $reqCwInboxId = ($cwInbox !== null && $cwInbox !== '' && (int)$cwInbox > 0) ? (int)$cwInbox : null;
 
         if ($tab === 'calls') {

@@ -17,6 +17,8 @@ class ChatwootConfig extends Model
     public int $accountId = 1;
     public string $apiToken = '';
     public int $inboxId = 0;
+    /** @var int[] Selected Chatwoot Inbox IDs (empty = all inboxes) */
+    public array $inboxIds = [];
     public bool $onlyWhatsapp = true;
     public string $webhookToken = '';
     public bool $demoMode = false;
@@ -49,6 +51,15 @@ class ChatwootConfig extends Model
             $inboxRaw = getenv('CHATWOOT_INBOX_ID') ?: '0';
         }
         $model->inboxId = max(0, (int)$inboxRaw);
+
+        $inboxesRaw = $settings->get('chatwoot_inbox_ids', null);
+        if ($inboxesRaw !== null && trim((string)$inboxesRaw) !== '') {
+            $model->inboxIds = self::parseInboxIds($inboxesRaw);
+        } elseif ($model->inboxId > 0) {
+            $model->inboxIds = [$model->inboxId];
+        } else {
+            $model->inboxIds = [];
+        }
 
         $onlyWa = $settings->get('chatwoot_only_whatsapp', null);
         if ($onlyWa === null || $onlyWa === '') {
@@ -84,8 +95,48 @@ class ChatwootConfig extends Model
             [['apiToken', 'webhookToken'], 'string', 'max' => 255],
             [['accountId'], 'integer', 'min' => 1],
             [['inboxId'], 'integer', 'min' => 0],
+            [['inboxIds'], 'normalizeInboxIds'],
             [['onlyWhatsapp', 'demoMode'], 'boolean'],
         ];
+    }
+
+    /**
+     * @param mixed $raw
+     * @return int[]
+     */
+    public static function parseInboxIds($raw): array
+    {
+        if (is_string($raw)) {
+            $raw = $raw === '' ? [] : explode(',', $raw);
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+        $ids = [];
+        foreach ($raw as $v) {
+            $n = (int)$v;
+            if ($n > 0) {
+                $ids[$n] = $n;
+            }
+        }
+        return array_values($ids);
+    }
+
+    public function normalizeInboxIds(string $attribute): void
+    {
+        $this->$attribute = self::parseInboxIds($this->$attribute);
+    }
+
+    /**
+     * @return int[]
+     */
+    public function getSelectedInboxIds(): array
+    {
+        $ids = self::parseInboxIds($this->inboxIds);
+        if (empty($ids) && $this->inboxId > 0) {
+            return [$this->inboxId];
+        }
+        return $ids;
     }
 
     public function validateBaseUrl(string $attribute): void
@@ -104,6 +155,7 @@ class ChatwootConfig extends Model
             'accountId' => 'ID da Conta (Account ID)',
             'apiToken' => 'Token de Acesso da API (api_access_token)',
             'inboxId' => 'Caixa de Entrada WhatsApp (Inbox ID)',
+            'inboxIds' => 'Caixas de Entrada selecionadas',
             'onlyWhatsapp' => 'Filtrar apenas conversas de WhatsApp',
             'webhookToken' => 'Token secreto do Webhook (opcional)',
             'demoMode' => 'Modo demonstração (conversas simuladas para teste)',
@@ -122,7 +174,12 @@ class ChatwootConfig extends Model
         if (trim($this->apiToken) !== '') {
             $settings->set('chatwoot_api_token', trim($this->apiToken));
         }
-        $settings->set('chatwoot_inbox_id', (string)max(0, (int)$this->inboxId));
+        $selectedIds = self::parseInboxIds($this->inboxIds);
+        $this->inboxIds = $selectedIds;
+        $this->inboxId = !empty($selectedIds) ? (int)$selectedIds[0] : 0;
+
+        $settings->set('chatwoot_inbox_ids', implode(',', $selectedIds));
+        $settings->set('chatwoot_inbox_id', (string)$this->inboxId);
         $settings->set('chatwoot_only_whatsapp', $this->onlyWhatsapp ? '1' : '0');
         $settings->set('chatwoot_webhook_token', trim($this->webhookToken));
         $settings->set('chatwoot_demo_mode', $this->demoMode ? '1' : '0');

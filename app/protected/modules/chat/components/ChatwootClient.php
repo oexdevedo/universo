@@ -189,6 +189,25 @@ class ChatwootClient
     }
 
     /**
+     * Returns only the Chatwoot inboxes selected by the admin in configuration
+     * (or all inboxes if none were specifically restricted).
+     *
+     * @return array<int, array{id: int, name: string, channel_type: string, icon: string, is_whatsapp: bool}>
+     */
+    public function listEnabledInboxes(bool $forceRefresh = false): array
+    {
+        $all = $this->listInboxes($forceRefresh);
+        $selectedIds = $this->config->getSelectedInboxIds();
+        if (empty($selectedIds)) {
+            return $all;
+        }
+        $filtered = array_values(array_filter($all, static function (array $inb) use ($selectedIds): bool {
+            return in_array((int)$inb['id'], $selectedIds, true);
+        }));
+        return !empty($filtered) ? $filtered : $all;
+    }
+
+    /**
      * Lists conversations from Chatwoot (optionally filtered to a specific inbox).
      *
      * @return array{ok: bool, demo: bool, conversations: array<int, array<string, mixed>>, unread_total: int, error?: string}
@@ -200,14 +219,25 @@ class ChatwootClient
             $status = 'open';
         }
         $page = max(1, $page);
-        $effectiveInboxId = ($inboxId !== null && $inboxId > 0) ? $inboxId : ($this->config->inboxId > 0 ? $this->config->inboxId : 0);
+        $selectedIds = $this->config->getSelectedInboxIds();
+        if ($inboxId !== null && $inboxId > 0) {
+            $effectiveInboxId = $inboxId;
+        } elseif (count($selectedIds) === 1) {
+            $effectiveInboxId = (int)$selectedIds[0];
+        } else {
+            $effectiveInboxId = 0;
+        }
 
         if ($this->isDemo()) {
             $all = $this->getDemoStore();
             $filtered = [];
             $unreadTotal = 0;
             foreach ($all as $conv) {
-                if ($effectiveInboxId > 0 && (int)($conv['inbox_id'] ?? 1) !== $effectiveInboxId) {
+                $convInboxId = (int)($conv['inbox_id'] ?? 1);
+                if ($effectiveInboxId > 0 && $convInboxId !== $effectiveInboxId) {
+                    continue;
+                }
+                if ($effectiveInboxId === 0 && !empty($selectedIds) && !in_array($convInboxId, $selectedIds, true)) {
                     continue;
                 }
                 if ($status === 'all' || $conv['status'] === $status) {
@@ -257,7 +287,11 @@ class ChatwootClient
                     continue;
                 }
                 $normalized = $this->normalizeConversation($row);
-                if (
+                if ($effectiveInboxId === 0 && !empty($selectedIds)) {
+                    if (!in_array((int)($normalized['inbox_id'] ?? 0), $selectedIds, true)) {
+                        continue;
+                    }
+                } elseif (
                     $effectiveInboxId === 0
                     && $this->config->onlyWhatsapp
                     && !$normalized['is_whatsapp']
