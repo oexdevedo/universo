@@ -83,8 +83,9 @@ if (!$isGuest) {
             if (icon) {
                 icon.className = isDark ? 'fa fa-sun-o' : 'fa fa-moon-o';
             }
-            var label = isDark ? 'Ativar tema claro' : 'Ativar tema escuro';
-            btn.setAttribute('title', label);
+            var label = isDark ? 'Tema Claro' : 'Tema Escuro';
+            btn.setAttribute('data-rail-label', label);
+            btn.removeAttribute('title');
             btn.setAttribute('aria-label', label);
             btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
         }
@@ -203,6 +204,149 @@ if (!$isGuest) {
         if (window.jQuery) {
             window.jQuery(document).on('pjax:end pjax:success humhub:ready', syncFloatingDock);
         }
+
+        // Instant speech-bubble tooltip balloon on hover/focus (unclipped even when capsule scrolls)
+        var tipEl = null;
+        function ensureTipEl() {
+            if (!tipEl) {
+                tipEl = document.getElementById('modern-rail-tooltip');
+                if (!tipEl) {
+                    tipEl = document.createElement('div');
+                    tipEl.id = 'modern-rail-tooltip';
+                    tipEl.className = 'modern-rail-tooltip';
+                    tipEl.setAttribute('role', 'tooltip');
+                    tipEl.hidden = true;
+                    document.body.appendChild(tipEl);
+                }
+            }
+            return tipEl;
+        }
+        function showRailTip(target) {
+            if (!target || window.innerWidth < 768) return;
+            var label = target.getAttribute('data-rail-label');
+            if (!label) return;
+            var el = ensureTipEl();
+            el.textContent = label;
+            var side = target.getAttribute('data-rail-tip-side') || 'right';
+            el.className = 'modern-rail-tooltip is-' + side;
+            el.hidden = false;
+            var r = target.getBoundingClientRect();
+            var tr = el.getBoundingClientRect();
+            var top = r.top + (r.height - tr.height) / 2;
+            top = Math.max(8, Math.min(top, window.innerHeight - tr.height - 8));
+            if (side === 'left') {
+                el.style.left = Math.max(8, r.left - tr.width - 12) + 'px';
+            } else {
+                el.style.left = (r.right + 12) + 'px';
+            }
+            el.style.top = top + 'px';
+        }
+        function hideRailTip() {
+            if (tipEl) tipEl.hidden = true;
+        }
+        document.addEventListener('mouseover', function (e) {
+            var t = e.target && e.target.closest ? e.target.closest('[data-rail-label]') : null;
+            if (t) showRailTip(t); else hideRailTip();
+        });
+        document.addEventListener('mouseout', function (e) {
+            var t = e.target && e.target.closest ? e.target.closest('[data-rail-label]') : null;
+            if (t && (!e.relatedTarget || !t.contains(e.relatedTarget))) hideRailTip();
+        });
+        document.addEventListener('focusin', function (e) {
+            var t = e.target && e.target.closest ? e.target.closest('[data-rail-label]') : null;
+            if (t) showRailTip(t);
+        });
+        document.addEventListener('focusout', hideRailTip);
+        document.addEventListener('scroll', hideRailTip, true);
+        document.addEventListener('click', hideRailTip);
+
+        // Global Spotlight / Command Palette (Cmd+K / Ctrl+K)
+        var cmdTimer = null;
+        function openCmdModal() {
+            var modal = document.getElementById('modern-cmd-modal');
+            var input = document.getElementById('modern-cmd-input');
+            if (!modal || !input) return;
+            hideRailTip();
+            modal.hidden = false;
+            input.value = '';
+            renderCmdResults([], '');
+            window.setTimeout(function () { input.focus(); }, 20);
+        }
+        function closeCmdModal() {
+            var modal = document.getElementById('modern-cmd-modal');
+            if (modal) modal.hidden = true;
+        }
+        function escCmd(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function renderCmdResults(items, q) {
+            var box = document.getElementById('modern-cmd-results');
+            if (!box) return;
+            if (!q || q.length < 2) {
+                box.innerHTML = '<div class="modern-cmd-hint">Digite pelo menos 2 letras para buscar em Notas, Espaços, CRM, Tarefas, Arquivos e Cursos.</div>';
+                return;
+            }
+            if (!items || !items.length) {
+                box.innerHTML = '<div class="modern-cmd-empty"><i class="fa fa-search"></i> Nenhum resultado para "' + escCmd(q) + '".</div>';
+                return;
+            }
+            var html = '';
+            items.forEach(function (it) {
+                html += '<a class="modern-cmd-item" href="' + escCmd(it.url) + '">' +
+                    '<span class="modern-cmd-item-icon"><i class="fa ' + escCmd(it.icon || 'fa-circle-o') + '"></i></span>' +
+                    '<span class="modern-cmd-item-text"><strong>' + escCmd(it.title) + '</strong>' +
+                    (it.sub ? '<small>' + escCmd(it.sub) + '</small>' : '') +
+                    '</span>' +
+                    '<span class="modern-cmd-item-type">' + escCmd(it.group || it.type || '') + '</span>' +
+                    '</a>';
+            });
+            box.innerHTML = html;
+        }
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+                var modal = document.getElementById('modern-cmd-modal');
+                if (modal) {
+                    e.preventDefault();
+                    if (modal.hidden) openCmdModal(); else closeCmdModal();
+                }
+            } else if (e.key === 'Escape') {
+                var modal2 = document.getElementById('modern-cmd-modal');
+                if (modal2 && !modal2.hidden) closeCmdModal();
+            }
+        });
+        document.addEventListener('click', function (e) {
+            if (e.target && e.target.closest && e.target.closest('#modern-quick-search-btn')) {
+                e.preventDefault();
+                openCmdModal();
+                return;
+            }
+            if (e.target && e.target.closest && e.target.closest('#modern-cmd-close')) {
+                e.preventDefault();
+                closeCmdModal();
+                return;
+            }
+            var modal = document.getElementById('modern-cmd-modal');
+            if (modal && !modal.hidden && e.target === modal) {
+                closeCmdModal();
+            }
+        });
+        document.addEventListener('input', function (e) {
+            if (!e.target || e.target.id !== 'modern-cmd-input') return;
+            var q = (e.target.value || '').trim();
+            clearTimeout(cmdTimer);
+            if (q.length < 2) {
+                renderCmdResults([], q);
+                return;
+            }
+            var box = document.getElementById('modern-cmd-results');
+            if (box) box.innerHTML = '<div class="modern-cmd-hint"><i class="fa fa-spinner fa-spin"></i> Buscando...</div>';
+            cmdTimer = window.setTimeout(function () {
+                fetch('/notas/global-search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) { renderCmdResults(d && d.ok ? d.results : [], q); })
+                    .catch(function () { renderCmdResults([], q); });
+            }, 220);
+        });
     }
 
     applyHints();
@@ -248,7 +392,7 @@ JS);
                            data-bs-toggle="dropdown"
                            data-bs-display="static"
                            aria-expanded="false"
-                           title="<?= Html::encode($identity->displayName) ?>"
+                           data-rail-label="<?= Html::encode($identity->displayName) ?>"
                            aria-label="<?= Html::encode($identity->displayName) ?>">
                             <?= UserImage::widget([
                                 'user' => $identity,
@@ -294,89 +438,96 @@ JS);
                 <?php endif; ?>
 
                 <div class="modern-rail-pill">
+                <button type="button"
+                        id="modern-quick-search-btn"
+                        class="modern-rail-item modern-rail-search"
+                        data-rail-label="Busca Rápida (Ctrl+K)"
+                        aria-label="Busca Rápida">
+                    <i class="fa fa-search"></i>
+                </button>
                 <a class="modern-rail-item<?= $isActive('/dashboard') || $currentUrl === '/' ? ' is-active' : '' ?>"
                    data-rail-prefixes="/dashboard,/"
-                   href="<?= Url::to(['/dashboard/dashboard']) ?>" title="Início" aria-label="Início">
+                   href="<?= Url::to(['/dashboard/dashboard']) ?>" data-rail-label="Início" aria-label="Início">
                     <i class="fa fa-home"></i>
                 </a>
                 <a class="modern-rail-item<?= $isActive('/spaces') || $isActive('/space/spaces') || $isActive('/s/') ? ' is-active' : '' ?>"
                    data-rail-prefixes="/spaces,/space/spaces,/s/"
-                   href="<?= Url::to(['/space/spaces']) ?>" title="Espaços" aria-label="Espaços">
-                    <i class="fa fa-th-large"></i>
+                   href="<?= Url::to(['/space/spaces']) ?>" data-rail-label="Espaços" aria-label="Espaços">
+                    <i class="fa fa-cubes"></i>
                 </a>
                 <a class="modern-rail-item<?= $isActive('/people') || $isActive('/user/people') || $isActive('/u/') ? ' is-active' : '' ?>"
                    data-rail-prefixes="/people,/user/people,/u/"
-                   href="<?= Url::to(['/user/people']) ?>" title="Pessoas" aria-label="Pessoas">
-                    <i class="fa fa-user"></i>
+                   href="<?= Url::to(['/user/people']) ?>" data-rail-label="Pessoas" aria-label="Pessoas">
+                    <i class="fa fa-users"></i>
                 </a>
                 <?php if (Yii::$app->hasModule('sites')) : ?>
                     <a class="modern-rail-item<?= $isActive('/sites') || $isActive('/site/') || $isActive('/landing') || $isActive('/links') || $isActive('/blog') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/sites,/site/,/landing,/links,/blog"
-                       href="<?= Url::to(['/sites/default/index']) ?>" title="Sites (Empresa, Intranet, Landing Pages, Links &amp; Blog)" aria-label="Sites">
+                       href="<?= Url::to(['/sites/default/index']) ?>" data-rail-label="Sites" aria-label="Sites">
                         <i class="fa fa-globe"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('calendar')) : ?>
                     <a class="modern-rail-item<?= $isActive('/calendar') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/calendar"
-                       href="<?= Url::to(['/calendar/default/index']) ?>" title="Agenda" aria-label="Agenda">
+                       href="<?= Url::to(['/calendar/default/index']) ?>" data-rail-label="Agenda" aria-label="Agenda">
                         <i class="fa fa-calendar"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('tasks')) : ?>
                     <a class="modern-rail-item<?= $isActive('/tasks') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/tasks"
-                       href="<?= Url::to(['/tasks/default/index']) ?>" title="Tarefas" aria-label="Tarefas">
+                       href="<?= Url::to(['/tasks/default/index']) ?>" data-rail-label="Tarefas" aria-label="Tarefas">
                         <i class="fa fa-check-square-o"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('lms')) : ?>
                     <a class="modern-rail-item<?= $isActive('/lms') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/lms"
-                       href="<?= Url::to(['/lms/default/index']) ?>" title="Cursos" aria-label="Cursos">
+                       href="<?= Url::to(['/lms/default/index']) ?>" data-rail-label="Cursos" aria-label="Cursos">
                         <i class="fa fa-graduation-cap"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('drive')) : ?>
                     <a class="modern-rail-item<?= $isActive('/drive') || $isActive('/nextcloud') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/drive,/nextcloud"
-                       href="<?= Url::to(['/drive/default/index']) ?>" title="Arquivos (Drive &amp; Nextcloud)" aria-label="Arquivos">
-                        <i class="fa fa-folder-open-o"></i>
+                       href="<?= Url::to(['/drive/default/index']) ?>" data-rail-label="Arquivos" aria-label="Arquivos">
+                        <i class="fa fa-folder-open"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('notes')) : ?>
                     <a class="modern-rail-item<?= $isActive('/notas') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/notas"
-                       href="<?= Url::to(['/notes/default/index']) ?>" title="Bloco de Notas (Markdown)" aria-label="Bloco de Notas">
-                        <i class="fa fa-sticky-note-o"></i>
+                       href="<?= Url::to(['/notes/default/index']) ?>" data-rail-label="Bloco de Notas" aria-label="Bloco de Notas">
+                        <i class="fa fa-pencil-square-o"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('crm')) : ?>
                     <a class="modern-rail-item<?= $isActive('/crm') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/crm"
-                       href="<?= Url::to(['/crm/default/index']) ?>" title="CRM — Clientes" aria-label="CRM Clientes">
-                        <i class="fa fa-address-book-o"></i>
+                       href="<?= Url::to(['/crm/default/index']) ?>" data-rail-label="CRM · Clientes" aria-label="CRM Clientes">
+                        <i class="fa fa-address-book"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('mentoria')) : ?>
                     <a class="modern-rail-item<?= $isActive('/mentoria') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/mentoria"
-                       href="<?= Url::to(['/mentoria/default/index']) ?>" title="Mentoria EX Devedor" aria-label="Mentoria EX Devedor">
-                        <i class="fa fa-compass"></i>
+                       href="<?= Url::to(['/mentoria/default/index']) ?>" data-rail-label="Mentoria" aria-label="Mentoria EX Devedor">
+                        <i class="fa fa-handshake-o"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('unne')) : ?>
                     <a class="modern-rail-item<?= $isActive('/unne') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/unne"
-                       href="<?= Url::to(['/unne/default/index']) ?>" title="Unne — WhatsApp QR &amp; Disparos" aria-label="Unne Marketing e WhatsApp">
+                       href="<?= Url::to(['/unne/default/index']) ?>" data-rail-label="Campanhas &amp; Disparos" aria-label="Unne Marketing e WhatsApp">
                         <i class="fa fa-bullhorn"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('finance')) : ?>
                     <a class="modern-rail-item<?= $isActive('/financeiro') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/financeiro"
-                       href="<?= Url::to(['/finance/default/index']) ?>" title="Financeiro &amp; Métricas" aria-label="Financeiro">
-                        <i class="fa fa-line-chart"></i>
+                       href="<?= Url::to(['/finance/default/index']) ?>" data-rail-label="Financeiro" aria-label="Financeiro">
+                        <i class="fa fa-money"></i>
                     </a>
                 <?php endif; ?>
                 <?php if (Yii::$app->hasModule('webmail')) : ?>
@@ -384,23 +535,23 @@ JS);
                     <a class="modern-rail-item modern-rail-chat<?= $isActive('/email') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/email"
                        href="<?= Url::to(['/webmail/default/index']) ?>"
-                       title="E-mail<?= $wmUnread > 0 ? ' (' . (int)$wmUnread . ' não lidos)' : '' ?>"
+                       data-rail-label="E-mail<?= $wmUnread > 0 ? ' (' . (int)$wmUnread . ')' : '' ?>"
                        aria-label="E-mail">
-                        <i class="fa fa-envelope-o"></i>
+                        <i class="fa fa-envelope"></i>
                         <span class="modern-rail-badge"<?= $wmUnread > 0 ? '' : ' hidden' ?>><?= $wmUnread > 99 ? '99+' : (int)$wmUnread ?></span>
                     </a>
                 <?php endif; ?>
                 <?php if ($identity !== null && $identity->isSystemAdmin() && Yii::$app->hasModule('tutu')): ?>
                     <a class="modern-rail-item<?= $isActive('/tutu') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/tutu"
-                       href="<?= Url::to(['/tutu/default/index']) ?>" title="Tutu Admin (Somente Administradores)" aria-label="Tutu Admin">
+                       href="<?= Url::to(['/tutu/default/index']) ?>" data-rail-label="Tutu Admin" aria-label="Tutu Admin">
                         <i class="fa fa-shield"></i>
                     </a>
                 <?php endif; ?>
                 <?php if ($identity !== null && $identity->isSystemAdmin()): ?>
                     <a class="modern-rail-item<?= $isActive('/admin') ? ' is-active' : '' ?>"
                        data-rail-prefixes="/admin"
-                       href="<?= Url::to(['/admin']) ?>" title="Administração" aria-label="Administração">
+                       href="<?= Url::to(['/admin']) ?>" data-rail-label="Administração" aria-label="Administração">
                         <i class="fa fa-cog"></i>
                     </a>
                 <?php endif; ?>
@@ -411,8 +562,8 @@ JS);
                     <button type="button"
                             id="modern-rail-theme-toggle"
                             class="modern-rail-item modern-rail-theme-toggle"
-                            title="Ativar tema escuro"
-                            aria-label="Ativar tema escuro"
+                            data-rail-label="Tema Escuro"
+                            aria-label="Tema Escuro"
                             aria-pressed="false">
                         <i class="fa fa-moon-o"></i>
                     </button>
@@ -422,7 +573,7 @@ JS);
                     <a class="modern-rail-logout"
                        href="<?= Url::to(['/user/auth/logout']) ?>"
                        data-method="POST"
-                       title="Sair"
+                       data-rail-label="Sair"
                        aria-label="Sair">
                         <i class="fa fa-sign-out"></i>
                     </a>
@@ -439,7 +590,8 @@ JS);
             <a class="modern-fab-brand"
                id="modern-fab-brand"
                href="<?= Url::to(['/dashboard/dashboard']) ?>"
-               title="<?= Html::encode($siteName) ?> — Início"
+               data-rail-label="<?= Html::encode($siteName) ?> · Início"
+               data-rail-tip-side="left"
                aria-label="<?= Html::encode($siteName) ?>">
                 <?php if (Yii::$app->img->icon->exists()): ?>
                     <img class="modern-fab-brand-img"
@@ -462,7 +614,8 @@ JS);
                 <a class="modern-fab-btn<?= $fabNotifUnread > 0 ? ' is-alert' : '' ?>"
                    id="modern-fab-notif"
                    href="<?= Url::to(['/notification/overview']) ?>"
-                   title="<?= $fabNotifUnread > 0 ? ((int)$fabNotifUnread . ' notificação(ões) não lida(s)') : 'Notificações' ?>"
+                   data-rail-label="<?= $fabNotifUnread > 0 ? ('Notificações (' . (int)$fabNotifUnread . ')') : 'Notificações' ?>"
+                   data-rail-tip-side="left"
                    aria-label="Notificações">
                     <i class="fa fa-bell"></i>
                     <span class="modern-fab-badge" data-fab-notif-badge<?= $fabNotifUnread > 0 ? '' : ' hidden' ?>><?= $fabNotifUnread > 99 ? '99+' : (int) $fabNotifUnread ?></span>
@@ -471,12 +624,46 @@ JS);
                     <a class="modern-fab-btn<?= $fabChatUnread > 0 ? ' is-alert' : '' ?>"
                        id="modern-fab-chat"
                        href="<?= Url::to(['/chat/default/index']) ?>"
-                       title="<?= $fabChatUnread > 0 ? ((int)$fabChatUnread . ' mensagem(ns) não lida(s) no Chat') : 'Chat' ?>"
+                       data-rail-label="<?= $fabChatUnread > 0 ? ('Chat (' . (int)$fabChatUnread . ')') : 'Chat' ?>"
+                       data-rail-tip-side="left"
                        aria-label="Chat">
                         <i class="fa fa-comments"></i>
                         <span class="modern-fab-badge" data-fab-chat-badge<?= $fabChatUnread > 0 ? '' : ' hidden' ?>><?= $fabChatUnread > 99 ? '99+' : (int) $fabChatUnread ?></span>
                     </a>
                 <?php endif; ?>
+            </div>
+
+            <!-- Global Quick Search & Actions Palette (Ctrl+K / Cmd+K) -->
+            <div class="modern-cmd-backdrop" id="modern-cmd-modal" hidden role="dialog" aria-modal="true" aria-label="Busca rápida global">
+                <div class="modern-cmd-card">
+                    <div class="modern-cmd-input-row">
+                        <i class="fa fa-search"></i>
+                        <input type="text" id="modern-cmd-input" placeholder="Buscar notas, espaços, clientes, tarefas, arquivos, cursos..." autocomplete="off">
+                        <kbd class="modern-cmd-kbd">ESC</kbd>
+                        <button type="button" id="modern-cmd-close" class="modern-cmd-close" aria-label="Fechar">&times;</button>
+                    </div>
+                    <div class="modern-cmd-quick">
+                        <span class="modern-cmd-quick-label">Atalhos rápidos:</span>
+                        <?php if (Yii::$app->hasModule('notes')) : ?>
+                            <a href="<?= Url::to(['/notes/default/index']) ?>"><i class="fa fa-pencil-square-o"></i> Nova Nota</a>
+                        <?php endif; ?>
+                        <?php if (Yii::$app->hasModule('tasks')) : ?>
+                            <a href="<?= Url::to(['/tasks/default/index']) ?>"><i class="fa fa-check-square-o"></i> Tarefas</a>
+                        <?php endif; ?>
+                        <?php if (Yii::$app->hasModule('crm')) : ?>
+                            <a href="<?= Url::to(['/crm/default/index']) ?>"><i class="fa fa-address-book"></i> CRM</a>
+                        <?php endif; ?>
+                        <?php if (Yii::$app->hasModule('drive')) : ?>
+                            <a href="<?= Url::to(['/drive/default/index']) ?>"><i class="fa fa-folder-open"></i> Arquivos</a>
+                        <?php endif; ?>
+                        <?php if (Yii::$app->hasModule('calendar')) : ?>
+                            <a href="<?= Url::to(['/calendar/default/index']) ?>"><i class="fa fa-calendar"></i> Agenda</a>
+                        <?php endif; ?>
+                    </div>
+                    <div class="modern-cmd-results" id="modern-cmd-results">
+                        <div class="modern-cmd-hint">Digite pelo menos 2 letras para buscar em todo o sistema.</div>
+                    </div>
+                </div>
             </div>
         <?php endif; ?>
 

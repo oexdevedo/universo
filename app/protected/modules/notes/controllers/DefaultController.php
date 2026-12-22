@@ -373,4 +373,129 @@ class DefaultController extends Controller
             ['mimeType' => 'text/markdown; charset=UTF-8']
         );
     }
+
+    /**
+     * Fast Global Quick Search (Cmd+K / Ctrl+K) across Notes, Spaces, CRM, Tasks, Drive, and Courses.
+     */
+    public function actionGlobalSearch($q = '')
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $user = Yii::$app->user->identity;
+        $userId = (int)Yii::$app->user->id;
+        $term = trim((string)$q);
+        $results = [];
+
+        // 1. Notes
+        if (NoteEntry::tableExists()) {
+            $spaceIds = NoteEntry::getAccessibleSpaceIds($userId);
+            $sharedIds = NoteShare::getSharedNoteIdsForUser($userId, $spaceIds);
+            $or = ['or', ['and', ['space_id' => null], ['owner_id' => $userId]]];
+            if (!empty($spaceIds)) {
+                $or[] = ['in', 'space_id', $spaceIds];
+            }
+            if (!empty($sharedIds)) {
+                $or[] = ['in', 'id', $sharedIds];
+            }
+            $nq = NoteEntry::find()->where(['is_archived' => 0])->andWhere($or);
+            if ($term !== '') {
+                $nq->andWhere(['or', ['like', 'title', $term], ['like', 'content_md', $term], ['like', 'tags', $term]]);
+            }
+            foreach ($nq->orderBy(['updated_at' => SORT_DESC])->limit(5)->all() as $n) {
+                $results[] = [
+                    'group' => 'Bloco de Notas',
+                    'icon' => 'fa-pencil-square-o',
+                    'title' => (string)$n->title,
+                    'sub' => (string)$n->folder,
+                    'url' => Url::to(['/notes/default/index', 'id' => (int)$n->id]),
+                ];
+            }
+        }
+
+        // 2. Spaces
+        $sq = Space::find();
+        if ($term !== '') {
+            $sq->andWhere(['or', ['like', 'name', $term], ['like', 'description', $term]]);
+        }
+        foreach ($sq->orderBy(['name' => SORT_ASC])->limit(5)->all() as $sp) {
+            if ($sp->isMember($userId) || $user->isSystemAdmin() || (int)$sp->visibility > 0) {
+                $results[] = [
+                    'group' => 'Espaços',
+                    'icon' => 'fa-cubes',
+                    'title' => (string)$sp->name,
+                    'sub' => mb_substr(strip_tags((string)$sp->description), 0, 60),
+                    'url' => $sp->getUrl(),
+                ];
+            }
+        }
+
+        // 3. CRM Customers
+        if (Yii::$app->hasModule('crm') && class_exists(\humhub\modules\crm\models\Customer::class)) {
+            $cq = \humhub\modules\crm\models\Customer::find();
+            if ($term !== '') {
+                $cq->andWhere(['or', ['like', 'name', $term], ['like', 'company', $term], ['like', 'email', $term], ['like', 'phone', $term]]);
+            }
+            foreach ($cq->orderBy(['updated_at' => SORT_DESC])->limit(5)->all() as $c) {
+                $results[] = [
+                    'group' => 'CRM · Clientes',
+                    'icon' => 'fa-address-book',
+                    'title' => (string)$c->name,
+                    'sub' => (string)($c->company ?: $c->email ?: $c->whatsapp ?: 'Cliente'),
+                    'url' => Url::to(['/crm/default/view', 'id' => (int)$c->id]),
+                ];
+            }
+        }
+
+        // 4. Tasks
+        if (Yii::$app->hasModule('tasks') && class_exists(\humhub\modules\tasks\models\Task::class)) {
+            $tq = \humhub\modules\tasks\models\Task::find();
+            if ($term !== '') {
+                $tq->andWhere(['like', 'title', $term]);
+            }
+            foreach ($tq->orderBy(['id' => SORT_DESC])->limit(5)->all() as $t) {
+                $results[] = [
+                    'group' => 'Tarefas',
+                    'icon' => 'fa-check-square-o',
+                    'title' => (string)$t->title,
+                    'sub' => (string)($t->status ?? ''),
+                    'url' => Url::to(['/tasks/default/view', 'id' => (int)$t->id]),
+                ];
+            }
+        }
+
+        // 5. Drive Files
+        if (Yii::$app->hasModule('drive') && class_exists(\humhub\modules\drive\models\DriveFile::class)) {
+            $dq = \humhub\modules\drive\models\DriveFile::findAccessibleQuery($user);
+            if ($term !== '') {
+                $dq->andWhere(['or', ['like', 'name', $term], ['like', 'original_name', $term]]);
+            }
+            foreach ($dq->orderBy(['updated_at' => SORT_DESC])->limit(5)->all() as $f) {
+                $results[] = [
+                    'group' => 'Arquivos (Drive)',
+                    'icon' => 'fa-folder-open',
+                    'title' => (string)$f->name,
+                    'sub' => strtoupper((string)$f->extension) . ' · ' . $f->getSizeLabel(),
+                    'url' => Url::to(['/drive/default/index', 'q' => (string)$f->name]),
+                ];
+            }
+        }
+
+        // 6. Courses (LMS)
+        if (Yii::$app->hasModule('lms') && class_exists(\humhub\modules\lms\models\Course::class)) {
+            $lq = \humhub\modules\lms\models\Course::find();
+            if ($term !== '') {
+                $lq->andWhere(['or', ['like', 'title', $term], ['like', 'summary', $term]]);
+            }
+            foreach ($lq->orderBy(['id' => SORT_DESC])->limit(4)->all() as $course) {
+                $results[] = [
+                    'group' => 'Cursos',
+                    'icon' => 'fa-graduation-cap',
+                    'title' => (string)$course->title,
+                    'sub' => (string)$course->getCategoryLabel(),
+                    'url' => Url::to(['/lms/default/view', 'id' => (int)$course->id]),
+                ];
+            }
+        }
+
+        return ['ok' => true, 'results' => $results];
+    }
 }

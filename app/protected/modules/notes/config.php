@@ -24,5 +24,6 @@ return [
         'notas/share/list' => 'notes/default/share-list',
         'notas/share/add' => 'notes/default/share-add',
         'notas/share/remove' => 'notes/default/share-remove',
+        'notas/global-search' => 'notes/default/global-search',
     ],
 ];
