@@ -74,6 +74,9 @@ $flashLabels = [
             <a class="btn btn-primary" href="<?= Url::to(['/sites/default/company-create']) ?>">
                 <i class="fa fa-building-o"></i> Novo Site
             </a>
+            <a class="linkhub-hero-ghost" href="<?= Url::to(['/sites/default/index', 'tab' => 'published']) ?>">
+                <i class="fa fa-check-circle"></i> Ver Sites Publicados (<?= (int)($stats['publishedCount'] ?? 0) ?>)
+            </a>
             <a class="linkhub-hero-ghost" href="<?= Url::to(['/sites/default/form-create']) ?>">
                 <i class="fa fa-wpforms"></i> Formulário de Leads
             </a>
@@ -184,6 +187,11 @@ $flashLabels = [
                href="<?= Url::to(['/sites/default/index', 'tab' => 'all', 'q' => $q]) ?>">
                 <i class="fa fa-th-large"></i> Visão Geral
             </a>
+            <a class="sites-tab<?= $tab === 'published' ? ' is-active' : '' ?>"
+               href="<?= Url::to(['/sites/default/index', 'tab' => 'published', 'q' => $q]) ?>">
+                <i class="fa fa-check-circle"></i> Publicados
+                <span><?= (int)($stats['publishedCount'] ?? 0) ?></span>
+            </a>
             <a class="sites-tab<?= $tab === 'company' ? ' is-active' : '' ?>"
                href="<?= Url::to(['/sites/default/index', 'tab' => 'company', 'q' => $q]) ?>">
                 <i class="fa fa-building-o"></i> Sites da Empresa
@@ -228,6 +236,76 @@ $flashLabels = [
             </form>
         <?php endif; ?>
     </div>
+
+    <!-- SECTION PUBLISHED: ALL PUBLISHED SITES & PAGES -->
+    <?php if ($tab === 'published'): ?>
+        <?php $publishedItems = $publishedItems ?? []; ?>
+        <section class="sites-section">
+            <div class="sites-section-head">
+                <div>
+                    <h2><i class="fa fa-check-circle"></i> Sites Publicados no Ar (<?= count($publishedItems) ?>)</h2>
+                    <p>Todos os sites da empresa, intranets, landing pages, agregadores de links e formulários atualmente publicados.</p>
+                </div>
+                <div class="sites-section-actions">
+                    <a class="btn btn-primary btn-sm" href="<?= Url::to(['/sites/default/company-create']) ?>">
+                        <i class="fa fa-plus"></i> Novo Site
+                    </a>
+                </div>
+            </div>
+
+            <?php if (empty($publishedItems)): ?>
+                <div class="sites-empty-row">
+                    <span>Nenhum site publicado encontrado no momento.</span>
+                    <a href="<?= Url::to(['/sites/default/company-create']) ?>">+ Criar e publicar primeiro site</a>
+                </div>
+            <?php else: ?>
+                <div class="lf-cards-grid">
+                    <?php foreach ($publishedItems as $pItem): ?>
+                        <article class="lf-card">
+                            <div class="lf-card-top">
+                                <span class="lf-card-crm-badge">
+                                    <i class="fa <?= Html::encode($pItem['icon']) ?>" aria-hidden="true"></i>
+                                    <?= Html::encode($pItem['kind']) ?>
+                                </span>
+                                <span class="landing-status-badge is-published">
+                                    <?= !empty($pItem['is_home']) ? 'Home · Publicado' : 'Publicado' ?>
+                                </span>
+                            </div>
+
+                            <h3 class="lf-card-title"><?= Html::encode($pItem['title']) ?></h3>
+                            <?php if ($pItem['subtitle'] !== ''): ?>
+                                <p class="lf-card-headline"><?= Html::encode(mb_strimwidth($pItem['subtitle'], 0, 120, '…')) ?></p>
+                            <?php endif; ?>
+
+                            <div class="landing-card-url">
+                                <code><?= Html::encode($pItem['path']) ?></code>
+                                <button type="button" class="landing-copy-btn" data-sites-copy="<?= Html::encode($pItem['url']) ?>">
+                                    <i class="fa fa-copy"></i> <span>Copiar link</span>
+                                </button>
+                            </div>
+
+                            <div class="landing-card-metrics">
+                                <span><i class="fa fa-eye"></i> <?= (int)$pItem['views'] ?> visitas</span>
+                            </div>
+
+                            <div class="landing-card-actions">
+                                <a class="landing-action landing-action--primary"
+                                   href="<?= Html::encode($pItem['path']) ?>"
+                                   target="_blank" rel="noopener" data-pjax-prevent>
+                                    <i class="fa fa-external-link"></i> Abrir site
+                                </a>
+                                <?php if (!empty($pItem['edit_url'])): ?>
+                                    <a class="landing-action" href="<?= Html::encode($pItem['edit_url']) ?>">
+                                        <i class="fa fa-pencil"></i> Editar
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <!-- SECTION 0: SITES DA EMPRESA (EXTERNOS, INTRANET & HOME) -->
     <?php if ($tab === 'all' || $tab === 'company'): ?>

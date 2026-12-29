@@ -48,7 +48,7 @@ class DefaultController extends Controller
             $tab = 'all';
         }
 
-        if (!in_array($view, ['board', 'checklists', 'planning'], true)) {
+        if (!in_array($view, ['board', 'checklists', 'planning', 'goals'], true)) {
             $view = 'board';
         }
 

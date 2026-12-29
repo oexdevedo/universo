@@ -11,7 +11,7 @@ return [
   'Could not upload File:' => 'Não foi possível fazer o upload do arquivo:',
   'Created by:' => 'Criado por:',
   'Delete' => 'Apagar',
-  'Double file extensions are not allowed!' => 'Extensões duplas de ficheiro não são permitidas!',
+  'Double file extensions are not allowed!' => 'Extensões duplas de arquivo não são permitidas!',
   'Download' => 'Baixar',
   'File {fileName} could not be uploaded!' => 'Não foi possível enviar o arquivo {fileName}!',
   'Insufficient permissions!' => 'Permissões insuficientes!',

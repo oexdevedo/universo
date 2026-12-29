@@ -8,7 +8,7 @@ return [
     'Add a member to notify' => 'Adicionar uma pessoa para notificar',
     'Add tag...' => 'Adicionar etiqueta...',
     'Archived' => 'Arquivado',
-    'Attach Files' => 'Anexar Ficheiros',
+    'Attach Files' => 'Anexar Arquivos',
     'Back to stream' => 'Voltar ao stream',
     'Cancel' => 'Cancelar',
     'Cancel Edit' => 'Cancelar Edição',

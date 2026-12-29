@@ -32,7 +32,7 @@ return [
   'Disable' => 'Desativar',
   'Enable' => 'Ativar',
   'Enable module...' => 'Activar módulo...',
-  'Files' => 'Ficheiros',
+  'Files' => 'Arquivos',
   'General' => 'Geral',
   'Groups' => 'Grupos',
   'Groups (Note: The Administrator group of this user can\'t be managed with your permissions)' => 'Grupos (Nota: O grupo de administração desta pessoa não pode ser gerido com as suas permissões)',

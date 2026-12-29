@@ -4,7 +4,7 @@ return array (
   'Code' => 'Código',
   'Heading' => 'Cabeçalho',
   'Image' => 'Imagem',
-  'Image/File' => 'Imagem/Ficheiro',
+  'Image/File' => 'Imagem/Arquivo',
   'Insert Hyperlink' => 'Insere uma hiperligação',
   'Insert Image Hyperlink' => 'Insere uma hiperligação de imagem',
   'Italic' => 'Itálico',

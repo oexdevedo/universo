@@ -32,7 +32,7 @@ class DefaultController extends Controller
 
     public function actionIndex($tab = 'all', $blogType = null, $q = '', $visibility = null)
     {
-        $allowedTabs = ['all', 'company', 'forms', 'landing', 'links', 'blog', 'qrcode'];
+        $allowedTabs = ['all', 'published', 'company', 'forms', 'landing', 'links', 'blog', 'qrcode'];
         $tab = in_array((string)$tab, $allowedTabs, true) ? (string)$tab : 'all';
         $q = trim((string)$q);
         $visibility = in_array((string)$visibility, [CompanySite::VISIBILITY_EXTERNAL, CompanySite::VISIBILITY_INTERNAL], true)
@@ -158,6 +158,69 @@ class DefaultController extends Controller
             }
         }
 
+        // Collect all published sites/pages across types for the "Sites Publicados" view
+        $publishedItems = [];
+        foreach ($companySites as $cs) {
+            if ($cs->isPublished()) {
+                $publishedItems[] = [
+                    'kind' => $cs->isInternal() ? 'Intranet' : 'Site da Empresa',
+                    'icon' => $cs->isInternal() ? 'fa-lock' : 'fa-globe',
+                    'title' => (string)$cs->title,
+                    'subtitle' => (string)($cs->tagline ?: $cs->hero_title),
+                    'path' => $cs->getPublicUrl(false),
+                    'url' => $cs->getPublicUrl(true),
+                    'views' => (int)$cs->views,
+                    'is_home' => !empty($cs->is_home),
+                    'edit_url' => $cs->canBeEditedBy() ? \yii\helpers\Url::to(['/sites/default/company-update', 'id' => $cs->id]) : null,
+                ];
+            }
+        }
+        foreach ($landingPages as $lp) {
+            if (method_exists($lp, 'isPublished') ? $lp->isPublished() : ((string)$lp->status === 'published')) {
+                $publishedItems[] = [
+                    'kind' => 'Landing Page',
+                    'icon' => 'fa-rocket',
+                    'title' => (string)$lp->title,
+                    'subtitle' => (string)$lp->headline,
+                    'path' => $lp->getPublicUrl(false),
+                    'url' => $lp->getPublicUrl(true),
+                    'views' => (int)$lp->views,
+                    'is_home' => false,
+                    'edit_url' => \yii\helpers\Url::to(['/landing/default/update', 'id' => $lp->id]),
+                ];
+            }
+        }
+        foreach ($linkHubs as $lh) {
+            if (method_exists($lh, 'isPublished') ? $lh->isPublished() : ((string)($lh->status ?? 'published') === 'published')) {
+                $publishedItems[] = [
+                    'kind' => 'Agregador de Links',
+                    'icon' => 'fa-link',
+                    'title' => (string)$lh->title,
+                    'subtitle' => (string)$lh->bio,
+                    'path' => $lh->getPublicUrl(false),
+                    'url' => $lh->getPublicUrl(true),
+                    'views' => (int)$lh->views,
+                    'is_home' => false,
+                    'edit_url' => \yii\helpers\Url::to(['/linkhub/default/update', 'id' => $lh->id]),
+                ];
+            }
+        }
+        foreach ($leadForms as $lf) {
+            if ($lf->isPublished()) {
+                $publishedItems[] = [
+                    'kind' => 'Formulário de Leads',
+                    'icon' => 'fa-wpforms',
+                    'title' => (string)$lf->title,
+                    'subtitle' => (string)$lf->headline,
+                    'path' => $lf->getPublicUrl(false),
+                    'url' => $lf->getPublicUrl(true),
+                    'views' => (int)$lf->views,
+                    'is_home' => false,
+                    'edit_url' => $lf->canBeEditedBy() ? \yii\helpers\Url::to(['/sites/default/form-update', 'id' => $lf->id]) : null,
+                ];
+            }
+        }
+
         $this->view->setPageTitle('Sites');
 
         return $this->render('index', [
@@ -167,6 +230,7 @@ class DefaultController extends Controller
             'blogType' => $blogType,
             'companySites' => $companySites,
             'leadForms' => $leadForms,
+            'publishedItems' => $publishedItems,
             'homeSite' => $homeSite,
             'blogIsHome' => Yii::$app->getModule('sites')->settings->get('blog_is_home', '0') === '1',
             'landingPages' => $landingPages,
@@ -174,6 +238,7 @@ class DefaultController extends Controller
             'blogPosts' => $blogPosts,
             'flashMsg' => (string)Yii::$app->request->get('msg', ''),
             'stats' => [
+                'publishedCount' => count($publishedItems),
                 'companyCount' => $externalCount + $internalCount,
                 'externalCount' => $externalCount,
                 'internalCount' => $internalCount,

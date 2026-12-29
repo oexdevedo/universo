@@ -881,12 +881,17 @@
         }
     }
 
-    .modern-rail-menu--top {
+    .modern-rail-menu--top,
+    .modern-rail-menu.modern-rail-menu--top[data-bs-popper] {
+        position: absolute !important;
         top: 0 !important;
         bottom: auto !important;
-        left: 64px !important;
+        left: calc(100% + 14px) !important;
         right: auto !important;
+        inset: 0 auto auto calc(100% + 14px) !important;
+        transform: none !important;
         margin: 0 !important;
+        z-index: 1250 !important;
     }
 }
 

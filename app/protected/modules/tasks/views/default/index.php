@@ -62,6 +62,7 @@ $clResetUrl = Url::to(['/tasks/default/checklist-reset', 'id' => 0]);
 
 $isPlanning = ($view === 'planning');
 $isChecklists = ($view === 'checklists');
+$isGoals = ($view === 'goals');
 $isBoard = ($view === 'board');
 
 $totalAlertsCount = count($pendingRequests) + count($overdueAlerts) + count($importantAlerts);
@@ -125,7 +126,7 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
         </div>
     </div>
 
-    <div class="dt-shell">
+    <div class="dt-shell<?= $isGoals ? ' is-goals-full' : '' ?>">
         <!-- Main Left/Center Workspace -->
         <div class="dt-main">
             <header class="dt-head">
@@ -135,6 +136,8 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                             Planejamento
                         <?php elseif ($isChecklists): ?>
                             Checklists
+                        <?php elseif ($isGoals): ?>
+                            Metas 2027 (BI)
                         <?php elseif ($activeBoard !== null): ?>
                             <?= Html::encode($activeBoard->name) ?>
                         <?php else: ?>
@@ -146,6 +149,8 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                             Visualize e organize suas tarefas por dia, semana ou mês
                         <?php elseif ($isChecklists): ?>
                             Crie e acompanhe checklists passo a passo por rotina ou projeto
+                        <?php elseif ($isGoals): ?>
+                            Painel BI Estratégico 2027 — Metas, Públicos, Receita, Fases e OKRs
                         <?php elseif ($activeBoard !== null && !empty($activeBoard->description)): ?>
                             <?= Html::encode($activeBoard->description) ?>
                         <?php else: ?>
@@ -198,6 +203,11 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                         <i class="fa fa-calendar" aria-hidden="true"></i>
                         <span>Planejamento</span>
                     </a>
+                    <a class="dt-view-tab<?= $isGoals ? ' is-active' : '' ?>"
+                       href="<?= Url::to(['/tasks/default/index', 'view' => 'goals']) ?>">
+                        <i class="fa fa-line-chart" aria-hidden="true"></i>
+                        <span>Metas 2027 (BI)</span>
+                    </a>
                 </nav>
 
                 <a class="dt-request-cta" href="<?= $requestCreateUrl ?>" title="Enviar uma solicitação de tarefa para outra pessoa">
@@ -207,7 +217,7 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
             </div>
 
             <!-- Collapsible Filter Bar (Period + Scope) -->
-            <?php if (!$isChecklists): ?>
+            <?php if (!$isChecklists && !$isGoals): ?>
                 <div class="dt-filter-drawer" data-dt-filter-drawer<?= ($scope !== 'minhas' || ($isBoard && $tab !== 'all')) ? '' : ' hidden' ?>>
                     <?php if ($isBoard): ?>
                         <div class="dt-filter-group">
@@ -241,7 +251,9 @@ $activeBoardStat = $activeBoardId !== null ? ($boardStats[$activeBoardId] ?? ['t
                 </div>
             <?php endif; ?>
 
-            <?php if ($isChecklists): ?>
+            <?php if ($isGoals): ?>
+                <?= $this->render('_goals_bi') ?>
+            <?php elseif ($isChecklists): ?>
                 <?= $this->render('_checklists', [
                     'customChecklists' => $customChecklists,
                     'boards' => $boards,

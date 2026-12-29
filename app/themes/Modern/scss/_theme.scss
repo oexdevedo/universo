@@ -2250,12 +2250,11 @@ body.login-container {
 
 .modern-rail .modern-rail-account .modern-rail-menu[data-bs-popper] {
     position: absolute;
-    top: auto !important;
+    top: 0 !important;
     right: auto !important;
-    bottom: 0 !important;
-    // The avatar is centered inside the 88px column, so the extra offset keeps
-    // the menu fully outside the rail (rail edge + 14px gap).
-    left: calc(100% + 36px) !important;
+    bottom: auto !important;
+    left: calc(100% + 14px) !important;
+    transform: none !important;
     height: auto !important;
     margin: 0 !important;
     min-width: 232px;
