@@ -15,7 +15,7 @@
 .sites-page {
     display: flex;
     flex-direction: column;
-    gap: 1.35rem;
+    gap: 0.95rem;
 }
 
 .sites-hero {
@@ -23,8 +23,8 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 1.25rem;
-    padding: 1.85rem 2rem;
+    gap: 0.9rem;
+    padding: 1.2rem 1.5rem;
     border: 1px solid rgba(5, 0, 26, 0.09);
     border-radius: var(--modern-radius-xl);
     background:
@@ -35,13 +35,13 @@
 }
 
 .sites-hero-copy {
-    max-width: 660px;
+    max-width: 640px;
 
     h1 {
-        margin: 0.35rem 0 0.45rem;
+        margin: 0.25rem 0 0.3rem;
         color: var(--modern-ink);
         font-family: var(--modern-font-display);
-        font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+        font-size: clamp(1.45rem, 2.3vw, 1.9rem);
         font-weight: 800;
         letter-spacing: -0.03em;
     }
@@ -49,8 +49,8 @@
     p {
         margin: 0;
         color: var(--modern-ink-muted);
-        font-size: 0.95rem;
-        line-height: 1.55;
+        font-size: 0.88rem;
+        line-height: 1.45;
     }
 }
 
@@ -58,12 +58,12 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.28rem 0.72rem;
+    padding: 0.22rem 0.65rem;
     border-radius: 999px;
     background: #d0ff00;
     color: #05001a;
     font-family: var(--modern-font-display);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -73,18 +73,25 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem;
+
+    .btn,
+    .linkhub-hero-ghost {
+        padding: 0.46rem 0.85rem;
+        font-size: 0.82rem;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
 }
 
-// Unified Tabs + Search Bar
+// Unified Tabs + Search Bar (clean single-line tabs + full-width search without awkward wrapping at 100% zoom)
 .sites-toolbar {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
     padding: 0.65rem 0.85rem;
-    border-radius: 20px;
+    border-radius: 18px;
     border: 1px solid rgba(5, 0, 26, 0.09);
     background: var(--modern-surface);
     box-shadow: var(--modern-shadow-card);
@@ -92,19 +99,29 @@
 
 .sites-tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.32rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .sites-tab {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.5rem 0.92rem;
-    border-radius: 13px;
+    gap: 0.38rem;
+    padding: 0.42rem 0.78rem;
+    border-radius: 11px;
     color: var(--modern-ink-soft);
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
     text-decoration: none;
     transition: all 0.16s ease;
 
@@ -112,7 +129,7 @@
         padding: 0 6px;
         border-radius: 999px;
         background: rgba(5, 0, 26, 0.08);
-        font-size: 0.72rem;
+        font-size: 0.7rem;
     }
 
     &:hover {
@@ -123,7 +140,7 @@
     &.is-active {
         background: linear-gradient(135deg, #3d5aff 0%, #3248c7 100%);
         color: #fffaf5;
-        box-shadow: 0 10px 20px -12px rgba(61, 90, 255, 0.78);
+        box-shadow: 0 8px 18px -10px rgba(61, 90, 255, 0.78);
 
         span {
             background: rgba(255, 250, 245, 0.24);
@@ -135,7 +152,19 @@
 .sites-search-form {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.5rem;
+    border-top: 1px solid rgba(5, 0, 26, 0.06);
+    padding-top: 0.55rem;
+
+    .crm-search-input {
+        flex: 1;
+        max-width: 380px;
+        min-width: 220px;
+
+        input {
+            width: 100%;
+        }
+    }
 }
 
 // Unified Sections

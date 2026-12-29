@@ -375,7 +375,8 @@ if (!$isGuest) {
             var box = document.getElementById('modern-cmd-results');
             if (box) box.innerHTML = '<div class="modern-cmd-hint"><i class="fa fa-spinner fa-spin"></i> Buscando...</div>';
             cmdTimer = window.setTimeout(function () {
-                fetch('/notas/global-search?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                var gsBase = document.body.getAttribute('data-global-search-url') || '/notas/global-search';
+                fetch(gsBase + (gsBase.indexOf('?') >= 0 ? '&' : '?') + 'q=' + encodeURIComponent(q), { credentials: 'same-origin' })
                     .then(function (r) { return r.json(); })
                     .then(function (d) { renderCmdResults(d && d.ok ? d.results : [], q); })
                     .catch(function () { renderCmdResults([], q); });
@@ -401,7 +402,7 @@ JS);
         <?= $this->render('head') ?>
     </head>
 
-    <?= Html::beginTag('body', ['class' => DeviceDetectorHelper::getBodyClasses()]) ?>
+    <?= Html::beginTag('body', ['class' => DeviceDetectorHelper::getBodyClasses(), 'data-global-search-url' => Url::to(['/notes/default/global-search'])]) ?>
         <?php $this->beginBody() ?>
 
         <?php if (!$isGuest): ?>
@@ -621,38 +622,38 @@ JS);
         </main>
 
         <?php if (!$isGuest && $identity !== null) : ?>
-            <a class="modern-fab-brand"
-               id="modern-fab-brand"
-               href="<?= Url::to(['/dashboard/dashboard']) ?>"
-               data-rail-label="<?= Html::encode($siteName) ?> · Início"
-               data-rail-tip-side="left"
-               aria-label="<?= Html::encode($siteName) ?>">
-                <?php if (Yii::$app->img->icon->exists()): ?>
-                    <img class="modern-fab-brand-img"
-                         src="<?= Html::encode(Yii::$app->img->icon->getUrl(['width' => 96, 'height' => 96])) ?>"
-                         alt="<?= Html::encode($siteName) ?>">
-                <?php else: ?>
-                    <span aria-hidden="true"><?= Html::encode($brandInitial) ?></span>
-                <?php endif; ?>
-            </a>
-
             <?php
             $fabNotifUnread = class_exists(Notification::class)
                 ? (int) Notification::findUnseen($identity)->count()
                 : 0;
+            $fabTaskReqPending = (Yii::$app->hasModule('tasks') && class_exists(\humhub\modules\tasks\models\Task::class))
+                ? count(\humhub\modules\tasks\models\Task::pendingRequests($identity, 50))
+                : 0;
+            $fabNotifTotal = $fabNotifUnread + $fabTaskReqPending;
             $fabChatUnread = (Yii::$app->hasModule('chat') && class_exists(ChatMessage::class))
                 ? (int) ChatMessage::getUnreadCount((int) $identity->id)
                 : 0;
+            $fabNotifLabel = 'Notificações';
+            if ($fabNotifTotal > 0) {
+                $parts = [];
+                if ($fabNotifUnread > 0) {
+                    $parts[] = $fabNotifUnread . ' alerta' . ($fabNotifUnread === 1 ? '' : 's');
+                }
+                if ($fabTaskReqPending > 0) {
+                    $parts[] = $fabTaskReqPending . ' solicitação' . ($fabTaskReqPending === 1 ? '' : 'ões') . ' de tarefa';
+                }
+                $fabNotifLabel = 'Notificações (' . implode(' · ', $parts) . ')';
+            }
             ?>
             <div class="modern-fab-dock" id="modern-fab-dock" aria-label="Atalhos flutuantes de notificações e chat">
-                <a class="modern-fab-btn<?= $fabNotifUnread > 0 ? ' is-alert' : '' ?>"
+                <a class="modern-fab-btn<?= $fabNotifTotal > 0 ? ' is-alert' : '' ?>"
                    id="modern-fab-notif"
                    href="<?= Url::to(['/notification/overview']) ?>"
-                   data-rail-label="<?= $fabNotifUnread > 0 ? ('Notificações (' . (int)$fabNotifUnread . ')') : 'Notificações' ?>"
+                   data-rail-label="<?= Html::encode($fabNotifLabel) ?>"
                    data-rail-tip-side="left"
                    aria-label="Notificações">
                     <i class="fa fa-bell"></i>
-                    <span class="modern-fab-badge" data-fab-notif-badge<?= $fabNotifUnread > 0 ? '' : ' hidden' ?>><?= $fabNotifUnread > 99 ? '99+' : (int) $fabNotifUnread ?></span>
+                    <span class="modern-fab-badge" data-fab-notif-badge<?= $fabNotifTotal > 0 ? '' : ' hidden' ?>><?= $fabNotifTotal > 99 ? '99+' : (int) $fabNotifTotal ?></span>
                 </a>
                 <?php if (Yii::$app->hasModule('chat')) : ?>
                     <a class="modern-fab-btn<?= $fabChatUnread > 0 ? ' is-alert' : '' ?>"

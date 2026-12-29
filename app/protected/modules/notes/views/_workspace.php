@@ -1541,5 +1541,5 @@ $js = "(function() {\n    var cfg = " . $jsConfig . ";\n" . <<<'JS'
     }
 })();
 JS;
-$this->registerJs($js, View::POS_READY, 'notes-markdown-workspace-js');
+$this->registerJs($js, View::POS_END, 'notes-markdown-workspace-js');
 ?>

@@ -48,7 +48,7 @@ class DefaultController extends Controller
             $tab = 'all';
         }
 
-        if (!in_array($view, ['board', 'checklists', 'planning', 'goals'], true)) {
+        if (!in_array($view, ['today', 'board', 'checklists', 'planning', 'goals'], true)) {
             $view = 'board';
         }
 
@@ -619,6 +619,16 @@ class DefaultController extends Controller
         $task->request_status = $decision === 'accept' ? Task::REQUEST_ACCEPTED : Task::REQUEST_DECLINED;
         $task->save(false);
 
+        if ($task->creator !== null && (int)$task->creator_id !== (int)$user->id) {
+            try {
+                (new \humhub\modules\tasks\notifications\TaskRequestResponded(['source' => $task]))
+                    ->from($user)
+                    ->send($task->creator);
+            } catch (\Throwable $e) {
+                Yii::warning('TaskRequestResponded notification failed: ' . $e->getMessage(), 'tasks');
+            }
+        }
+
         if (Yii::$app->request->isAjax) {
             Yii::$app->response->format = Response::FORMAT_JSON;
             return $this->asJson([
@@ -951,9 +961,15 @@ class DefaultController extends Controller
         $assignedToOther = (int)$task->assignee_id !== (int)$task->creator_id;
 
         if ($assignedToOther && ($isNew || $reassigned)) {
-            (new TaskAssigned(['source' => $task]))
-                ->from($me)
-                ->send($assignee);
+            if ($task->request_status === Task::REQUEST_PENDING) {
+                (new \humhub\modules\tasks\notifications\TaskRequested(['source' => $task]))
+                    ->from($me)
+                    ->send($assignee);
+            } else {
+                (new TaskAssigned(['source' => $task]))
+                    ->from($me)
+                    ->send($assignee);
+            }
         }
 
         if (($isNew || $reassigned) && (int)$assignee->id !== (int)$me->id) {

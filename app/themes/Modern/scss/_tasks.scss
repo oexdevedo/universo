@@ -6084,14 +6084,51 @@
 }
 
 // =============================================================
-//  Metas 2027 (BI) Tab inside /tasks
+//  Metas 2027 (BI) Tab inside /tasks + Full-Width Single-Focus Shell
 // =============================================================
+.dt-shell.dt-shell--single,
 .dt-shell.is-goals-full {
     grid-template-columns: minmax(0, 1fr) !important;
 
     .dt-aside {
         display: none !important;
     }
+}
+
+// Dedicated "Resumo do Dia" tab (2 clean columns, zero visual overload)
+.dt-today-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+
+    @media (max-width: 960px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.dt-today-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.dt-today-card {
+    background: #ffffff;
+    border: 1px solid rgba(5, 0, 26, 0.08);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 8px 22px -18px rgba(5, 0, 26, 0.25);
+
+    .dt-checklist-list {
+        max-height: none;
+    }
+}
+
+:root[data-modern-theme="dark"] .dt-today-card {
+    background: #14172b;
+    border-color: rgba(255, 255, 255, 0.1);
 }
 
 .bi27-wrap {
