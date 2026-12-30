@@ -58,6 +58,12 @@ class FileUpload extends File
      */
     public function setUploadedFile(UploadedFile $uploadedFile)
     {
+        // Auto-compress oversized images (> 3 MB) to <= 3 MB across the system
+        // (preserving full original resolution in Gallery's MediaUpload)
+        if (!($this instanceof \humhub\modules\gallery\models\MediaUpload)) {
+            \humhub\modules\file\libs\ImageHelper::shrinkUploadedImageToMaxBytes($uploadedFile, 3 * 1024 * 1024);
+        }
+
         // Set Filename
         $filename = $uploadedFile->getBaseName();
         $extension = $uploadedFile->getExtension();

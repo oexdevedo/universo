@@ -37,8 +37,8 @@ $container = ContentContainerHelper::getCurrent();
         <?= GalleryListEntry::widget(['entryObject' => $entry, 'parentGallery' => $parentGallery]) ?>
     <?php endforeach; ?>
 <?php else: ?>
-    <div id="gallery-list" class="col p-0">
-        <div id="gallery-media-container" class="row">
+    <div id="gallery-list" class="gal-list-wrap">
+        <div id="gallery-media-container" class="gal-grid">
             <?= GalleryListEntryAdd::widget(['parentGallery' => $parentGallery]) ?>
             <?php foreach ($entryList as $entry): ?>
                 <?= GalleryListEntry::widget(['entryObject' => $entry, 'parentGallery' => $parentGallery]) ?>
@@ -47,7 +47,7 @@ $container = ContentContainerHelper::getCurrent();
 
         <?php if($showMore) : ?>
             <?php $showMoreUrl = is_string($showMore) ? $showMore : Url::toLoadGalleryPage($container) ?>
-            <div style="text-align:center">
+            <div class="gal-show-more">
                 <?= Button::primary(Yii::t('GalleryModule.base', 'Show more'))->action('gallery.showMore', $showMoreUrl) ?>
             </div>
         <?php endif; ?>

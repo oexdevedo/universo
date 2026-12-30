@@ -40,12 +40,11 @@ class GalleryListEntryAdd extends Widget
 
         if ($this->parentGallery) {
             return $this->render('galleryListEntryAdd', [
-                'title' => Yii::t('GalleryModule.base', 'Click or drop files here'),
-                'addActionUrl' => '#',
+                'title' => 'Enviar fotos',
+                'addActionUrl' => '#upload',
                 'htmlOptions' => [
                     'data' => [
-                        'action-click' => "file.upload",
-                        'action-target' => '#gallery-media-upload',
+                        'gal-pick-files' => '1',
                     ],
                 ],
             ]);

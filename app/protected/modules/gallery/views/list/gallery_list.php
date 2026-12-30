@@ -1,59 +1,50 @@
 <?php
 
 use humhub\modules\gallery\assets\Assets;
-use humhub\modules\gallery\helpers\Url;
 use humhub\modules\gallery\models\BaseGallery;
 use humhub\modules\gallery\widgets\GalleryList;
-use humhub\modules\ui\icon\widgets\Icon;
-use humhub\widgets\bootstrap\Link;
 
-/* @var BaseGallery[] $galleries*/
+/* @var BaseGallery[] $galleries */
 /* @var boolean $canWrite */
 /* @var boolean $isAdmin */
 /* @var boolean $showMore */
 
 $bundle = Assets::register($this);
 $container = Yii::$app->controller->contentContainer;
+
+$heroCover = '';
+foreach ($galleries as $g) {
+    if ($g instanceof BaseGallery) {
+        $meta = $g->getMetaData();
+        $thumb = (string)($meta['thumbnailUrl'] ?? '');
+        if ($thumb !== '' && stripos($thumb, '.svg') === false) {
+            $heroCover = $thumb;
+            break;
+        }
+    }
+}
 ?>
 
-<div id="gallery-container" class="panel panel-default">
-    <div class="panel-heading clearfix">
-        <div class="float-start" style="margin-right:40px;"><?= Yii::t('GalleryModule.base', '<strong>List</strong> of galleries') ?></div>
-        <?php if ($canWrite) : ?>
-            <div class="float-end">
-                <ul class="nav nav-pills">
-                    <li class="nav-item btn-group dropdown">
-                        <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#">
-                            <?= Icon::get('cog') ?>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
+<div id="gallery-container" class="gal-shell">
+    <?= $this->render('/_editorial_hero', [
+        'container' => $container,
+        'heroTitle' => 'Galeria de Mídias',
+        'heroSubtitle' => 'Visão Geral',
+        'heroCover' => $heroCover,
+        'heroMetaLabel' => count($galleries) === 1 ? 'álbum' : 'álbuns',
+        'activeNav' => 'overview',
+        'itemsCount' => count($galleries),
+        'canWrite' => $canWrite,
+        'isAdmin' => $isAdmin,
+        'backUrl' => null,
+    ]) ?>
 
-                                <?php if ($isAdmin): ?>
-                                    <li>
-                                        <?= Link::to(Yii::t('GalleryModule.base', 'Settings'), Url::toModuleConfig($container))
-                                            ->icon('cogs')
-                                            ->cssClass('dropdown-item') ?>
-                                    </li>
-                                <?php endif; ?>
-
-                                <li>
-                                    <?= Link::modal(Yii::t('GalleryModule.base', 'Add Gallery'))
-                                        ->load(Url::toCreateCustomGallery($container))
-                                        ->icon('plus')
-                                        ->cssClass('dropdown-item') ?>
-                                </li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-        <?php endif ?>
+    <div class="gal-stage">
+        <?= GalleryList::widget(['entryList' => $galleries, 'showMore' => $showMore]) ?>
     </div>
 
-    <div class="panel-body">
-        <div class="container gx-0 overflow-x-hidden">
-            <div class="row">
-                <?= GalleryList::widget(['entryList' => $galleries, 'showMore' => $showMore]) ?>
-            </div>
-        </div>
-    </div>
+    <footer class="gal-footer">
+        <span>Publique, descubra e compartilhe fotos e memórias com sua equipe e espaços.</span>
+        <i class="fa fa-camera-retro" aria-hidden="true"></i>
+    </footer>
 </div>

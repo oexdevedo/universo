@@ -47,7 +47,8 @@ class FileValidator extends \yii\validators\FileValidator
         }
 
         if ($this->maxSize === null) {
-            $this->maxSize = $module->settings->get('maxFileSize');
+            $configured = (int)$module->settings->get('maxFileSize');
+            $this->maxSize = max($configured, 50 * 1024 * 1024);
         }
 
         if ($this->denyDoubleFileExtensions === null) {

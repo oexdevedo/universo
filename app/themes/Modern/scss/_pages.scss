@@ -417,17 +417,31 @@ main#main-content {
             background: linear-gradient(135deg, #3b6dff 0%, #4f8dff 55%, #43c6f5 100%);
         }
 
-        // Sem banner personalizado o core usa uma foto cinza; deixar o
-        // gradiente do tema aparecer no lugar dela.
+        // Mostrar o banner padrão oficial da marca (default_banner.jpg) em alta nitidez
         .img-profile-header-background[src*="default_banner"] {
-            opacity: 0;
+            opacity: 1;
+        }
+
+        // Keep avatar box strictly at its clean 140x140 layout size while rendering 2x Retina source
+        .profile-user-photo-container {
+            width: 140px !important;
+            height: 140px !important;
+        }
+
+        .profile-user-photo-container .profile-user-photo,
+        .profile-user-photo-container img.profile-user-photo {
+            width: 140px !important;
+            height: 140px !important;
+            max-width: 140px !important;
+            max-height: 140px !important;
+            object-fit: cover !important;
         }
 
         .img-profile-data {
             height: 118px;
             padding: 3.4rem 1.75rem 1rem 190px;
             border-radius: 0;
-            background: linear-gradient(to bottom, rgba(22, 35, 61, 0) 0%, rgba(22, 35, 61, 0.2) 45%, rgba(22, 35, 61, 0.66) 100%);
+            background: linear-gradient(to bottom, rgba(5, 0, 26, 0) 0%, rgba(5, 0, 26, 0.42) 48%, rgba(5, 0, 26, 0.82) 100%);
 
             h1,
             h1 a {

@@ -1,23 +1,13 @@
 <?php
-/**
- * @link https://www.humhub.org/
- * @copyright Copyright (c) 2015 HumHub GmbH & Co. KG
- * @license https://www.humhub.com/licences
- *
- * @package humhub.modules.gallery.views
- * @since 1.0
- * @author Sebastian Stumpf
- */
 
 use humhub\modules\content\components\ContentActiveRecord;
 use humhub\modules\file\models\File;
 use humhub\modules\gallery\assets\Assets;
 use humhub\modules\gallery\helpers\Url;
 use humhub\modules\gallery\models\StreamGallery;
+use humhub\modules\gallery\permissions\WriteAccess;
 use humhub\modules\gallery\widgets\GalleryList;
 use humhub\modules\space\models\Space;
-use humhub\widgets\bootstrap\Button;
-use yii\helpers\Html;
 
 /* @var $files File[] */
 /* @var $gallery StreamGallery */
@@ -25,33 +15,47 @@ use yii\helpers\Html;
 /* @var $container ContentActiveRecord */
 
 $bundle = Assets::register($this);
+$canWrite = $container->can(WriteAccess::class);
+$isAdmin = Yii::$app->user->identity !== null && Yii::$app->user->identity->isSystemAdmin();
 
 $description = ($container instanceof Space)
-    ? Yii::t('GalleryModule.base', 'This gallery contains all posted media files from the space.')
-    : Yii::t('GalleryModule.base', 'This gallery contains all posted media files from the profile.');
+    ? 'Mídias publicadas no feed do espaço'
+    : 'Mídias publicadas no feed do perfil';
+
+$heroCover = '';
+if (!empty($files)) {
+    $first = $files[0];
+    $firstFile = $first instanceof File ? $first : File::findOne($first['id'] ?? 0);
+    if ($firstFile !== null) {
+        $heroCover = (string)$firstFile->getUrl();
+    }
+}
 ?>
 
-<div id="gallery-container" class="panel panel-default">
+<div id="gallery-container" class="gal-shell">
+    <?= $this->render('/_editorial_hero', [
+        'container' => $container,
+        'heroTitle' => 'Mídias do Feed',
+        'heroSubtitle' => $description,
+        'heroCover' => $heroCover,
+        'heroMetaLabel' => count($files) === 1 ? 'arquivo' : 'arquivos',
+        'activeNav' => 'stream',
+        'itemsCount' => count($files),
+        'canWrite' => $canWrite,
+        'isAdmin' => $isAdmin,
+        'backUrl' => Url::toGalleryOverview($container),
+    ]) ?>
 
-    <div class="panel-heading" style="background-color: var(--hh-background-color-secondary)"><?= Yii::t('GalleryModule.base', '<strong>Gallery</strong> of posted media files') ?></div>
-
-    <div class="panel-body">
-        <div class="container gx-0 overflow-x-hidden">
-            <div class="row">
-                <div class="col-md-12 gallery-description">
-                    <i class="fa fa-arrow-circle-right"></i>
-                    <?= Html::encode($description) ?>
-                    <?= Button::back(Url::toGalleryOverview($container), Yii::t('GalleryModule.base', 'Back to overview'))->right()->sm() ?>
-                </div>
-            </div>
-
-            <div class="row">
-                <?= GalleryList::widget([
-                    'entryList' => $files,
-                    'parentGallery' => $gallery,
-                    'showMore' => $showMore,
-                ]) ?>
-            </div>
-        </div>
+    <div class="gal-stage">
+        <?= GalleryList::widget([
+            'entryList' => $files,
+            'parentGallery' => $gallery,
+            'showMore' => $showMore,
+        ]) ?>
     </div>
+
+    <footer class="gal-footer">
+        <span>Publique, descubra e compartilhe fotos e memórias com sua equipe e espaços.</span>
+        <i class="fa fa-camera-retro" aria-hidden="true"></i>
+    </footer>
 </div>

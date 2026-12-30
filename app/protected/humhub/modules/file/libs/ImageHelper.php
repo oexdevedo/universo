@@ -156,6 +156,81 @@ class ImageHelper
     }
 
     /**
+     * Automatically compresses and/or proportionally downscales an uploaded image
+     * so its file size never exceeds $maxBytes (default 3 MB), keeping maximum sharpness.
+     */
+    public static function shrinkUploadedImageToMaxBytes(\yii\web\UploadedFile $uploadedFile, int $maxBytes = 3145728): bool
+    {
+        if (empty($uploadedFile->tempName) || !is_file($uploadedFile->tempName)) {
+            return false;
+        }
+        $currentSize = (int)@filesize($uploadedFile->tempName);
+        if ($currentSize <= 0 || $currentSize <= $maxBytes) {
+            return false;
+        }
+
+        $ext = strtolower((string)$uploadedFile->getExtension());
+        $mime = strtolower((string)$uploadedFile->type);
+        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'tiff', 'tif'];
+        if (!in_array($ext, $allowedExts, true) && !str_starts_with($mime, 'image/')) {
+            return false;
+        }
+        if ($ext === 'gif' || $ext === 'svg' || $mime === 'image/gif' || $mime === 'image/svg+xml') {
+            return false;
+        }
+
+        try {
+            $image = Image::getImagine()->open($uploadedFile->tempName);
+            static::fixJpegOrientation($image, $uploadedFile->tempName);
+        } catch (\Throwable $e) {
+            Yii::warning('ImageHelper::shrinkUploadedImageToMaxBytes skipped: ' . $e->getMessage(), 'file');
+            return false;
+        }
+
+        $targetFormat = ($ext === 'webp') ? 'webp' : 'jpeg';
+        $qualities = [90, 82, 74, 65];
+        $maxDims = [null, 2560, 1920, 1600, 1280];
+
+        $bestBytes = null;
+        foreach ($maxDims as $dim) {
+            $candidate = $image->copy();
+            if ($dim !== null) {
+                $size = $candidate->getSize();
+                if ($size->getWidth() > $dim || $size->getHeight() > $dim) {
+                    if ($size->getWidth() >= $size->getHeight()) {
+                        $candidate->resize($size->widen($dim));
+                    } else {
+                        $candidate->resize($size->heighten($dim));
+                    }
+                }
+            }
+            foreach ($qualities as $q) {
+                $opts = $targetFormat === 'webp' ? ['webp_quality' => $q] : ['jpeg_quality' => $q];
+                $bytes = $candidate->get($targetFormat, $opts);
+                $bestBytes = $bytes;
+                if (strlen($bytes) <= $maxBytes) {
+                    @file_put_contents($uploadedFile->tempName, $bytes);
+                    $uploadedFile->size = strlen($bytes);
+                    $uploadedFile->type = $targetFormat === 'webp' ? 'image/webp' : 'image/jpeg';
+                    if ($ext === 'png' || $ext === 'tiff' || $ext === 'tif') {
+                        $uploadedFile->name = preg_replace('/\.(png|tiff?)$/i', '.jpg', (string)$uploadedFile->name);
+                    }
+                    return true;
+                }
+            }
+        }
+
+        if ($bestBytes !== null && strlen($bestBytes) < $currentSize) {
+            @file_put_contents($uploadedFile->tempName, $bestBytes);
+            $uploadedFile->size = strlen($bestBytes);
+            $uploadedFile->type = $targetFormat === 'webp' ? 'image/webp' : 'image/jpeg';
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * @param string $filePath
      * @return bool
      * @throws Exception

@@ -142,12 +142,12 @@ abstract class ContentContainerActiveRecord extends ActiveRecord
                 // Images uploaded before 1.19 keep their cropped version only as the variant of
                 // these options, other options show the center of their original, see m261118_080000_container_image_originals
                 'defaultOptions' => [
-                    'width' => 150,
-                    'height' => 150,
+                    'width' => 300,
+                    'height' => 300,
                 ],
                 'masterOptions' => [
-                    'maxWidth' => 1920,
-                    'maxHeight' => 1080,
+                    'maxWidth' => 2560,
+                    'maxHeight' => 2560,
                 ],
                 'defaultFile' => ($this instanceof Space)
                     ? '@humhub/resources/img/default_space.jpg'
@@ -164,12 +164,12 @@ abstract class ContentContainerActiveRecord extends ActiveRecord
                 'file' => '/profile_image/banner/' . $this->guid . '.jpg',
                 // See the default options of getImage()
                 'defaultOptions' => [
-                    'width' => 1134,
-                    'height' => 192,
+                    'width' => 2268,
+                    'height' => 384,
                 ],
                 'masterOptions' => [
-                    'maxWidth' => 1920,
-                    'maxHeight' => 1080,
+                    'maxWidth' => 2560,
+                    'maxHeight' => 1440,
                 ],
                 'defaultFile' => '@humhub/resources/img/default_banner.jpg',
             ]);

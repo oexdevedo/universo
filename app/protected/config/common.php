@@ -24,6 +24,14 @@ return [
     'params' => [
         'hidePoweredBy' => true,
     ],
+    'modules' => [
+        'file' => [
+            'imageJpegQuality' => 94,
+            'imageWebpQuality' => 92,
+            'imagePreviewMaxWidth' => 1200,
+            'imagePreviewMaxHeight' => 1200,
+        ],
+    ],
     'components' => [
         'cache' => [
             'class' => \LocalSafeFileCache::class,

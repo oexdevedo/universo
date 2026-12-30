@@ -249,7 +249,7 @@ class AssetImage extends Component implements \Stringable
         ImageHelper::checkMaxDimensions($tempFileName);
         $image = Image::getImagine()->open($tempFileName);
         ImageHelper::fixJpegOrientation($image, $tempFileName);
-        $this->fs->write($this->file, $image->get($this->getFileFormat()), $this->filesystemOptions);
+        $this->fs->write($this->file, $image->get($this->getFileFormat(), $this->getSaveOptions()), $this->filesystemOptions);
 
         $this->fileExists = true;
         $this->setCachedExists(true);
@@ -309,9 +309,18 @@ class AssetImage extends Component implements \Stringable
             $image = $image->resize($image->getSize()->widen($options['maxWidth']));
         }
 
-        $this->fs->write($newFileName, $image->get($this->getFileFormat()), $this->filesystemOptions);
+        $this->fs->write($newFileName, $image->get($this->getFileFormat(), $this->getSaveOptions()), $this->filesystemOptions);
 
         return true;
+    }
+
+    private function getSaveOptions(): array
+    {
+        return [
+            'jpeg_quality' => 94,
+            'webp_quality' => 92,
+            'png_compression_level' => 6,
+        ];
     }
 
     public function delete(): void

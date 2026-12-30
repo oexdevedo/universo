@@ -33,9 +33,12 @@ class UploadProfileImage extends Model
      */
     public function rules()
     {
+        $configured = (int)Yii::$app->getModule('file')->settings->get('maxFileSize');
+        $maxSize = max($configured, 50 * 1024 * 1024);
+
         return [
             ['image', 'required'],
-            ['image', 'file', 'extensions' => 'jpg, jpeg, png, tiff', 'maxSize' => Yii::$app->getModule('file')->settings->get('maxFileSize')],
+            ['image', 'file', 'extensions' => 'jpg, jpeg, png, webp, tiff', 'maxSize' => $maxSize, 'checkExtensionByMimeType' => false],
         ];
     }
 

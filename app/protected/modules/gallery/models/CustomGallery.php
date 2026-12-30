@@ -46,19 +46,26 @@ class CustomGallery extends BaseGallery
 
     public function getPreviewImageUrl()
     {
+        $savedCoverId = (int)\Yii::$app->getModule('gallery')->settings->get('cover_media_' . $this->id, 0);
+        if ($savedCoverId > 0) {
+            $coverMedia = $this->mediaListQuery()->andWhere(['gallery_media.id' => $savedCoverId])->one();
+            if ($coverMedia !== null && !empty($coverMedia->getFileUrl())) {
+                return $coverMedia->getFileUrl();
+            }
+        }
         // get preview image from a set thumbfile
         $path = $this->getPreviewImageUrlFromThumbFileId();
         if ($path !== null) {
             return $path;
         }
-        // get preview image from the file list
+        // get preview image from the file list in full quality
         $media = $this->mediaListQuery()
                 ->orderBy([
                     'sort_order' => SORT_ASC,
                 ])
                 ->one();
-        if ($media != null && !empty($media->getSquarePreviewImageUrl())) {
-            return $media->getSquarePreviewImageUrl();
+        if ($media != null && !empty($media->getFileUrl())) {
+            return $media->getFileUrl();
         }
         // return default image if gallery is empty
         return $this->getDefaultPreviewImageUrl();

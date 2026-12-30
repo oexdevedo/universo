@@ -48,7 +48,30 @@ class GalleryListEntry extends Widget
 
         $metaData['creatorUrl'] = !empty($metaData['creator']) ? $metaData['creator']->createUrl() : '';
         $metaData['creatorThumbnailUrl'] = !empty($metaData['creator']) ? $metaData['creator']->image->getUrl() : '';
+        $metaData['creatorName'] = !empty($metaData['creator']) ? $metaData['creator']->displayName : '';
         $metaData['uiGalleryId'] = $this->parentGallery ? "GalleryModule-Gallery-" . $this->parentGallery->id : '';
+
+        $likesCount = 0;
+        $commentsCount = 0;
+        $obj = $metaData['contentObject'] ?? null;
+        if (is_object($obj) && isset($obj->id)) {
+            $cls = get_class($obj);
+            if (class_exists(\humhub\modules\like\models\Like::class)) {
+                try {
+                    $likesCount = count(\humhub\modules\like\models\Like::GetLikes($cls, $obj->id));
+                } catch (\Throwable $e) {
+                }
+            }
+            if (class_exists(\humhub\modules\comment\models\Comment::class)) {
+                try {
+                    $commentsCount = (int)\humhub\modules\comment\models\Comment::GetCommentCount($cls, $obj->id);
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+        $metaData['likesCount'] = $likesCount;
+        $metaData['commentsCount'] = $commentsCount;
+        $metaData['isVideo'] = (bool)preg_match('/\.(mp4|webm|mov|m4v|ogv)(\?|$)/i', (string)($metaData['fileUrl'] ?? ''));
 
         return $this->render('galleryListEntry', $metaData);
     }
@@ -56,16 +79,26 @@ class GalleryListEntry extends Widget
     private function getMediaMetaData(Media $media)
     {
         $contentContainer = Yii::$app->controller->contentContainer;
+        $origUrl = (string)$media->getFileUrl();
+        $rawDesc = trim((string)$media->description);
+        $fileName = (string)($media->baseFile->file_name ?? 'Foto');
+        $isTechnicalName = ($rawDesc === '');
 
         return [
-            'creator' => '', // not in use
-            'title' => $media->description,
+            'mediaId' => (int)$media->id,
+            'galleryId' => (int)$media->gallery_id,
+            'setCoverUrl' => ($media->gallery_id && $media->content->canEdit())
+                ? $contentContainer->createUrl('/gallery/custom-gallery/set-cover', ['gid' => $media->gallery_id, 'mediaId' => $media->id])
+                : '',
+            'creator' => $media->content->createdBy ?? '',
+            'title' => $rawDesc !== '' ? $rawDesc : $fileName,
+            'displayTitle' => $isTechnicalName ? '' : $rawDesc,
             'wallUrl' => $media->getWallUrl(),
             'deleteUrl' => Url::toDeleteMedia($contentContainer, $media->id),
             'editUrl' => Url::toEditMedia($contentContainer, $media),
             'downloadUrl' => $media->getFileUrl(true),
-            'fileUrl' => $media->getFileUrl(),
-            'thumbnailUrl' => $media->getSquarePreviewImageUrl(),
+            'fileUrl' => $origUrl,
+            'thumbnailUrl' => $origUrl !== '' ? $origUrl : $media->getSquarePreviewImageUrl(),
             'writeAccess' => $media->content->canEdit(),
             'contentObject' => $media,
             'footerOverwrite' => false,
@@ -79,16 +112,21 @@ class GalleryListEntry extends Widget
         $file = $model instanceof File ? $model : File::findOne($model['id']);
         $contentObject = FileUtils::getBaseObject($file);
         $content = $contentObject->content;
+        $origUrl = (string)$file->getUrl();
 
         return [
-            'creator' => '', // not in use
+            'mediaId' => 0,
+            'galleryId' => 0,
+            'setCoverUrl' => '',
+            'creator' => $content->createdBy ?? '',
             'title' => $file->file_name,
+            'displayTitle' => '',
             'wallUrl' => $content->getUrl(),
             'deleteUrl' => '',
             'editUrl' => '',
             'downloadUrl' => $file->getUrl(['download' => true]),
-            'fileUrl' =>  $file->getUrl(),
-            'thumbnailUrl' => SquarePreviewImage::getSquarePreviewImageUrlFromFile($file),
+            'fileUrl' => $origUrl,
+            'thumbnailUrl' => $origUrl !== '' ? $origUrl : SquarePreviewImage::getSquarePreviewImageUrlFromFile($file),
             'writeAccess' => false,
             'contentObject' => $contentObject,
             'footerOverwrite' => false,

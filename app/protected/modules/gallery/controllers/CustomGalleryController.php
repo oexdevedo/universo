@@ -200,6 +200,139 @@ class CustomGalleryController extends BaseController
 
 
     /**
+     * Download all or selected photos from this gallery as a full-quality .zip archive.
+     */
+    public function actionDownloadZip($gid, $ids = '')
+    {
+        $gallery = $this->getGallery();
+        if (!$gallery->content->canView()) {
+            throw new ForbiddenHttpException();
+        }
+        if (!class_exists(\ZipArchive::class)) {
+            throw new HttpException(500, 'Extensão ZipArchive não disponível no servidor.');
+        }
+
+        $query = $gallery->mediaListQuery()->contentContainer($this->contentContainer)->readable();
+        $idList = array_values(array_filter(array_map('intval', explode(',', (string)$ids))));
+        if (!empty($idList)) {
+            $query->andWhere(['gallery_media.id' => $idList]);
+        }
+        $items = $query->all();
+        if (empty($items)) {
+            throw new NotFoundHttpException('Nenhuma foto encontrada para baixar.');
+        }
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'galzip_');
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            @unlink($tmpFile);
+            throw new HttpException(500, 'Não foi possível criar o arquivo ZIP.');
+        }
+
+        $usedNames = [];
+        $added = 0;
+        foreach ($items as $media) {
+            $baseFile = $media->baseFile;
+            if (!$baseFile || !$baseFile->store || !$baseFile->store->has()) {
+                continue;
+            }
+            $name = preg_replace('/[^\w.\- ()]/u', '_', (string)($baseFile->file_name ?: ('foto_' . $media->id . '.jpg')));
+            if (isset($usedNames[$name])) {
+                $usedNames[$name]++;
+                $ext = pathinfo($name, PATHINFO_EXTENSION);
+                $base = pathinfo($name, PATHINFO_FILENAME);
+                $name = $base . '_' . $usedNames[$name] . ($ext !== '' ? ('.' . $ext) : '');
+            } else {
+                $usedNames[$name] = 1;
+            }
+            try {
+                if ($zip->addFromString($name, $baseFile->store->getContent())) {
+                    $added++;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+        $zip->close();
+
+        if ($added === 0 || !is_file($tmpFile)) {
+            @unlink($tmpFile);
+            throw new NotFoundHttpException('Nenhum arquivo físico encontrado para compactar.');
+        }
+
+        $slug = preg_replace('/[^a-zA-Z0-9_\-]+/', '_', (string)$gallery->title) ?: ('album_' . $gallery->id);
+        $downloadName = $slug . '.zip';
+
+        $response = Yii::$app->response;
+        $response->sendFile($tmpFile, $downloadName, ['mimeType' => 'application/zip']);
+        $response->on(Response::EVENT_AFTER_SEND, static function () use ($tmpFile) {
+            @unlink($tmpFile);
+        });
+        return $response;
+    }
+
+    /**
+     * Delete multiple selected photos at once.
+     */
+    public function actionBatchDelete($gid)
+    {
+        $this->forcePostRequest();
+        $gallery = $this->getGallery();
+        if (!$gallery->content->canEdit()) {
+            throw new ForbiddenHttpException();
+        }
+
+        $rawIds = Yii::$app->request->post('ids', []);
+        if (is_string($rawIds)) {
+            $rawIds = explode(',', $rawIds);
+        }
+        $idList = array_values(array_filter(array_map('intval', (array)$rawIds)));
+        $deleted = 0;
+
+        if (!empty($idList)) {
+            $items = $gallery->mediaListQuery()
+                ->contentContainer($this->contentContainer)
+                ->andWhere(['gallery_media.id' => $idList])
+                ->all();
+            foreach ($items as $media) {
+                if ($media->content->canEdit() && $media->delete()) {
+                    $deleted++;
+                }
+            }
+        }
+
+        return $this->asJson(['ok' => true, 'deleted' => $deleted]);
+    }
+
+    /**
+     * Save a specific photo as the custom cover for this album.
+     */
+    public function actionSetCover($gid, $mediaId)
+    {
+        $this->forcePostRequest();
+        $gallery = $this->getGallery();
+        if (!$gallery->content->canEdit()) {
+            throw new ForbiddenHttpException();
+        }
+
+        $media = $gallery->mediaListQuery()
+            ->contentContainer($this->contentContainer)
+            ->andWhere(['gallery_media.id' => (int)$mediaId])
+            ->one();
+        if ($media === null) {
+            throw new NotFoundHttpException('Foto não encontrada neste álbum.');
+        }
+
+        Yii::$app->getModule('gallery')->settings->set('cover_media_' . $gallery->id, (int)$media->id);
+
+        if (Yii::$app->request->isAjax) {
+            return $this->asJson(['ok' => true, 'coverUrl' => (string)$media->getFileUrl()]);
+        }
+
+        $this->view->success('Capa do álbum atualizada!');
+        return $this->redirect(Url::toCustomGallery($this->contentContainer, $gallery->id));
+    }
+
+    /**
      * @param null $openGalleryId
      * @return CustomGallery
      */

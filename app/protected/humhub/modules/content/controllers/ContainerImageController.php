@@ -73,6 +73,9 @@ abstract class ContainerImageController extends ContentContainerController
     protected function handleImageUpload($uploadName, $type = self::TYPE_PROFILE_IMAGE)
     {
         $files = UploadedFile::getInstancesByName($uploadName);
+        if (!empty($files[0])) {
+            \humhub\modules\file\libs\ImageHelper::shrinkUploadedImageToMaxBytes($files[0], 3 * 1024 * 1024);
+        }
         $model = new UploadProfileImage(['image' => $files[0] ?? null]);
 
         if ($model->validate()) {

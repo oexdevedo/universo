@@ -27,7 +27,7 @@ class Module extends ContentContainerModule
      */
     public int $uploadNotificationDelay = 10;
 
-    public $galleryMaxImages = 50;
+    public $galleryMaxImages = 200;
     public $snippetMaxImages = 20;
     public $debug = false;
 
