@@ -80,6 +80,16 @@ class HeaderControlsMenu extends DropdownMenu
                 'sortOrder' => 400,
             ]));
 
+            if ($this->space->canDelete()) {
+                $this->addEntry(new MenuLink([
+                    'label' => Yii::t('SpaceModule.manage', 'Excluir espaço'),
+                    'url' => $this->space->createUrl('/space/manage/default/delete'),
+                    'icon' => 'trash',
+                    'sortOrder' => 450,
+                    'htmlOptions' => ['class' => 'text-danger'],
+                ]));
+            }
+
             $this->addEntry(new DropdownDivider(['sortOrder' => 500]));
         }
 

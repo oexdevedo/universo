@@ -37,8 +37,9 @@ class DeleteForm extends Model
     public function rules()
     {
         return [
+            ['confirmSpaceName', 'trim'],
             ['confirmSpaceName', 'required'],
-            ['confirmSpaceName', 'compare', 'compareValue' => $this->spaceName,
+            ['confirmSpaceName', 'compare', 'compareValue' => trim((string) $this->spaceName),
                 'message' => Yii::t('SpaceModule.base', 'Incorrect name, try again.')],
         ];
     }

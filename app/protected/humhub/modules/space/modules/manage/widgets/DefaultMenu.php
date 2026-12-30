@@ -45,6 +45,15 @@ class DefaultMenu extends TabMenu
             'isActive' => ControllerHelper::isActivePath(null, 'default', 'advanced'),
         ]));
 
+        if ($this->space->canDelete()) {
+            $this->addEntry(new MenuLink([
+                'label' => Yii::t('SpaceModule.manage', 'Delete'),
+                'url' => $this->space->createUrl('/space/manage/default/delete'),
+                'sortOrder' => 300,
+                'isActive' => ControllerHelper::isActivePath(null, 'default', 'delete'),
+            ]));
+        }
+
         parent::init();
     }
 

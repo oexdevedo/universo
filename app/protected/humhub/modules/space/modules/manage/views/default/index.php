@@ -39,7 +39,7 @@ use humhub\widgets\form\ActiveForm;
 
         <?= Button::save()->submit() ?>
 
-        <div class="float-end">
+        <div class="float-end d-flex gap-2">
             <?= Button::warning(Yii::t('SpaceModule.manage', 'Archive'))
                 ->action('space.archive', $model->createUrl('/space/manage/default/archive'))
                 ->cssClass('archive')->style(($model->status == Space::STATUS_ENABLED) ? 'display:inline' : 'display:none') ?>
@@ -47,6 +47,11 @@ use humhub\widgets\form\ActiveForm;
             <?= Button::warning(Yii::t('SpaceModule.manage', 'Unarchive'))
                 ->action('space.unarchive', $model->createUrl('/space/manage/default/unarchive'))
                 ->cssClass('unarchive')->style(($model->status == Space::STATUS_ARCHIVED) ? 'display:inline' : 'display:none') ?>
+
+            <?= Button::danger(Yii::t('SpaceModule.manage', 'Excluir espaço'))
+                ->icon('trash')
+                ->link($model->createUrl('delete'))
+                ->visible($model->canDelete()) ?>
         </div>
 
         <?php ActiveForm::end(); ?>

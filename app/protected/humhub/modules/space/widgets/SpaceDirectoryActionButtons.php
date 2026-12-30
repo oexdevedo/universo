@@ -10,6 +10,7 @@ namespace humhub\modules\space\widgets;
 
 use humhub\components\Widget;
 use humhub\modules\space\models\Space;
+use humhub\widgets\bootstrap\Button;
 
 /**
  * SpaceDirectoryActionButtons shows space directory buttons (following and membership)
@@ -49,6 +50,18 @@ class SpaceDirectoryActionButtons extends Widget
                 'cannotCancelMembership' => ['visible' => true, 'attrs' => ['class' => 'btn btn-sm btn-outline-accent']],
             ],
         ]);
+
+        if ($this->space->canDelete()) {
+            $html .= Button::danger()
+                ->icon('trash')
+                ->sm()
+                ->cssClass('ms-1')
+                ->link($this->space->createUrl('/space/manage/default/delete'))
+                ->options([
+                    'title' => \Yii::t('SpaceModule.manage', 'Excluir espaço'),
+                    'aria-label' => \Yii::t('SpaceModule.manage', 'Excluir espaço'),
+                ]);
+        }
 
         if (trim($html) === '') {
             return '';
