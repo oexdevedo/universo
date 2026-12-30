@@ -19,7 +19,7 @@ use yii\web\View;
 
 <div class="card-panel">
     <div
-        class="card-bg-image"<?php if ($user->bannerImage->exists()) : ?> style="background-image: url('<?= $user->bannerImage ?>')"<?php endif; ?>></div>
+        class="card-bg-image" style="background-image: url('<?= $user->bannerImage->getUrl() ?>')"></div>
     <div class="card-header">
         <?= Image::widget([
             'user' => $user,

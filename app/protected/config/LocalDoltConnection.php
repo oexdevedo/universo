@@ -28,6 +28,45 @@ class LocalDoltConnection extends \yii\db\Connection
         return $sql;
     }
 
+    public function open()
+    {
+        if ($this->pdo !== null) {
+            return;
+        }
+
+        $delaysMs = [150, 350, 700];
+        $attempt = 0;
+        $originalDsn = $this->dsn;
+
+        while (true) {
+            try {
+                parent::open();
+                return;
+            } catch (\yii\db\Exception $e) {
+                $code = (int) $e->getCode();
+                $driverCode = isset($e->errorInfo[1]) ? (int) $e->errorInfo[1] : 0;
+                $transientCodes = [2002, 2006, 2013, 1040, 1203];
+                $isTransient = in_array($code, $transientCodes, true)
+                    || in_array($driverCode, $transientCodes, true);
+
+                if (!$isTransient || $attempt >= count($delaysMs)) {
+                    $this->dsn = $originalDsn;
+                    throw $e;
+                }
+
+                if (($code === 2002 || $driverCode === 2002)
+                    && is_string($this->dsn)
+                    && stripos($this->dsn, 'host=localhost') !== false
+                ) {
+                    $this->dsn = preg_replace('/host=localhost\b/i', 'host=127.0.0.1', $this->dsn);
+                }
+
+                usleep($delaysMs[$attempt] * 1000);
+                $attempt++;
+            }
+        }
+    }
+
     public function createCommand($sql = null, $params = [])
     {
         if (is_string($sql) && $sql !== '') {

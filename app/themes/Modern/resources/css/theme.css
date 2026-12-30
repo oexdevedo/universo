@@ -59201,6 +59201,46 @@ select.mentoria-select, .mentoria-page select.form-control {
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 32%, transparent 100%);
 }
 
+.wall-entry .gallery-wall-entry {
+  float: none;
+  margin: 0 0 12px 0;
+  max-width: 220px;
+}
+.wall-entry .gallery-wall-entry a {
+  display: block;
+  padding-right: 0 !important;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #141724;
+  box-shadow: 0 6px 18px -10px rgba(5, 0, 26, 0.35);
+}
+.wall-entry .gallery-wall-entry img {
+  display: block;
+  width: 100% !important;
+  max-width: 220px !important;
+  height: 170px !important;
+  max-height: 170px !important;
+  object-fit: cover;
+  border-radius: 12px;
+  transition: transform 0.2s ease;
+}
+.wall-entry .gallery-wall-entry img:hover {
+  transform: scale(1.03);
+}
+
+@media (min-width: 576px) {
+  .wall-entry .gallery-wall-entry {
+    float: left;
+    width: 180px;
+    max-width: 180px;
+    margin: 0 18px 8px 0;
+  }
+  .wall-entry .gallery-wall-entry img {
+    max-width: 180px !important;
+    height: 150px !important;
+    max-height: 150px !important;
+  }
+}
 ::selection {
   background: rgba(208, 255, 0, 0.48);
   color: #05001a;

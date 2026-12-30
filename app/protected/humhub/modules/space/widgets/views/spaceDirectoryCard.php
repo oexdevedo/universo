@@ -21,7 +21,7 @@ use yii\web\View;
 
 <div class="card-panel<?= $space->isArchived() ? ' card-archived' : '' ?>" data-space-id="<?= $space->id ?>" data-space-guid="<?= $space->guid ?>">
     <div
-        class="card-bg-image"<?= $space->bannerImage->exists() ? ' style="background-image: url(\'' . $space->bannerImage . '\')"' : '' ?>></div>
+        class="card-bg-image" style="background-image: url('<?= $space->bannerImage->getUrl() ?>')"></div>
     <div class="card-header">
         <a href="<?= $space->getUrl() ?>" class="card-space-link" aria-hidden="true" tabindex="-1">
             <?= Image::widget([
